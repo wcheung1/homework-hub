@@ -1,0 +1,2185 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>拓展練習 2：火柴棒變三個正方形｜視覺化互動數學教練</title>
+<style>
+  :root {
+    --bg: #f6f8fc;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-soft: #dbeafe;
+    --border: #e2e8f0;
+    --paper: #fffdf4;
+    --paper-grid: #efe7cc;
+    --c0: #f4711f;
+    --c1: #0aa5c9;
+    --c2: #8d5bd6;
+    --c3: #f0a500;
+    --c4: #e8467c;
+    --c5: #33b26a;
+    --danger: #e11d48;
+    --gold: #f59e0b;
+    --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--ink);
+    font-family: "PingFang TC", "Hiragino Sans GB", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    overflow-x: hidden;
+  }
+  .app {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    max-width: 1180px; margin: 0 auto;
+    padding: 8px 12px 10px;
+    gap: 8px;
+  }
+
+  /* 1. Top Phase Bar */
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap;
+  }
+  .phase-nav {
+    display: flex; flex-wrap: wrap; gap: 6px; flex: 1;
+  }
+  .phase-pill {
+    border: 1.5px solid var(--border);
+    background: #fff; color: #475569;
+    padding: 6px 12px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 700;
+    cursor: pointer; transition: all .2s ease;
+    display: inline-flex; align-items: center; gap: 4px;
+    white-space: nowrap;
+  }
+  .phase-pill:hover { border-color: #93c5fd; color: var(--accent); }
+  .phase-pill.active {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+    box-shadow: 0 3px 10px rgba(37,99,235,.25);
+  }
+  .phase-pill.done {
+    background: #ecfdf5; border-color: #6ee7b7; color: #047857;
+  }
+  .phase-pill.master {
+    border-color: #fcd34d; background: #fffbeb; color: #b45309;
+  }
+  .phase-pill.master.active {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-color: #d97706; color: #fff;
+    box-shadow: 0 3px 10px rgba(245,158,11,.35);
+  }
+  .kbd-hint {
+    font-size: 12px; color: var(--muted);
+    background: #eef2f7; padding: 4px 10px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .is-touch .kbd-hint { display: none; }
+
+  /* 2. Question Card */
+  .q-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 16px;
+    box-shadow: 0 2px 10px rgba(15,23,42,.04);
+  }
+  .q-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px; gap: 8px; flex-wrap: wrap;
+  }
+  .q-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #f1f5f9; color: #334155;
+    padding: 3px 10px; border-radius: 8px;
+    font-size: 13px; font-weight: 700;
+  }
+  .q-badge .tri {
+    width: 0; height: 0;
+    border-left: 11px solid transparent;
+    border-bottom: 11px solid #64748b;
+    display: inline-block;
+  }
+  .q-meta {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .grade-tag {
+    font-size: 12.5px; font-weight: 700;
+    background: #eff6ff; color: #1d4ed8;
+    padding: 3px 9px; border-radius: 999px;
+  }
+  .legend-chip {
+    font-size: 13px; font-weight: 700;
+    background: #fef9c3; color: #854d0e;
+    border: 1px solid #fde047;
+    padding: 2px 10px; border-radius: 999px;
+    opacity: 0; transform: translateY(-3px);
+    transition: opacity .25s, transform .25s;
+  }
+  .legend-chip.show { opacity: 1; transform: translateY(0); }
+
+  .q-text {
+    font-size: clamp(20px, 2.3vw, 24px);
+    line-height: 1.55;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: 0.3px;
+  }
+  .q-seg {
+    padding: 2px 3px;
+    border-radius: 6px;
+    transition: background-color .25s, color .25s;
+  }
+  .q-seg.active {
+    background: #fef08a;
+    color: #0f172a;
+    box-shadow: inset 0 -3px 0 #f59e0b;
+  }
+  .q-seg.read {
+    color: #334155;
+  }
+  .q-en {
+    margin-top: 4px;
+    font-size: 13px; color: #64748b; line-height: 1.35;
+  }
+
+  /* 3. Main Dual-Track Stage */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 1.14fr 0.86fr;
+    gap: 10px;
+    flex: 1;
+    min-height: 310px;
+  }
+  .track-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 3px 12px rgba(15,23,42,.04);
+  }
+  .track-card.scratch {
+    background: var(--paper);
+    border-color: #e6dbb8;
+  }
+  .track-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 13px;
+    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+    font-size: 14px; font-weight: 800; color: #334155;
+  }
+  .track-card.scratch .track-head {
+    background: #fbf5df;
+    border-bottom-color: #e9dec0;
+    color: #78350f;
+  }
+  .track-tag {
+    font-size: 12px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px;
+    background: #e2e8f0; color: #475569;
+  }
+  .track-card.scratch .track-tag {
+    background: #fef08a; color: #854d0e;
+  }
+  .svg-wrap {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 6px; position: relative; min-height: 255px;
+  }
+  .svg-wrap svg {
+    width: 100%; height: 100%; max-height: 330px; display: block;
+  }
+
+  /* 4. Inline Quiz Bar (ZERO Modal, ZERO Blur!) */
+  .quiz-bar {
+    display: none;
+    background: linear-gradient(135deg, #fffbeb, #fef3c7);
+    border: 2px solid #f59e0b;
+    border-radius: 14px;
+    padding: 11px 14px;
+    box-shadow: 0 4px 14px rgba(245,158,11,.15);
+    animation: slideIn .25s ease;
+  }
+  .quiz-bar.show { display: block; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .quiz-top {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .quiz-q {
+    font-size: 17px; font-weight: 800; color: #78350f; line-height: 1.4;
+  }
+  .quiz-skip {
+    border: 1px solid #d97706; background: #fff; color: #b45309;
+    padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .quiz-opts {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .quiz-btn {
+    flex: 1; min-width: 190px;
+    border: 2px solid #fbbf24; background: #fff; color: #1e293b;
+    padding: 10px 14px; border-radius: 12px;
+    font-size: 16px; font-weight: 700; cursor: pointer;
+    text-align: left; transition: all .15s ease;
+  }
+  .quiz-btn:hover { background: #fef9c3; transform: translateY(-1px); }
+  .quiz-btn.wrong {
+    border-color: #f43f5e; background: #fff1f2; color: #be123c;
+  }
+  .quiz-btn.correct {
+    border-color: #10b981; background: #ecfdf5; color: #047857;
+  }
+  .quiz-fb {
+    margin-top: 8px; font-size: 15.5px; font-weight: 700;
+    min-height: 22px; color: #92400e;
+  }
+  .quiz-fb.ok { color: #047857; }
+  .quiz-fb.err { color: #be123c; }
+
+  /* 5. Celebration + Mantra + Challenge Banner (Inline, Zero Overlay!) */
+  .finish-bar {
+    display: none;
+    background: linear-gradient(135deg, #ecfdf5, #eff6ff);
+    border: 2px solid #10b981;
+    border-radius: 14px;
+    padding: 12px 16px;
+    align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+  }
+  .finish-bar.show { display: flex; }
+  .mantra-box { flex: 1; min-width: 240px; }
+  .mantra-title {
+    font-size: 13.5px; font-weight: 800; color: #047857; margin-bottom: 3px;
+  }
+  .mantra-text {
+    font-size: 19px; font-weight: 900; color: #0f172a; letter-spacing: .4px;
+  }
+  .challenge-launch {
+    border: none;
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    color: #fff; font-size: 17px; font-weight: 800;
+    padding: 12px 20px; border-radius: 999px;
+    cursor: pointer; box-shadow: 0 4px 14px rgba(234,88,12,.3);
+    transition: transform .15s;
+  }
+  .challenge-launch:hover { transform: scale(1.03); }
+
+  /* 6. Similar Challenge Panel */
+  .challenge-panel {
+    display: none;
+    background: #fff;
+    border: 2px solid #f97316;
+    border-radius: 16px;
+    padding: 16px 18px;
+    box-shadow: 0 6px 20px rgba(249,115,22,.12);
+  }
+  .challenge-panel.show { display: block; }
+  .ch-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .ch-title { font-size: 19px; font-weight: 900; color: #c2410c; }
+  .ch-back {
+    border: 1.5px solid var(--border); background: #f8fafc; color: #334155;
+    padding: 6px 13px; border-radius: 999px; font-size: 14px; font-weight: 700;
+    cursor: pointer;
+  }
+  .ch-q {
+    font-size: 19px; font-weight: 700; line-height: 1.55; color: #0f172a;
+    background: #fff7ed; border-radius: 12px; padding: 12px 14px;
+    margin-bottom: 12px; border: 1px solid #fed7aa;
+  }
+  .ch-tools {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .hint-toggle {
+    border: 1.5px dashed #b45309; background: #fffbeb; color: #92400e;
+    padding: 7px 14px; border-radius: 10px; font-size: 15px; font-weight: 700;
+    cursor: pointer;
+  }
+  .ch-draft-box {
+    display: none;
+    background: var(--paper); border: 1.5px solid #e6dbb8;
+    border-radius: 12px; padding: 10px 14px; margin-bottom: 12px;
+  }
+  .ch-draft-box.show { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .ch-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .ch-opt {
+    border: 2px solid #cbd5e1; background: #fff; color: #1e293b;
+    padding: 12px 14px; border-radius: 12px; font-size: 16.5px; font-weight: 700;
+    cursor: pointer; text-align: left; transition: all .15s;
+  }
+  .ch-opt:hover { border-color: #fb923c; background: #fff7ed; }
+  .ch-opt.wrong { border-color: #f43f5e; background: #fff1f2; color: #be123c; }
+  .ch-opt.correct { border-color: #10b981; background: #ecfdf5; color: #047857; }
+  .ch-fb { margin-top: 10px; font-size: 16.5px; font-weight: 800; }
+  .ch-verify {
+    display: none; margin-top: 12px; padding: 12px;
+    background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 14px;
+  }
+  .ch-verify.show { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+  /* 7. Bottom Fixed Dock */
+  .dock {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 10px 14px;
+    box-shadow: 0 -2px 14px rgba(15,23,42,.05);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .sub-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+  }
+  .subtitle {
+    flex: 1; min-width: 240px;
+    font-size: clamp(17px, 1.9vw, 19.5px);
+    line-height: 1.5; font-weight: 700; color: #0f172a;
+  }
+  .sub-quote {
+    display: inline;
+    background: #fef9c3; color: #854d0e;
+    border: 1px solid #fde047;
+    padding: 1px 7px; border-radius: 7px;
+    margin-right: 6px; font-weight: 800;
+  }
+  .sub-idea { display: inline; color: #0f172a; }
+  .formula-bar {
+    background: #f8fafc; border: 1.5px solid #e2e8f0;
+    border-radius: 12px; padding: 6px 14px;
+    font-size: clamp(20px, 2.2vw, 24px);
+    font-weight: 900; color: #1e293b;
+    display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    white-space: nowrap;
+  }
+  .f-chip { padding: 2px 8px; border-radius: 8px; }
+  .f-c0 { background: #ffedd5; color: #c2410c; }
+  .f-c1 { background: #cffafe; color: #0e7490; }
+  .f-c2 { background: #f3e8ff; color: #6b21a8; }
+  .f-c5 { background: #dcfce7; color: #15803d; }
+  .f-red { background: #ffe4e6; color: #be123c; }
+  .f-gold { background: #fef3c7; color: #b45309; }
+
+  .ctrl-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap;
+    border-top: 1px solid #f1f5f9; padding-top: 8px;
+  }
+  .ctrl-main { display: flex; align-items: center; gap: 8px; }
+  .ctrl-btn {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 1.5px solid #cbd5e1; background: #fff; color: #1e293b;
+    font-size: 20px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all .15s;
+  }
+  .ctrl-btn:hover { border-color: var(--accent); color: var(--accent); background: #eff6ff; }
+  .ctrl-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .ctrl-btn.play {
+    width: 56px; height: 56px;
+    background: var(--accent); border-color: var(--accent); color: #fff;
+    font-size: 23px; box-shadow: 0 4px 12px rgba(37,99,235,.32);
+  }
+  .ctrl-btn.play:hover { background: #1d4ed8; color: #fff; }
+
+  .ctrl-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .step-counter {
+    font-size: 13.5px; font-weight: 800; color: #64748b;
+    background: #f1f5f9; padding: 6px 11px; border-radius: 999px;
+  }
+  .pill-btn {
+    border: 1.5px solid #cbd5e1; background: #fff; color: #1e293b;
+    padding: 8px 13px; border-radius: 999px;
+    font-size: 14.5px; font-weight: 800;
+    cursor: pointer; transition: all .15s;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .pill-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .pill-btn.muted { background: #fff1f2; border-color: #fda4af; color: #be123c; }
+
+  /* Confetti Canvas */
+  #confettiCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 50;
+  }
+
+  /* Responsive Mobile Portrait */
+  @media (max-width: 820px) {
+    .stage-grid { grid-template-columns: 1fr; }
+    .svg-wrap { min-height: 215px; }
+    .svg-wrap svg { max-height: 255px; }
+    .q-text { font-size: 19.5px; }
+    .formula-bar { font-size: 19px; width: 100%; justify-content: center; }
+    .ctrl-btn { width: 44px; height: 44px; }
+    .ctrl-btn.play { width: 52px; height: 52px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+<div class="app" id="appRoot">
+  <!-- Top Clickable Phase Portal -->
+  <div class="top-bar">
+    <div class="phase-nav" id="phaseNav"></div>
+    <div class="kbd-hint">空白鍵 播放/暫停 · ←/→ 上/下一步</div>
+  </div>
+
+  <!-- Question Card -->
+  <div class="q-card">
+    <div class="q-header">
+      <div class="q-badge"><span class="tri"></span>拓展練習 2</div>
+      <div class="q-meta">
+        <span class="grade-tag">小一至小二程度（零乘除・純圖形加減）</span>
+        <span class="legend-chip" id="legendChip">格仔代號：上排 A、B ｜ 下排 C、D、E</span>
+      </div>
+    </div>
+    <div class="q-text" id="qText"></div>
+    <div class="q-en">The following image shows six squares made with 15 matchsticks. Please remove 3 matchsticks to make it into three squares. How would you remove them? (Mark the removed matchsticks with “×”)</div>
+  </div>
+
+  <!-- Dual-Track Main Stage -->
+  <div class="stage-grid" id="mainStage">
+    <!-- Track A: Concrete Visual Stage -->
+    <div class="track-card">
+      <div class="track-head">
+        <span>🔥 軌道 A：具象火柴棒動畫舞台</span>
+        <span class="track-tag" id="trackATag">原圖：15 根火柴棒</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgA" viewBox="0 0 460 320" aria-label="火柴棒具象圖解"></svg>
+      </div>
+    </div>
+
+    <!-- Track B: Practical Exam Pencil Scratchpad -->
+    <div class="track-card scratch">
+      <div class="track-head">
+        <span>✏️ 軌道 B：考場鉛筆算草紙</span>
+        <span class="track-tag">1 支鉛筆最短筆劃</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgB" viewBox="0 0 400 320" aria-label="考場鉛筆算草紙"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inline Quiz Bar (Zero Modal Overlay / Zero Blur) -->
+  <div class="quiz-bar" id="quizBar">
+    <div class="quiz-top">
+      <div class="quiz-q" id="quizQ"></div>
+      <button class="quiz-skip" id="quizSkipBtn">跳過 ⏭</button>
+    </div>
+    <div class="quiz-opts" id="quizOpts"></div>
+    <div class="quiz-fb" id="quizFb"></div>
+  </div>
+
+  <!-- Celebration Mantra & Similar Challenge Launcher -->
+  <div class="finish-bar" id="finishBar">
+    <div class="mantra-box">
+      <div class="mantra-title">🏆 考場實戰口訣（記實呢句就秒殺！）</div>
+      <div class="mantra-text">「先減剩十二，四加四加四；三格唔黐邊，多餘三棒畫交叉！」</div>
+    </div>
+    <button class="challenge-launch" id="openChallengeBtn">🎯 挑戰類似題</button>
+  </div>
+
+  <!-- Similar Challenge Panel -->
+  <div class="challenge-panel" id="challengePanel">
+    <div class="ch-head">
+      <div class="ch-title">🎯 實戰類似題：換新數字考考你！</div>
+      <button class="ch-back" id="closeChallengeBtn">↩ 返回教學動畫</button>
+    </div>
+    <div class="ch-q">
+      用 <strong>12 根</strong>火柴棒擺成一個「田」字（共有 <strong>5 個</strong>正方形：4 個細正方形加 1 個大正方形）。請你拿走 <strong>4 根</strong>火柴棒，使它變成 <strong>2 個</strong>正方形（不可以有剩餘散棒），應該留低哪 2 個細格？
+    </div>
+    <div class="ch-tools">
+      <button class="hint-toggle" id="hintToggleBtn">✏️ 睇草稿提示</button>
+      <span style="font-size:14px;color:#64748b;font-weight:700;">（提示：試下自己先喺腦入面減一減！）</span>
+    </div>
+    <div class="ch-draft-box" id="chDraftBox">
+      <svg viewBox="0 0 280 120" width="260" height="112" aria-label="極簡鉛筆草稿提示">
+        <rect x="0" y="0" width="280" height="120" rx="8" fill="#fffdf4"/>
+        <text x="12" y="34" font-size="22" font-weight="900" fill="#334155">12 − 4 = 8</text>
+        <text x="12" y="68" font-size="22" font-weight="900" fill="#b45309">4 + 4 = 8</text>
+        <text x="12" y="98" font-size="14.5" font-weight="800" fill="#64748b">→ 2 個唔黐邊細格！</text>
+        <!-- Minimal 2x2 safe letter grid -->
+        <g transform="translate(178,18)">
+          <rect x="0" y="0" width="42" height="42" fill="#f1f5f9" stroke="#334155" stroke-width="2.5"/>
+          <rect x="42" y="0" width="42" height="42" fill="#fef3c7" stroke="#334155" stroke-width="2.5"/>
+          <rect x="0" y="42" width="42" height="42" fill="#fef3c7" stroke="#334155" stroke-width="2.5"/>
+          <rect x="42" y="42" width="42" height="42" fill="#f1f5f9" stroke="#334155" stroke-width="2.5"/>
+          <text x="21" y="28" text-anchor="middle" font-size="19" font-weight="900" fill="#475569">A</text>
+          <text x="63" y="28" text-anchor="middle" font-size="19" font-weight="900" fill="#b45309">B</text>
+          <text x="21" y="70" text-anchor="middle" font-size="19" font-weight="900" fill="#b45309">C</text>
+          <text x="63" y="70" text-anchor="middle" font-size="19" font-weight="900" fill="#475569">D</text>
+        </g>
+      </svg>
+      <div style="font-size:15px;font-weight:700;color:#78350f;line-height:1.6;">
+        剩返 8 根棒剛好等於 4 + 4！<br>
+        即係 2 個細格<strong>唔可以共用同一條邊</strong>。<br>
+        望下右邊跳格圖：邊兩格係對角同色？
+      </div>
+    </div>
+    <div class="ch-opts" id="chOpts">
+      <button class="ch-opt" data-ans="wrong1">A. 上面相連 2 個細格（A 同 B）</button>
+      <button class="ch-opt" data-ans="correct">B. 對角 2 個細格（B 同 C，或者 A 同 D）</button>
+      <button class="ch-opt" data-ans="wrong2">C. 左邊相連 2 個細格（A 同 C）</button>
+    </div>
+    <div class="ch-fb" id="chFb"></div>
+    <div class="ch-verify" id="chVerify">
+      <svg viewBox="0 0 210 180" width="190" height="162" id="chVerifySvg" aria-label="實物火柴驗證圖"></svg>
+      <div style="flex:1;min-width:210px;font-size:16px;font-weight:700;color:#065f46;line-height:1.65;">
+        🎉 <strong>完全正確！實物火柴驗證：</strong><br>
+        原本 12 根棒，拿走左上角 2 根（A 的外邊）同右下角 2 根（D 的外邊），合共畫 4 個紅色「×」；<br>
+        剩返右上角 <strong>B（4 根）</strong>同左下角 <strong>C（4 根）</strong>，4 + 4 = 8 根，剛好變成 2 個獨立正方形，零散棒！
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Control Dock -->
+  <div class="dock">
+    <div class="sub-row">
+      <div class="subtitle" id="subtitleBox"></div>
+      <div class="formula-bar" id="formulaBar">準備開始</div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-main">
+        <button class="ctrl-btn" id="prevBtn" title="上一步">⏮</button>
+        <button class="ctrl-btn play" id="playBtn" title="播放 / 暫停">▶</button>
+        <button class="ctrl-btn" id="nextBtn" title="下一步">⏭</button>
+        <button class="ctrl-btn" id="replayBtn" title="重播本步">🔄</button>
+      </div>
+      <div class="ctrl-right">
+        <span class="step-counter" id="stepCounter">步驟 0 / 12</span>
+        <button class="pill-btn" id="speedBtn" title="切換語速">🐢 0.75x 適中</button>
+        <button class="pill-btn" id="muteBtn" title="靜音開關">🔊 有聲</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. CENTRALIZED CONFIG
+     ========================================================= */
+  const CONFIG = {
+    defaultSpeedIdx: 1,
+    speedOptions: [
+      { rate: 0.60, iosRate: 0.45, pauseMs: 450, label: '🐌 0.6x 超慢' },
+      { rate: 0.75, iosRate: 0.62, pauseMs: 250, label: '🐢 0.75x 適中' },
+      { rate: 1.00, iosRate: 0.92, pauseMs: 0,   label: '🚶 1.0x 正常' },
+      { rate: 1.20, iosRate: 1.15, pauseMs: 0,   label: '🏃 1.2x 較快' }
+    ],
+    palette: ['#f4711f', '#0aa5c9', '#8d5bd6', '#f0a500', '#e8467c', '#33b26a'],
+    questionSegments: [
+      '下圖是用 15 根火柴棒擺成的六個正方形，',
+      '請你拿走 3 根火柴棒，',
+      '使它變成三個正方形，怎麼拿？',
+      '（在拿走的火柴棒上畫「×」）'
+    ],
+    /* Contextual Cantonese Heteronym & Tone Calibration Map */
+    HETERO_MAP: [
+      ['畫「×」', '劃「交叉」'],
+      ['畫上紅色交叉', '劃上紅色交叉'],
+      ['畫個交叉', '劃個交叉'],
+      ['畫交叉', '劃交叉'],
+      ['畫斜線', '劃斜線'],
+      ['畫條', '劃條'],
+      ['畫線', '劃線'],
+      ['畫走', '劃走'],
+      ['畫格', '劃格'],
+      ['畫低', '劃低'],
+      ['畫返', '劃返'],
+      ['數一數', '嫂一嫂'],
+      ['數清楚', '嫂清楚'],
+      ['數齊', '嫂齊'],
+      ['數下', '嫂下'],
+      ['點數', '點嫂'],
+      ['逐個數', '逐個嫂'],
+      ['上排', '上徘'],
+      ['下排', '下徘'],
+      ['中排', '中徘'],
+      ['一排', '一徘'],
+      ['第一名', '第一明'],
+      ['第幾名', '第幾明'],
+      ['最後一名', '最後一明'],
+      ['×', '交叉']
+    ],
+    phases: [
+      { id: 0, label: '1. 搵齊6個正方形', startStep: 1 },
+      { id: 1, label: '2. 算剩幾根棒', startStep: 3 },
+      { id: 2, label: '3. 揀3個唔黐邊', startStep: 5 },
+      { id: 3, label: '4. 畫「×」覆核', startStep: 9 },
+      { id: 4, label: '✨ 5. 高手棋盤秒殺', startStep: 11, master: true }
+    ],
+    /* Grid geometry for Track A (3 cols x 2 rows) */
+    grid: { ox: 75, oy: 45, cell: 105 },
+    /* All 15 matchsticks matching Q2.jpeg head orientation faithfully */
+    sticks: [
+      { id: 'H00', t: 'H', c: 0, r: 0, head: 'end',   fly: [-40, -58] },
+      { id: 'H10', t: 'H', c: 1, r: 0, head: 'start', fly: [0, -60] },
+      { id: 'H01', t: 'H', c: 0, r: 1, head: 'end',   fly: [-50, 0] },
+      { id: 'H11', t: 'H', c: 1, r: 1, head: 'end',   fly: [0, 0] },
+      { id: 'H21', t: 'H', c: 2, r: 1, head: 'end',   fly: [45, -35] },
+      { id: 'H02', t: 'H', c: 0, r: 2, head: 'start', fly: [-45, 45] },
+      { id: 'H12', t: 'H', c: 1, r: 2, head: 'end',   fly: [0, 62] },
+      { id: 'H22', t: 'H', c: 2, r: 2, head: 'end',   fly: [45, 50] },
+      { id: 'V00', t: 'V', c: 0, r: 0, head: 'start', fly: [-65, -20] },
+      { id: 'V10', t: 'V', c: 1, r: 0, head: 'start', fly: [0, -45] },
+      { id: 'V20', t: 'V', c: 2, r: 0, head: 'start', fly: [45, -45] },
+      { id: 'V01', t: 'V', c: 0, r: 1, head: 'start', fly: [-60, 25] },
+      { id: 'V11', t: 'V', c: 1, r: 1, head: 'start', fly: [0, 45] },
+      { id: 'V21', t: 'V', c: 2, r: 1, head: 'start', fly: [35, 35] },
+      { id: 'V31', t: 'V', c: 3, r: 1, head: 'end',   fly: [68, 20] }
+    ],
+    removedIds: ['H00', 'V00', 'H12'],
+    /* 5 unit squares (A-E) + 1 big square */
+    cells: [
+      { id: 'A', c: 0, r: 0, color: '#f4711f', chess: 'blue', sticks: ['H00','H01','V00','V10'] },
+      { id: 'B', c: 1, r: 0, color: '#0aa5c9', chess: 'gold', sticks: ['H10','H11','V10','V20'] },
+      { id: 'C', c: 0, r: 1, color: '#8d5bd6', chess: 'gold', sticks: ['H01','H02','V01','V11'] },
+      { id: 'D', c: 1, r: 1, color: '#f0a500', chess: 'blue', sticks: ['H11','H12','V11','V21'] },
+      { id: 'E', c: 2, r: 1, color: '#e8467c', chess: 'gold', sticks: ['H21','H22','V21','V31'] }
+    ],
+    /* 13 steps (0..12) */
+    steps: [
+      {
+        phase: 0, seg: -1, dur: 2200,
+        quote: '',
+        idea: '今日一齊解呢條火柴棒題！先睇清原圖，按「播放」逐句順住拆題。',
+        formulaHtml: '<span>原圖：<strong>15</strong> 根火柴棒</span>'
+      },
+      {
+        phase: 0, seg: 0, dur: 4600,
+        quote: '題目話：「下圖是用 15 根火柴棒擺成的六個正方形，」',
+        idea: '先數細格：上排兩個，下排三個，總共五個細正方形；草稿記低十五。',
+        formulaHtml: '<span>細正方形：</span><span class="f-chip f-c0">1</span><span class="f-chip f-c1">2</span><span class="f-chip f-c2">3</span><span class="f-chip f-gold">4</span><span class="f-chip f-red">5</span>'
+      },
+      {
+        phase: 0, seg: 0, dur: 3600,
+        quote: '',
+        idea: '第六個喺邊？望實左邊四格，外框拼埋就係第六個大正方形！五加一等於六。',
+        formulaHtml: '<span>5 細 + 1 大 = </span><span class="f-chip f-c5">6 個正方形</span>'
+      },
+      {
+        phase: 1, seg: 1, dur: 3200,
+        quote: '題目寫住：「請你拿走 3 根火柴棒，」',
+        idea: '即刻喺草稿紙寫減數：十五減三，剩返十二根火柴棒。',
+        formulaHtml: '<span>15 − 3 = </span><span class="f-chip f-c1">12 根棒</span>'
+      },
+      {
+        phase: 1, seg: 2, dur: 4200,
+        quote: '題目問：「使它變成三個正方形，怎麼拿？」',
+        idea: '一個細正方形用四根，三個獨立正方形要四加四加四，啱啱十二根！',
+        formulaHtml: '<span class="f-chip f-c0">4</span> + <span class="f-chip f-c1">4</span> + <span class="f-chip f-c2">4</span> = <span class="f-chip f-c5">12 根</span>',
+        quiz: {
+          q: '🤔 停一停，估一估：剩低 12 根棒，3 個正方形要 4 + 4 + 4 = 12 根，佢哋之間可以共用同一根火柴棒嗎？',
+          options: [
+            { text: 'A. 唔可以共用邊（要各自獨立）', ok: true, fb: '答啱晒！一共用邊就會用少過 12 根，多咗散棒就唔合規！' },
+            { text: 'B. 可以黐埋共用同一條邊', ok: false, fb: '再諗諗：如果兩個正方形黐埋共用 1 根棒，只用 7 根，會剩返散棒喔！' }
+          ]
+        }
+      },
+      {
+        phase: 2, seg: 2, dur: 3400,
+        quote: '',
+        idea: '草稿五格寫上 A、B、C、D、E，搵出三個完全唔黐邊嘅正方形。',
+        formulaHtml: '<span>搵 3 格</span><span class="f-chip f-gold">永唔共用邊</span>'
+      },
+      {
+        phase: 2, seg: 2, dur: 3800,
+        quote: '',
+        idea: '睇中間 D 格，黐實 B、C、E 三格；留 D 最多得兩格，即刻斜線劃走 D！',
+        formulaHtml: '<span class="f-chip f-red">✗ 劃走 D</span><span>（黐住 3 格太多）</span>'
+      },
+      {
+        phase: 2, seg: 2, dur: 4000,
+        quote: '',
+        idea: 'D 走咗，右邊 E 格完全獨立，必留！左上 A 黐實 B 同 C，亦要劃走 A！',
+        formulaHtml: '<span class="f-chip f-c5">✓ 必留 E</span><span class="f-chip f-red">✗ 劃走 A</span>'
+      },
+      {
+        phase: 2, seg: 2, dur: 4200,
+        quote: '',
+        idea: '留低 B、C、E 三個唔黐邊正方形！逐個數：四加四加四，用晒十二根彩色棒。',
+        formulaHtml: '<span>留低：</span><span class="f-chip f-c1">B (4)</span> + <span class="f-chip f-c2">C (4)</span> + <span class="f-chip f-red">E (4)</span> = 12',
+        quiz: {
+          q: '🤔 停一停，估一估：B、C、E 用晒 12 根彩色火柴棒，仲有邊 3 根灰色棒冇份，要拿走？',
+          options: [
+            { text: 'A. 左上角 2 根 ＋ 下排中間底 1 根', ok: true, fb: '眼光超準！呢 3 根棒完全冇掂到 B、C、E！' },
+            { text: 'B. 最右邊 E 格嘅 3 根棒', ok: false, fb: '小心！拿走最右邊會拆爛 E，最後就得返 2 個正方形！' },
+            { text: 'C. 中間橫排全部 3 根棒', ok: false, fb: '中間橫排係 B、C、E 都要用嘅邊，唔可以拿走喔！' }
+          ]
+        }
+      },
+      {
+        phase: 3, seg: 3, dur: 4200,
+        quote: '題目指明：「（在拿走的火柴棒上畫「×」）」',
+        idea: '先睇多餘三根飛走：大正方形都拆散埋，啱啱剩三個正方形，零散棒！',
+        formulaHtml: '<span>飛走 3 根 → 剩</span><span class="f-chip f-c5">3 個獨立正方形</span>'
+      },
+      {
+        phase: 3, seg: 3, dur: 4400,
+        quote: '',
+        idea: '考試落筆：喺原圖左上橫棒、左上豎棒同下排中間底棒，逐一畫上紅色交叉！',
+        formulaHtml: '<span>原圖畫 3 個</span><span class="f-chip f-red">× × ×</span><span>完成作答！</span>'
+      },
+      {
+        phase: 4, seg: -1, dur: 4200,
+        quote: '',
+        idea: '✨ 高手秒殺思維！將五格好似棋盤咁，一格黃、一格藍隔格塗色，同色格永唔黐邊！',
+        formulaHtml: '<span>✨ 棋盤跳格：</span><span class="f-chip f-gold">黃格 3 個</span><span class="f-chip f-c1">藍格 2 個</span>'
+      },
+      {
+        phase: 4, seg: -1, dur: 4000,
+        quote: '',
+        idea: '一望即知：藍格得兩個唔夠數，黃格啱啱三個！留低黃格，其餘三根一秒畫交叉！',
+        formulaHtml: '<span class="f-chip f-gold">留 3 黃格 (B·C·E)</span> → <span class="f-chip f-red">其餘 3 棒 ×</span>',
+        isFinal: true
+      }
+    ]
+  };
+
+  /* =========================================================
+     2. DEVICE & AUDIO / TTS ENGINE (iPad Safari Triple Guard)
+     ========================================================= */
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isTouch = isIOS || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  if (isTouch) document.documentElement.classList.add('is-touch');
+
+  // Web Audio gentle SFX
+  let audioCtx = null;
+  function getCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function playSFX(type) {
+    if (state.muted) return;
+    const ctx = getCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (type === 'pop') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(520, now);
+      o.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+      g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.1);
+    } else if (type === 'whoosh') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(340, now);
+      o.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+      g.gain.setValueAtTime(0.07, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.25);
+    } else if (type === 'ding') {
+      [523.25, 659.25, 783.99].forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, now + i * 0.07);
+        g.gain.setValueAtTime(0.09, now + i * 0.07);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.28);
+        o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.07); o.stop(now + i * 0.07 + 0.3);
+      });
+    } else if (type === 'oops') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(260, now);
+      o.frequency.linearRampToValueAtTime(200, now + 0.18);
+      g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.22);
+    } else if (type === 'celebrate') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(f, now + i * 0.09);
+        g.gain.setValueAtTime(0.11, now + i * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.45);
+        o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.48);
+      });
+    }
+  }
+
+  // Cantonese TTS with iPad Safari 3-Layer Anti-Failure System
+  let hkVoice = null;
+  function loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const vs = window.speechSynthesis.getVoices() || [];
+    const norm = s => (s || '').toLowerCase().replace('_', '-');
+    hkVoice = vs.find(v => norm(v.lang) === 'zh-hk') ||
+              vs.find(v => norm(v.lang).startsWith('zh-hk')) ||
+              vs.find(v => norm(v.lang).includes('yue')) ||
+              vs.find(v => /cantonese|sin-?ji|hiu|香港|粵語/i.test(v.name)) ||
+              vs.find(v => norm(v.lang).startsWith('zh-tw')) ||
+              vs.find(v => norm(v.lang).startsWith('zh')) || null;
+  }
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function cleanForTTS(raw) {
+    let s = String(raw || '');
+    // Strip emojis & non-spoken decorative symbols
+    s = s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '');
+    s = s.replace(/[□△◇☆✓✗|]/g, '');
+    // Apply contextual Cantonese heteronym & tone fixes FIRST (handles 畫「×」 -> 劃「交叉」)
+    for (const [k, v] of CONFIG.HETERO_MAP) {
+      s = s.split(k).join(v);
+    }
+    // Math symbols
+    s = s.replace(/−/g, '減').replace(/-/g, '減').replace(/\+/g, '加').replace(/=/g, '等於').replace(/÷/g, '除');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  function splitClauses(text, usePause) {
+    if (!usePause) return [text];
+    const parts = text.split(/([，。、：；！？])/);
+    const out = [];
+    for (let i = 0; i < parts.length; i += 2) {
+      const seg = (parts[i] || '') + (parts[i + 1] || '');
+      if (seg.trim()) out.push(seg.trim());
+    }
+    return out.length ? out : [text];
+  }
+
+  // rAF-driven speech queue (ZERO setTimeout!)
+  const ttsState = {
+    token: 0,
+    clauses: [],
+    idx: 0,
+    active: false,
+    waitingPauseUntil: 0,
+    safetyDeadline: 0,
+    done: true,
+    onAllDone: null
+  };
+
+  function stopTTS() {
+    ttsState.token++;
+    ttsState.active = false;
+    ttsState.done = true;
+    ttsState.waitingPauseUntil = 0;
+    ttsState.onAllDone = null;
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+
+  function speakStep(stepObj, onAllDone) {
+    stopTTS();
+    const token = ++ttsState.token;
+    const raw = (stepObj.quote ? stepObj.quote + ' ' : '') + (stepObj.idea || '');
+    const cleaned = cleanForTTS(raw);
+    const spd = CONFIG.speedOptions[state.speedIdx];
+    const now = performance.now();
+
+    if (state.muted || !('speechSynthesis' in window) || !cleaned) {
+      ttsState.active = true;
+      ttsState.done = false;
+      ttsState.clauses = [];
+      // Silent reading time proportional to text length & speed
+      const estMs = Math.max(1500, (cleaned.length * 145) / spd.rate);
+      ttsState.safetyDeadline = now + estMs;
+      ttsState.waitingPauseUntil = now + estMs;
+      ttsState.onAllDone = onAllDone;
+      return;
+    }
+
+    loadVoices();
+    const usePause = spd.rate <= 0.75;
+    ttsState.clauses = splitClauses(cleaned, usePause);
+    ttsState.idx = 0;
+    ttsState.active = true;
+    ttsState.done = false;
+    ttsState.waitingPauseUntil = 0;
+    ttsState.onAllDone = onAllDone;
+    speakClause(token);
+  }
+
+  function speakClause(token) {
+    if (token !== ttsState.token) return;
+    if (ttsState.idx >= ttsState.clauses.length) {
+      ttsState.active = false;
+      ttsState.done = true;
+      const cb = ttsState.onAllDone;
+      ttsState.onAllDone = null;
+      if (cb) cb();
+      return;
+    }
+    const text = ttsState.clauses[ttsState.idx];
+    const spd = CONFIG.speedOptions[state.speedIdx];
+    const u = new SpeechSynthesisUtterance(text);
+    // CRITICAL iPad order: set lang & voice BEFORE rate!
+    u.lang = 'zh-HK';
+    if (hkVoice) u.voice = hkVoice;
+    u.rate = isIOS ? spd.iosRate : spd.rate;
+    u.pitch = 1.02;
+
+    const estMs = Math.max(2200, (text.length * 360) / Math.max(0.4, spd.rate) + 2500);
+    ttsState.safetyDeadline = performance.now() + estMs;
+
+    const finishClause = () => {
+      if (token !== ttsState.token) return;
+      ttsState.idx++;
+      if (ttsState.idx >= ttsState.clauses.length) {
+        ttsState.active = false;
+        ttsState.done = true;
+        const cb = ttsState.onAllDone;
+        ttsState.onAllDone = null;
+        if (cb) cb();
+      } else if (spd.pauseMs > 0) {
+        ttsState.waitingPauseUntil = performance.now() + spd.pauseMs;
+      } else {
+        speakClause(token);
+      }
+    };
+    u.onend = finishClause;
+    u.onerror = finishClause;
+    try {
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      finishClause();
+    }
+  }
+
+  /* =========================================================
+     3. PURE-FUNCTION MATH & SVG HELPERS
+     ========================================================= */
+  const NS = 'http://www.w3.org/2000/svg';
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * clamp(t);
+  const subP = (p, a, b) => clamp((p - a) / (b - a));
+  const easeOut = t => 1 - Math.pow(1 - clamp(t), 3);
+  const easeInOut = t => {
+    const x = clamp(t);
+    return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  };
+  /* 3-Flash Trilogy Pure Function: flashes 3 times on [0, 0.72], settles at soft steady tint */
+  function flashAlpha(t, maxA = 0.58, settleA = 0.24) {
+    const x = clamp(t);
+    if (x <= 0) return 0;
+    if (x < 0.72) {
+      const wave = Math.abs(Math.sin((x / 0.72) * Math.PI * 3));
+      return settleA * 0.4 + (maxA - settleA * 0.4) * wave;
+    }
+    return settleA;
+  }
+
+  function el(tag, attrs = {}, parent = null) {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v !== undefined && v !== null) node.setAttribute(k, String(v));
+    }
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function stickCoords(s) {
+    const { ox, oy, cell } = CONFIG.grid;
+    if (s.t === 'H') {
+      return { x1: ox + s.c * cell, y1: oy + s.r * cell, x2: ox + (s.c + 1) * cell, y2: oy + s.r * cell };
+    }
+    return { x1: ox + s.c * cell, y1: oy + s.r * cell, x2: ox + s.c * cell, y2: oy + (s.r + 1) * cell };
+  }
+
+  function cellRect(c, r) {
+    const { ox, oy, cell } = CONFIG.grid;
+    return { x: ox + c * cell, y: oy + r * cell, w: cell, h: cell, cx: ox + (c + 0.5) * cell, cy: oy + (r + 0.5) * cell };
+  }
+
+  /* =========================================================
+     4. RENDER TRACK A (Concrete Matchstick Visual Stage)
+     ========================================================= */
+  const svgA = document.getElementById('svgA');
+  const svgB = document.getElementById('svgB');
+
+  function drawMatchstick(parent, s, opts = {}) {
+    const { x1, y1, x2, y2 } = stickCoords(s);
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    const ux = dx / len, uy = dy / len;
+    const inset = 11;
+    const sx = x1 + ux * inset, sy = y1 + uy * inset;
+    const ex = x2 - ux * inset, ey = y2 - uy * inset;
+    const hx = s.head === 'start' ? sx + ux * 2 : ex - ux * 2;
+    const hy = s.head === 'start' ? sy + uy * 2 : ey - uy * 2;
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+    const flyT = opts.flyT || 0;
+    const fx = (s.fly[0] || 0) * easeInOut(flyT);
+    const fy = (s.fly[1] || 0) * easeInOut(flyT) - Math.sin(clamp(flyT) * Math.PI) * 18;
+    const scale = lerp(1, 0.38, flyT);
+    const opacity = (opts.opacity !== undefined ? opts.opacity : 1) * lerp(1, 0, subP(flyT, 0.35, 1));
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+
+    const g = el('g', {
+      opacity: opacity.toFixed(3),
+      transform: flyT > 0 ? `translate(${(mx + fx).toFixed(1)},${(my + fy).toFixed(1)}) scale(${scale.toFixed(3)}) translate(${(-mx).toFixed(1)},${(-my).toFixed(1)})` : ''
+    }, parent);
+
+    // Optional glow halo behind stick
+    if (opts.glowColor) {
+      el('line', {
+        x1: sx, y1: sy, x2: ex, y2: ey,
+        stroke: opts.glowColor, 'stroke-width': 15, 'stroke-linecap': 'round',
+        opacity: opts.glowOpacity ?? 0.32
+      }, g);
+    }
+
+    // Wooden stick body
+    const bodyColor = opts.bodyColor || '#d6b98c';
+    const strokeCol = opts.strokeColor || '#9e7d4f';
+    el('line', {
+      x1: sx, y1: sy, x2: ex, y2: ey,
+      stroke: strokeCol, 'stroke-width': 9.5, 'stroke-linecap': 'round'
+    }, g);
+    el('line', {
+      x1: sx, y1: sy, x2: ex, y2: ey,
+      stroke: bodyColor, 'stroke-width': 6.5, 'stroke-linecap': 'round'
+    }, g);
+
+    // Matchstick head (oval matching Q2.jpeg)
+    const headCol = opts.headColor || '#991b1b';
+    el('ellipse', {
+      cx: hx, cy: hy, rx: 10.5, ry: 7.2,
+      fill: headCol, stroke: '#5c1414', 'stroke-width': 1.2,
+      transform: `rotate(${angle.toFixed(1)} ${hx.toFixed(1)} ${hy.toFixed(1)})`
+    }, g);
+    el('ellipse', {
+      cx: hx - 1.5, cy: hy - 1.5, rx: 3.5, ry: 2,
+      fill: '#ffffff', opacity: 0.32,
+      transform: `rotate(${angle.toFixed(1)} ${hx.toFixed(1)} ${hy.toFixed(1)})`
+    }, g);
+
+    // Optional drawn red "×" directly on the stick
+    if (opts.crossP && opts.crossP > 0) {
+      const r = 18;
+      const p1 = subP(opts.crossP, 0, 0.5);
+      const p2 = subP(opts.crossP, 0.5, 1);
+      const d1 = `M ${mx - r} ${my - r} L ${mx + r} ${my + r}`;
+      const d2 = `M ${mx + r} ${my - r} L ${mx - r} ${my + r}`;
+      const L = Math.hypot(2 * r, 2 * r);
+      if (p1 > 0) {
+        el('path', {
+          d: d1, stroke: '#e11d48', 'stroke-width': 5.2, 'stroke-linecap': 'round',
+          'stroke-dasharray': L, 'stroke-dashoffset': (L * (1 - easeOut(p1))).toFixed(1)
+        }, g);
+      }
+      if (p2 > 0) {
+        el('path', {
+          d: d2, stroke: '#e11d48', 'stroke-width': 5.2, 'stroke-linecap': 'round',
+          'stroke-dasharray': L, 'stroke-dashoffset': (L * (1 - easeOut(p2))).toFixed(1)
+        }, g);
+      }
+    }
+    return { mx, my };
+  }
+
+  /* Single-layer Arabic Numeral Badge (ZERO circled unicode glyphs!) */
+  function drawBadge(parent, x, y, num, bgColor, scaleP = 1, opacity = 1) {
+    if (scaleP <= 0 || opacity <= 0) return;
+    const sc = easeOut(scaleP);
+    const g = el('g', {
+      transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${sc.toFixed(3)})`,
+      opacity: opacity.toFixed(3)
+    }, parent);
+    el('circle', { cx: 0, cy: 0, r: 17, fill: bgColor, stroke: '#ffffff', 'stroke-width': 3 }, g);
+    const t = el('text', {
+      x: 0, y: 6.5, 'text-anchor': 'middle',
+      fill: '#ffffff', 'font-size': 18, 'font-weight': 900
+    }, g);
+    t.textContent = String(num);
+  }
+
+  function drawPenDot(parent, x, y, pulse = 0) {
+    if (x === null || y === null) return;
+    const g = el('g', { transform: `translate(${x.toFixed(1)},${y.toFixed(1)})` }, parent);
+    el('circle', { cx: 0, cy: 0, r: 13 + Math.sin(pulse * 12) * 2, fill: '#1e3a8a', opacity: 0.22 }, g);
+    el('circle', { cx: 0, cy: 0, r: 7.5, fill: '#1e3a8a', stroke: '#ffffff', 'stroke-width': 2.5 }, g);
+  }
+
+  function renderTrackA(step, p) {
+    svgA.innerHTML = '';
+    const bgG = el('g', {}, svgA);
+    const cellG = el('g', {}, svgA);
+    const stickG = el('g', {}, svgA);
+    const overlayG = el('g', {}, svgA);
+
+    // Subtle desk mat backdrop
+    el('rect', { x: 10, y: 8, width: 440, height: 304, rx: 14, fill: '#fafbfd', stroke: '#e2e8f0', 'stroke-width': 1.2 }, bgG);
+
+    let penA = null; // Single cursor relay: only active on Track A when Track A has focus
+    const stickOpts = {};
+    CONFIG.sticks.forEach(s => { stickOpts[s.id] = {}; });
+
+    // --- Step 0: Faithful original diagram only ---
+    if (step === 0) {
+      document.getElementById('trackATag').textContent = '原圖：15 根火柴棒';
+    }
+
+    // --- Step 1: Highlight 5 small squares (1..5) with 3-flash trilogy ---
+    if (step === 1) {
+      document.getElementById('trackATag').textContent = '點數 5 個細正方形';
+      CONFIG.cells.forEach((cell, i) => {
+        const t = subP(p, i * 0.17, i * 0.17 + 0.28);
+        if (t > 0) {
+          const rc = cellRect(cell.c, cell.r);
+          const a = flashAlpha(t, 0.56, 0.20);
+          el('rect', {
+            x: rc.x + 6, y: rc.y + 6, width: rc.w - 12, height: rc.h - 12, rx: 8,
+            fill: cell.color, opacity: a.toFixed(3),
+            stroke: cell.color, 'stroke-width': 3.5
+          }, cellG);
+          const bp = subP(t, 0.65, 1);
+          drawBadge(overlayG, rc.cx, rc.cy, i + 1, cell.color, bp, 1);
+          if (t > 0 && t < 0.95) penA = { x: rc.cx, y: rc.cy - 22 };
+        }
+      });
+    }
+
+    // --- Step 2: Fade out group 1..5 together, highlight hidden 6th Big 2x2 Square ---
+    if (step === 2) {
+      document.getElementById('trackATag').textContent = '發現第 6 個：大正方形！';
+      const fadeOut = 1 - subP(p, 0, 0.2);
+      if (fadeOut > 0) {
+        CONFIG.cells.forEach((cell, i) => {
+          const rc = cellRect(cell.c, cell.r);
+          el('rect', {
+            x: rc.x + 6, y: rc.y + 6, width: rc.w - 12, height: rc.h - 12, rx: 8,
+            fill: cell.color, opacity: (0.20 * fadeOut).toFixed(3)
+          }, cellG);
+          drawBadge(overlayG, rc.cx, rc.cy, i + 1, cell.color, 1, fadeOut);
+        });
+      }
+      const bt = subP(p, 0.18, 0.95);
+      if (bt > 0) {
+        const { ox, oy, cell } = CONFIG.grid;
+        const a = flashAlpha(bt, 0.45, 0.18);
+        el('rect', {
+          x: ox + 5, y: oy + 5, width: cell * 2 - 10, height: cell * 2 - 10, rx: 10,
+          fill: '#33b26a', opacity: a.toFixed(3),
+          stroke: '#15803d', 'stroke-width': 5
+        }, cellG);
+        drawBadge(overlayG, ox + cell, oy + cell, 6, '#15803d', subP(bt, 0.65, 1), 1);
+        // Pen traces around top-right of big square
+        const ang = bt * Math.PI * 2;
+        penA = { x: ox + cell + Math.cos(ang) * 55, y: oy + cell + Math.sin(ang) * 55 };
+      }
+    }
+
+    // --- Step 3: 15 - 3 = 12 (subtle pulse on all sticks while Track B writes) ---
+    if (step === 3) {
+      document.getElementById('trackATag').textContent = '15 − 3 = 12 根棒';
+      const glow = 0.15 + 0.15 * Math.sin(p * Math.PI * 4);
+      CONFIG.sticks.forEach(s => {
+        stickOpts[s.id].glowColor = '#0aa5c9';
+        stickOpts[s.id].glowOpacity = glow;
+      });
+    }
+
+    // --- Step 4: 4 + 4 + 4 = 12 concept (show 3 independent square icons at bottom strip) ---
+    if (step === 4) {
+      document.getElementById('trackATag').textContent = '4 + 4 + 4 = 12 根（獨立唔黐邊）';
+      const demoY = 272;
+      const demoCols = ['#f4711f', '#0aa5c9', '#8d5bd6'];
+      for (let i = 0; i < 3; i++) {
+        const t = subP(p, i * 0.25, i * 0.25 + 0.35);
+        if (t > 0) {
+          const x = 95 + i * 115;
+          const sc = easeOut(t);
+          const g = el('g', { transform: `translate(${x},${demoY}) scale(${sc.toFixed(3)})` }, overlayG);
+          el('rect', { x: -24, y: -16, width: 32, height: 32, rx: 4, fill: demoCols[i], 'fill-opacity': 0.2, stroke: demoCols[i], 'stroke-width': 3.5 }, g);
+          const tx = el('text', { x: 18, y: 7, fill: demoCols[i], 'font-size': 19, 'font-weight': 900 }, g);
+          tx.textContent = '4根';
+          if (i < 2) {
+            const pl = el('text', { x: 64, y: 7, fill: '#475569', 'font-size': 20, 'font-weight': 900 }, g);
+            pl.textContent = '+';
+          }
+        }
+      }
+    }
+
+    // --- Step 5..8: Safe Letter Labels A..E inside the 5 small squares ---
+    if (step >= 5 && step <= 8) {
+      const keptSet = new Set(step >= 7 ? ['E'] : []);
+      if (step === 8) { keptSet.add('B'); keptSet.add('C'); keptSet.add('E'); }
+      const elimSet = new Set(step >= 6 ? ['D'] : []);
+      if (step >= 7) elimSet.add('A');
+
+      CONFIG.cells.forEach((cell, i) => {
+        const rc = cellRect(cell.c, cell.r);
+        const appear = step === 5 ? easeOut(subP(p, i * 0.16, i * 0.16 + 0.28)) : 1;
+        if (appear <= 0) return;
+
+        let fillCol = '#cbd5e1', fillOp = 0.14, strokeCol = 'none', sw = 0;
+        if (step === 6 && cell.id === 'D') {
+          fillCol = '#f43f5e'; fillOp = flashAlpha(p, 0.48, 0.22); strokeCol = '#e11d48'; sw = 3.5;
+        } else if (step === 7 && cell.id === 'E') {
+          fillCol = '#10b981'; fillOp = flashAlpha(subP(p, 0, 0.5), 0.45, 0.22); strokeCol = '#059669'; sw = 3.5;
+        } else if (step === 7 && cell.id === 'A') {
+          fillCol = '#f43f5e'; fillOp = flashAlpha(subP(p, 0.45, 1), 0.48, 0.22); strokeCol = '#e11d48'; sw = 3.5;
+        } else if (step === 8 && keptSet.has(cell.id)) {
+          const idx = ['B', 'C', 'E'].indexOf(cell.id);
+          const ct = subP(p, idx * 0.22, idx * 0.22 + 0.42);
+          fillCol = cell.color; fillOp = flashAlpha(ct, 0.5, 0.22); strokeCol = cell.color; sw = 4;
+          if (ct > 0.2) {
+            cell.sticks.forEach(sid => {
+              stickOpts[sid].bodyColor = cell.color;
+              stickOpts[sid].strokeColor = cell.color;
+              stickOpts[sid].glowColor = cell.color;
+              stickOpts[sid].glowOpacity = 0.26;
+            });
+          }
+        } else if (elimSet.has(cell.id)) {
+          fillCol = '#cbd5e1'; fillOp = 0.22;
+        } else if (keptSet.has(cell.id)) {
+          fillCol = '#10b981'; fillOp = 0.18; strokeCol = '#059669'; sw = 2.5;
+        }
+
+        el('rect', {
+          x: rc.x + 8, y: rc.y + 8, width: rc.w - 16, height: rc.h - 16, rx: 10,
+          fill: fillCol, opacity: (fillOp * appear).toFixed(3),
+          stroke: strokeCol, 'stroke-width': sw
+        }, cellG);
+
+        // Letter label
+        const lbl = el('text', {
+          x: rc.cx, y: rc.cy + 10, 'text-anchor': 'middle',
+          fill: elimSet.has(cell.id) ? '#94a3b8' : (keptSet.has(cell.id) ? '#0f172a' : '#334155'),
+          'font-size': 30, 'font-weight': 900, opacity: appear.toFixed(3)
+        }, overlayG);
+        lbl.textContent = cell.id;
+
+        // Cross slash on eliminated cell
+        if ((step === 6 && cell.id === 'D') || (step > 6 && cell.id === 'D')) {
+          const sp = step === 6 ? subP(p, 0.55, 0.92) : 1;
+          if (sp > 0) {
+            const L = 72;
+            el('line', {
+              x1: rc.cx - 25, y1: rc.cy + 25, x2: rc.cx + 25, y2: rc.cy - 25,
+              stroke: '#e11d48', 'stroke-width': 5, 'stroke-linecap': 'round',
+              'stroke-dasharray': L, 'stroke-dashoffset': (L * (1 - easeOut(sp))).toFixed(1)
+            }, overlayG);
+          }
+        }
+        if ((step === 7 && cell.id === 'A') || (step > 7 && cell.id === 'A')) {
+          const sp = step === 7 ? subP(p, 0.72, 0.98) : 1;
+          if (sp > 0) {
+            const L = 72;
+            el('line', {
+              x1: rc.cx - 25, y1: rc.cy + 25, x2: rc.cx + 25, y2: rc.cy - 25,
+              stroke: '#e11d48', 'stroke-width': 5, 'stroke-linecap': 'round',
+              'stroke-dasharray': L, 'stroke-dashoffset': (L * (1 - easeOut(sp))).toFixed(1)
+            }, overlayG);
+          }
+        }
+      });
+
+      // Step 6: Show conflict arrows from D to B, C, E
+      if (step === 6) {
+        document.getElementById('trackATag').textContent = '排除 D：黐住 3 格';
+        const dRc = cellRect(1, 1);
+        const targets = [cellRect(1, 0), cellRect(0, 1), cellRect(2, 1)];
+        const ap = subP(p, 0.15, 0.55);
+        if (ap > 0) {
+          targets.forEach(tr => {
+            el('line', {
+              x1: lerp(dRc.cx, tr.cx, 0.28), y1: lerp(dRc.cy, tr.cy, 0.28),
+              x2: lerp(dRc.cx, tr.cx, 0.28 + 0.42 * easeOut(ap)), y2: lerp(dRc.cy, tr.cy, 0.28 + 0.42 * easeOut(ap)),
+              stroke: '#e11d48', 'stroke-width': 4, 'stroke-dasharray': '5 4', 'stroke-linecap': 'round'
+            }, overlayG);
+          });
+        }
+      }
+      if (step === 7) {
+        document.getElementById('trackATag').textContent = '必留 E，排除 A';
+        const aRc = cellRect(0, 0);
+        const ap = subP(p, 0.45, 0.75);
+        if (ap > 0) {
+          [cellRect(1, 0), cellRect(0, 1)].forEach(tr => {
+            el('line', {
+              x1: lerp(aRc.cx, tr.cx, 0.28), y1: lerp(aRc.cy, tr.cy, 0.28),
+              x2: lerp(aRc.cx, tr.cx, 0.28 + 0.42 * easeOut(ap)), y2: lerp(aRc.cy, tr.cy, 0.28 + 0.42 * easeOut(ap)),
+              stroke: '#e11d48', 'stroke-width': 4, 'stroke-dasharray': '5 4', 'stroke-linecap': 'round'
+            }, overlayG);
+          });
+        }
+      }
+      if (step === 8) {
+        document.getElementById('trackATag').textContent = '鎖定 B、C、E（12 根彩色棒）';
+        // Dim the 3 unused sticks to highlight them clearly!
+        CONFIG.removedIds.forEach(sid => {
+          stickOpts[sid].bodyColor = '#94a3b8';
+          stickOpts[sid].strokeColor = '#64748b';
+          stickOpts[sid].headColor = '#475569';
+          stickOpts[sid].glowColor = '#f43f5e';
+          stickOpts[sid].glowOpacity = 0.25 * subP(p, 0.7, 1);
+        });
+      }
+      if (step === 5) document.getElementById('trackATag').textContent = '加上無歧義代號 A–E';
+    }
+
+    // --- Step 9: Flash 3 target sticks -> fly away cleanly along arcs -> verify 3 clean squares ---
+    if (step === 9) {
+      document.getElementById('trackATag').textContent = '飛走 3 根棒：覆核剩 3 個正方形';
+      const flyP = subP(p, 0.28, 0.72);
+      ['B', 'C', 'E'].forEach((cid, idx) => {
+        const cell = CONFIG.cells.find(x => x.id === cid);
+        const rc = cellRect(cell.c, cell.r);
+        el('rect', {
+          x: rc.x + 8, y: rc.y + 8, width: rc.w - 16, height: rc.h - 16, rx: 10,
+          fill: cell.color, opacity: 0.20, stroke: cell.color, 'stroke-width': 3.5
+        }, cellG);
+        cell.sticks.forEach(sid => {
+          stickOpts[sid].bodyColor = cell.color;
+          stickOpts[sid].strokeColor = cell.color;
+        });
+        const bp = subP(p, 0.72 + idx * 0.06, 0.95);
+        drawBadge(overlayG, rc.cx, rc.cy, idx + 1, cell.color, bp, 1);
+      });
+      CONFIG.removedIds.forEach(sid => {
+        const flashP = subP(p, 0, 0.28);
+        stickOpts[sid].glowColor = '#e11d48';
+        stickOpts[sid].glowOpacity = flashP < 1 ? flashAlpha(flashP, 0.7, 0.3) : 0.2;
+        stickOpts[sid].bodyColor = '#fda4af';
+        stickOpts[sid].strokeColor = '#e11d48';
+        stickOpts[sid].flyT = flyP;
+      });
+    }
+
+    // --- Step 10: Authentic Answer Action — Restore original 15 sticks & pen tip draws 3 crisp red "×" ---
+    if (step === 10) {
+      document.getElementById('trackATag').textContent = '原題作答：喺拿走嘅 3 根棒畫「×」';
+      // Subtle tint on kept 3 squares so child sees why
+      ['B', 'C', 'E'].forEach(cid => {
+        const cell = CONFIG.cells.find(x => x.id === cid);
+        const rc = cellRect(cell.c, cell.r);
+        el('rect', {
+          x: rc.x + 8, y: rc.y + 8, width: rc.w - 16, height: rc.h - 16, rx: 10,
+          fill: '#10b981', opacity: 0.11
+        }, cellG);
+      });
+      const order = ['H00', 'V00', 'H12'];
+      order.forEach((sid, idx) => {
+        const segStart = idx * 0.31 + 0.04;
+        const segEnd = segStart + 0.27;
+        const cp = subP(p, segStart, segEnd);
+        stickOpts[sid].crossP = cp;
+        stickOpts[sid].glowColor = '#e11d48';
+        stickOpts[sid].glowOpacity = cp > 0 ? 0.22 : 0;
+        if (p >= segStart - 0.04 && p <= segEnd + 0.03) {
+          const st = CONFIG.sticks.find(x => x.id === sid);
+          const sc = stickCoords(st);
+          const mx = (sc.x1 + sc.x2) / 2, my = (sc.y1 + sc.y2) / 2;
+          const r = 18;
+          if (cp <= 0.5) {
+            const t1 = easeOut(cp * 2);
+            penA = { x: lerp(mx - r, mx + r, t1), y: lerp(my - r, my + r, t1) };
+          } else {
+            const t2 = easeOut((cp - 0.5) * 2);
+            penA = { x: lerp(mx + r, mx - r, t2), y: lerp(my - r, my + r, t2) };
+          }
+        }
+      });
+    }
+
+    // --- Step 11 & 12: ✨ MASTER INSIGHT — Visual Chessboard Alternating Coloring! ---
+    if (step === 11 || step === 12) {
+      document.getElementById('trackATag').textContent = step === 11 ? '✨ 高手思維：黃藍棋盤跳格法' : '✨ 一秒鎖定 3 黃格 → 畫「×」';
+      CONFIG.cells.forEach((cell, i) => {
+        const rc = cellRect(cell.c, cell.r);
+        const isGold = cell.chess === 'gold';
+        const col = isGold ? '#f59e0b' : '#3b82f6';
+        let fillOp = 0.42;
+        if (step === 11) {
+          const ct = subP(p, i * 0.14, i * 0.14 + 0.30);
+          fillOp = flashAlpha(ct, 0.65, 0.38);
+          if (ct > 0 && ct < 0.9) penA = { x: rc.cx, y: rc.cy };
+        } else {
+          // Step 12: Blue dims away, Gold glows brightly!
+          fillOp = isGold ? lerp(0.38, 0.46, p) : lerp(0.38, 0.07, easeOut(subP(p, 0, 0.4)));
+        }
+        el('rect', {
+          x: rc.x + 6, y: rc.y + 6, width: rc.w - 12, height: rc.h - 12, rx: 10,
+          fill: col, opacity: fillOp.toFixed(3),
+          stroke: col, 'stroke-width': (step === 12 && isGold) ? 4.5 : 2.5,
+          'stroke-opacity': (step === 12 && !isGold) ? 0.25 : 0.9
+        }, cellG);
+
+        const showLbl = step === 12 || subP(p, i * 0.14 + 0.12, i * 0.14 + 0.3) > 0.3;
+        if (showLbl) {
+          const tx = el('text', {
+            x: rc.cx, y: rc.cy + 8, 'text-anchor': 'middle',
+            fill: isGold ? '#92400e' : '#1e40af',
+            'font-size': 22, 'font-weight': 900,
+            opacity: (step === 12 && !isGold) ? 0.3 : 0.95
+          }, overlayG);
+          tx.textContent = isGold ? `黃 ${cell.id}` : `藍 ${cell.id}`;
+        }
+      });
+
+      // Highlight corner-only touch sparkles between Gold squares B-C and B-E
+      const sparkP = step === 11 ? subP(p, 0.72, 1) : 1;
+      if (sparkP > 0) {
+        const { ox, oy, cell } = CONFIG.grid;
+        const corners = [{ x: ox + cell, y: oy + cell }, { x: ox + cell * 2, y: oy + cell }];
+        corners.forEach(pt => {
+          el('circle', {
+            cx: pt.x, cy: pt.y, r: 9 * easeOut(sparkP),
+            fill: '#fef08a', stroke: '#d97706', 'stroke-width': 2.5
+          }, overlayG);
+        });
+      }
+
+      if (step === 12) {
+        // Light up the 3 Gold squares' 12 sticks and cross out the 3 remaining sticks!
+        ['B', 'C', 'E'].forEach(cid => {
+          const cell = CONFIG.cells.find(x => x.id === cid);
+          cell.sticks.forEach(sid => {
+            stickOpts[sid].bodyColor = '#f59e0b';
+            stickOpts[sid].strokeColor = '#b45309';
+          });
+        });
+        CONFIG.removedIds.forEach((sid, idx) => {
+          const cp = subP(p, 0.42 + idx * 0.16, 0.62 + idx * 0.16);
+          stickOpts[sid].crossP = cp;
+          stickOpts[sid].glowColor = '#e11d48';
+          stickOpts[sid].glowOpacity = cp > 0 ? 0.25 : 0;
+        });
+      }
+    }
+
+    // Draw all 15 matchsticks
+    CONFIG.sticks.forEach(s => drawMatchstick(stickG, s, stickOpts[s.id]));
+
+    // Draw Track A pen cursor if active
+    if (penA) drawPenDot(overlayG, penA.x, penA.y, p);
+  }
+
+  /* =========================================================
+     5. RENDER TRACK B (Practical Pencil Scratchpad)
+     ========================================================= */
+  function strokeLine(parent, x1, y1, x2, y2, prog, color = '#334155', width = 3) {
+    if (prog <= 0) return;
+    const L = Math.hypot(x2 - x1, y2 - y1);
+    el('line', {
+      x1, y1, x2, y2, stroke: color, 'stroke-width': width, 'stroke-linecap': 'round',
+      'stroke-dasharray': L.toFixed(1), 'stroke-dashoffset': (L * (1 - easeOut(prog))).toFixed(1)
+    }, parent);
+  }
+
+  function strokeRect(parent, x, y, w, h, prog, color = '#334155', width = 2.6, fill = 'none', fillOp = 0) {
+    if (prog <= 0) return;
+    if (fill !== 'none' && fillOp > 0) {
+      el('rect', { x, y, width: w, height: h, fill, opacity: (fillOp * easeOut(prog)).toFixed(3) }, parent);
+    }
+    const perim = 2 * (w + h);
+    el('rect', {
+      x, y, width: w, height: h, fill: 'none',
+      stroke: color, 'stroke-width': width, 'stroke-linejoin': 'round',
+      'stroke-dasharray': perim.toFixed(1), 'stroke-dashoffset': (perim * (1 - easeOut(prog))).toFixed(1)
+    }, parent);
+  }
+
+  function writeText(parent, x, y, txt, prog, opts = {}) {
+    if (prog <= 0) return;
+    const t = el('text', {
+      x, y, fill: opts.color || '#1e293b',
+      'font-size': opts.size || 24, 'font-weight': opts.weight || 900,
+      'text-anchor': opts.anchor || 'start',
+      opacity: easeOut(prog).toFixed(3)
+    }, parent);
+    t.textContent = txt;
+  }
+
+  function renderTrackB(step, p) {
+    svgB.innerHTML = '';
+    const bgG = el('g', {}, svgB);
+    const drawG = el('g', {}, svgB);
+    const topG = el('g', {}, svgB);
+
+    // Light grid paper pattern
+    el('rect', { x: 0, y: 0, width: 400, height: 320, rx: 10, fill: '#fffdf4' }, bgG);
+    for (let x = 24; x < 400; x += 24) {
+      el('line', { x1: x, y1: 0, x2: x, y2: 320, stroke: '#f3ebd0', 'stroke-width': 1 }, bgG);
+    }
+    for (let y = 24; y < 320; y += 24) {
+      el('line', { x1: 0, y1: y, x2: 400, y2: y, stroke: '#f3ebd0', 'stroke-width': 1 }, bgG);
+    }
+
+    // Step 0: Completely blank scratchpad!
+    if (step === 0) {
+      const hint = el('text', { x: 200, y: 165, 'text-anchor': 'middle', fill: '#cbbd93', 'font-size': 18, 'font-weight': 700 }, drawG);
+      hint.textContent = '（空白算草紙：讀題先落筆）';
+      return;
+    }
+
+    let penB = null;
+
+    // --- Top-Left Calculation Column (Steps 1..10) ---
+    if (step <= 10) {
+      // Step 1: Write "15 根" + sketch 5-box mini grid
+      const p1 = step === 1 ? subP(p, 0.25, 0.8) : 1;
+      writeText(drawG, 24, 42, '15', p1, { size: 28, color: '#1e293b' });
+      strokeLine(drawG, 22, 48, 60, 48, p1, '#64748b', 2.5);
+      writeText(drawG, 66, 40, '根棒', p1, { size: 17, color: '#64748b', weight: 700 });
+
+      // Step 2: 5 + 1 = 6
+      if (step >= 2) {
+        const p2 = step === 2 ? subP(p, 0.4, 0.92) : 1;
+        writeText(drawG, 24, 78, '5 + 1 = 6', p2, { size: 24, color: '#15803d' });
+        writeText(drawG, 148, 76, '(細+大)', p2, { size: 14, color: '#64748b', weight: 700 });
+      }
+
+      // Step 3: 15 - 3 = 12
+      if (step >= 3) {
+        const p3a = step === 3 ? subP(p, 0.12, 0.55) : 1;
+        const p3b = step === 3 ? subP(p, 0.55, 0.92) : 1;
+        writeText(drawG, 24, 120, '15 − 3', p3a, { size: 26, color: '#0e7490' });
+        writeText(drawG, 118, 120, '= 12', p3b, { size: 28, color: '#0284c7' });
+        strokeLine(drawG, 118, 127, 178, 127, p3b, '#0284c7', 3);
+        if (step === 3 && p < 0.95) penB = { x: lerp(28, 175, easeOut(p)), y: 118 };
+      }
+
+      // Step 4: 4 + 4 + 4 = 12 (with 3 tiny squares above!)
+      if (step >= 4) {
+        const p4 = step === 4 ? subP(p, 0.15, 0.9) : 1;
+        const cols = ['#f4711f', '#0aa5c9', '#8d5bd6'];
+        for (let i = 0; i < 3; i++) {
+          const sp = step === 4 ? subP(p, 0.15 + i * 0.2, 0.38 + i * 0.2) : 1;
+          strokeRect(drawG, 26 + i * 44, 146, 20, 20, sp, cols[i], 2.5, cols[i], 0.15);
+        }
+        writeText(drawG, 24, 194, '4 + 4 + 4 = 12', p4, { size: 25, color: '#b45309' });
+        writeText(drawG, 24, 218, '→ 3 格唔黐邊！', step === 4 ? subP(p, 0.72, 1) : 1, { size: 15.5, color: '#c2410c', weight: 800 });
+        if (step === 4 && p < 0.95) penB = { x: lerp(26, 188, easeOut(p)), y: 192 };
+      }
+
+      // --- Right Side: Ultra-fast 5-box Mini-Grid (上2下3) ---
+      const gx = 228, gy = 38, gs = 48;
+      const miniCells = [
+        { id: 'A', c: 0, r: 0, col: '#f4711f' },
+        { id: 'B', c: 1, r: 0, col: '#0aa5c9' },
+        { id: 'C', c: 0, r: 1, col: '#8d5bd6' },
+        { id: 'D', c: 1, r: 1, col: '#f0a500' },
+        { id: 'E', c: 2, r: 1, col: '#e8467c' }
+      ];
+      const gridP = step === 1 ? subP(p, 0.55, 0.95) : 1;
+      if (gridP > 0) {
+        miniCells.forEach((mc, i) => {
+          const x = gx + mc.c * gs, y = gy + mc.r * gs;
+          let fill = 'none', fop = 0;
+          if (step >= 8 && ['B', 'C', 'E'].includes(mc.id)) {
+            fill = mc.col; fop = 0.26;
+          } else if (step === 7 && mc.id === 'E') {
+            fill = '#10b981'; fop = 0.22;
+          }
+          strokeRect(drawG, x, y, gs, gs, gridP, '#334155', 2.4, fill, fop);
+
+          // Step 5+: Letters A-E
+          if (step >= 5) {
+            const lp = step === 5 ? subP(p, i * 0.16, i * 0.16 + 0.25) : 1;
+            writeText(drawG, x + gs / 2, y + 32, mc.id, lp, {
+              size: 24, anchor: 'middle',
+              color: (step >= 6 && mc.id === 'D') || (step >= 7 && mc.id === 'A') ? '#94a3b8' : '#1e293b'
+            });
+            if (step === 5 && lp > 0 && lp < 0.98) penB = { x: x + gs / 2, y: y + 26 };
+          }
+        });
+
+        // Step 6: Fast slash across D
+        if (step >= 6) {
+          const dp = step === 6 ? subP(p, 0.52, 0.92) : 1;
+          const dx = gx + gs, dy = gy + gs;
+          strokeLine(topG, dx + 8, dy + gs - 8, dx + gs - 8, dy + 8, dp, '#e11d48', 4);
+          if (step === 6 && dp > 0 && dp < 0.98) penB = { x: lerp(dx + 8, dx + gs - 8, easeOut(dp)), y: lerp(dy + gs - 8, dy + 8, easeOut(dp)) };
+        }
+
+        // Step 7: Tick E & slash A
+        if (step >= 7) {
+          const ep = step === 7 ? subP(p, 0.12, 0.45) : 1;
+          const ex = gx + 2 * gs, ey = gy + gs;
+          strokeLine(topG, ex + 30, ey + 11, ex + 36, ey + 18, ep, '#059669', 3.2);
+          strokeLine(topG, ex + 36, ey + 18, ex + 44, ey + 6, subP(ep, 0.4, 1), '#059669', 3.2);
+
+          const ap = step === 7 ? subP(p, 0.65, 0.95) : 1;
+          strokeLine(topG, gx + 8, gy + gs - 8, gx + gs - 8, gy + 8, ap, '#e11d48', 4);
+          if (step === 7 && ap > 0 && ap < 0.98) penB = { x: lerp(gx + 8, gx + gs - 8, easeOut(ap)), y: lerp(gy + gs - 8, gy + 8, easeOut(ap)) };
+        }
+
+        // Step 9 & 10: Mark the 3 removed outer edges with crisp red "×" on mini-grid!
+        if (step >= 9) {
+          const xp = step === 9 ? subP(p, 0.25, 0.85) : 1;
+          const marks = [
+            { x: gx + gs / 2, y: gy },           // H00
+            { x: gx, y: gy + gs / 2 },           // V00
+            { x: gx + gs * 1.5, y: gy + gs * 2 } // H12
+          ];
+          marks.forEach((m, i) => {
+            const mp = step === 9 ? subP(xp, i * 0.28, i * 0.28 + 0.44) : 1;
+            const r = 8;
+            strokeLine(topG, m.x - r, m.y - r, m.x + r, m.y + r, subP(mp, 0, 0.5), '#e11d48', 3.5);
+            strokeLine(topG, m.x + r, m.y - r, m.x - r, m.y + r, subP(mp, 0.5, 1), '#e11d48', 3.5);
+          });
+        }
+
+        // Mini legend at bottom right of scratchpad (Steps 5..10)
+        if (step >= 5) {
+          writeText(drawG, 224, 166, '留：' + (step >= 8 ? 'B、C、E' : (step >= 7 ? 'E、？' : '？')), 1, {
+            size: 18, color: step >= 8 ? '#047857' : '#64748b'
+          });
+        }
+        if (step >= 9) {
+          const fp = step === 10 ? easeOut(subP(p, 0.75, 1)) : 0.7;
+          strokeRect(drawG, 20, 245, 360, 52, fp, '#10b981', 2.6, '#ecfdf5', 0.85);
+          writeText(drawG, 200, 279, '✓ 拿走 3 根：左上2根 ＋ 底中1根', fp, { size: 18, anchor: 'middle', color: '#065f46' });
+        }
+      }
+    }
+
+    // --- Steps 11 & 12: ✨ Master Chessboard Scratchpad ---
+    if (step >= 11) {
+      writeText(drawG, 24, 42, '✨ 棋盤跳格速記', 1, { size: 22, color: '#b45309' });
+      const gx = 40, gy = 68, gs = 64;
+      const miniCells = [
+        { id: 'A', c: 0, r: 0, gold: false },
+        { id: 'B', c: 1, r: 0, gold: true },
+        { id: 'C', c: 0, r: 1, gold: true },
+        { id: 'D', c: 1, r: 1, gold: false },
+        { id: 'E', c: 2, r: 1, gold: true }
+      ];
+      miniCells.forEach((mc, i) => {
+        const x = gx + mc.c * gs, y = gy + mc.r * gs;
+        const cp = step === 11 ? subP(p, i * 0.14, i * 0.14 + 0.32) : 1;
+        const col = mc.gold ? '#f59e0b' : '#3b82f6';
+        const op = (step === 12 && !mc.gold) ? 0.12 : 0.36;
+        strokeRect(drawG, x, y, gs, gs, 1, '#334155', 2.6, col, op * easeOut(cp));
+        writeText(drawG, x + gs / 2, y + 39, mc.gold ? '黃' : '藍', cp, {
+          size: 22, anchor: 'middle', color: mc.gold ? '#92400e' : '#1d4ed8'
+        });
+      });
+
+      // Tally on right
+      const tp = step === 11 ? subP(p, 0.65, 1) : 1;
+      writeText(drawG, 255, 108, '黃格 = 3 ✓', tp, { size: 24, color: '#b45309' });
+      writeText(drawG, 255, 152, '藍格 = 2 ✗', tp, { size: 24, color: '#64748b' });
+
+      if (step === 12) {
+        const sp = subP(p, 0.4, 0.92);
+        const marks = [
+          { x: gx + gs / 2, y: gy },
+          { x: gx, y: gy + gs / 2 },
+          { x: gx + gs * 1.5, y: gy + gs * 2 }
+        ];
+        marks.forEach((m, i) => {
+          const mp = subP(sp, i * 0.25, i * 0.25 + 0.45);
+          const r = 9;
+          strokeLine(topG, m.x - r, m.y - r, m.x + r, m.y + r, subP(mp, 0, 0.5), '#e11d48', 4);
+          strokeLine(topG, m.x + r, m.y - r, m.x - r, m.y + r, subP(mp, 0.5, 1), '#e11d48', 4);
+        });
+        strokeRect(drawG, 26, 224, 348, 66, sp, '#f59e0b', 2.8, '#fffbeb', 0.92);
+        writeText(drawG, 200, 252, '同色格永唔黐邊！', sp, { size: 19, anchor: 'middle', color: '#92400e' });
+        writeText(drawG, 200, 279, '留 3 黃格 → 冇掂到嘅 3 棒畫 ×', sp, { size: 18, anchor: 'middle', color: '#be123c' });
+      }
+    }
+
+    if (penB) drawPenDot(topG, penB.x, penB.y, p);
+  }
+
+  /* =========================================================
+     6. CONFETTI CANVAS (Pure rAF, Zero setInterval)
+     ========================================================= */
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const cCtx = confettiCanvas.getContext('2d');
+  let confettiParts = [];
+  function resizeConfetti() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  resizeConfetti();
+  window.addEventListener('resize', resizeConfetti);
+
+  function launchConfetti() {
+    confettiParts = [];
+    const cols = ['#f4711f', '#0aa5c9', '#8d5bd6', '#f0a500', '#e8467c', '#33b26a'];
+    for (let i = 0; i < 85; i++) {
+      confettiParts.push({
+        x: Math.random() * confettiCanvas.width,
+        y: -20 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 3.5,
+        vy: 2.5 + Math.random() * 4.2,
+        rot: Math.random() * 360,
+        vr: (Math.random() - 0.5) * 8,
+        w: 7 + Math.random() * 6,
+        h: 5 + Math.random() * 5,
+        c: cols[i % cols.length],
+        life: 1
+      });
+    }
+  }
+
+  function stepConfetti() {
+    if (!confettiParts.length) return;
+    cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    let alive = false;
+    for (const pt of confettiParts) {
+      pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.04; pt.rot += pt.vr;
+      if (pt.y > confettiCanvas.height - 60) pt.life -= 0.04;
+      if (pt.life > 0 && pt.y < confettiCanvas.height + 40) {
+        alive = true;
+        cCtx.save();
+        cCtx.globalAlpha = clamp(pt.life);
+        cCtx.translate(pt.x, pt.y);
+        cCtx.rotate(pt.rot * Math.PI / 180);
+        cCtx.fillStyle = pt.c;
+        cCtx.fillRect(-pt.w / 2, -pt.h / 2, pt.w, pt.h);
+        cCtx.restore();
+      }
+    }
+    if (!alive) {
+      confettiParts = [];
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+  }
+
+  /* =========================================================
+     7. STATE MACHINE & UI BINDINGS
+     ========================================================= */
+  const state = {
+    step: 0,
+    p: 1,
+    playing: false,
+    muted: false,
+    speedIdx: CONFIG.defaultSpeedIdx,
+    stepStartTs: 0,
+    waitingQuiz: false,
+    quizAnswered: {},
+    celebrated: false,
+    sfxPlayedForStep: -1
+  };
+
+  // Build Phase Pills
+  const phaseNav = document.getElementById('phaseNav');
+  CONFIG.phases.forEach(ph => {
+    const b = document.createElement('button');
+    b.className = 'phase-pill' + (ph.master ? ' master' : '');
+    b.dataset.phase = ph.id;
+    b.textContent = ph.label;
+    b.addEventListener('click', () => {
+      closeChallenge();
+      jumpToStep(ph.startStep, true);
+    });
+    phaseNav.appendChild(b);
+  });
+
+  // Build Question Text Segments
+  const qTextEl = document.getElementById('qText');
+  CONFIG.questionSegments.forEach((seg, idx) => {
+    const sp = document.createElement('span');
+    sp.className = 'q-seg';
+    sp.dataset.seg = idx;
+    sp.textContent = seg;
+    qTextEl.appendChild(sp);
+  });
+
+  function updateUI() {
+    const st = CONFIG.steps[state.step];
+    // Phase pills
+    phaseNav.querySelectorAll('.phase-pill').forEach(btn => {
+      const pid = Number(btn.dataset.phase);
+      btn.classList.toggle('active', pid === st.phase);
+      btn.classList.toggle('done', pid < st.phase);
+    });
+
+    // Question segment highlight
+    qTextEl.querySelectorAll('.q-seg').forEach(sp => {
+      const idx = Number(sp.dataset.seg);
+      sp.classList.toggle('active', idx === st.seg);
+      sp.classList.toggle('read', st.seg >= 0 && idx < st.seg);
+    });
+
+    // Minimal legend chip (hidden until step 5)
+    document.getElementById('legendChip').classList.toggle('show', state.step >= 5);
+
+    // Subtitle with distinct visual separation between exact quote and thought
+    const subBox = document.getElementById('subtitleBox');
+    subBox.innerHTML = '';
+    if (st.quote) {
+      const qSpan = document.createElement('span');
+      qSpan.className = 'sub-quote';
+      qSpan.textContent = st.quote;
+      subBox.appendChild(qSpan);
+    }
+    const iSpan = document.createElement('span');
+    iSpan.className = 'sub-idea';
+    iSpan.textContent = st.idea;
+    subBox.appendChild(iSpan);
+
+    // Formula bar
+    document.getElementById('formulaBar').innerHTML = st.formulaHtml;
+
+    // Controls
+    document.getElementById('stepCounter').textContent = `步驟 ${state.step} / ${CONFIG.steps.length - 1}`;
+    document.getElementById('prevBtn').disabled = state.step === 0;
+    document.getElementById('nextBtn').disabled = state.step === CONFIG.steps.length - 1;
+    document.getElementById('playBtn').textContent = state.playing ? '⏸' : '▶';
+    document.getElementById('speedBtn').textContent = CONFIG.speedOptions[state.speedIdx].label;
+    const muteBtn = document.getElementById('muteBtn');
+    muteBtn.textContent = state.muted ? '🔇 靜音' : '🔊 有聲';
+    muteBtn.classList.toggle('muted', state.muted);
+
+    // Inline quiz bar
+    const quizBar = document.getElementById('quizBar');
+    if (st.quiz && state.waitingQuiz && !state.quizAnswered[state.step]) {
+      renderQuizBar(st.quiz);
+      quizBar.classList.add('show');
+    } else {
+      quizBar.classList.remove('show');
+    }
+
+    // Finish bar
+    const finishBar = document.getElementById('finishBar');
+    finishBar.classList.toggle('show', Boolean(st.isFinal && state.p >= 0.99));
+  }
+
+  function renderQuizBar(quiz) {
+    document.getElementById('quizQ').textContent = quiz.q;
+    const optsEl = document.getElementById('quizOpts');
+    const fbEl = document.getElementById('quizFb');
+    if (optsEl.dataset.step === String(state.step)) return;
+    optsEl.dataset.step = String(state.step);
+    optsEl.innerHTML = '';
+    fbEl.textContent = '';
+    fbEl.className = 'quiz-fb';
+
+    quiz.options.forEach(opt => {
+      const b = document.createElement('button');
+      b.className = 'quiz-btn';
+      b.textContent = opt.text;
+      b.addEventListener('click', () => {
+        if (opt.ok) {
+          b.classList.add('correct');
+          fbEl.textContent = '✅ ' + opt.fb;
+          fbEl.className = 'quiz-fb ok';
+          playSFX('ding');
+          state.quizAnswered[state.step] = true;
+          state.waitingQuiz = false;
+          // Advance smoothly once answered
+          if (state.step < CONFIG.steps.length - 1) {
+            state.playing = true;
+            jumpToStep(state.step + 1, true);
+          }
+        } else {
+          b.classList.add('wrong');
+          fbEl.textContent = '💡 ' + opt.fb;
+          fbEl.className = 'quiz-fb err';
+          playSFX('oops');
+        }
+      });
+      optsEl.appendChild(b);
+    });
+  }
+
+  document.getElementById('quizSkipBtn').addEventListener('click', () => {
+    state.quizAnswered[state.step] = true;
+    state.waitingQuiz = false;
+    document.getElementById('quizBar').classList.remove('show');
+    if (state.step < CONFIG.steps.length - 1) {
+      jumpToStep(state.step + 1, true);
+    }
+  });
+
+  function jumpToStep(idx, autoPlay) {
+    stopTTS();
+    state.step = clamp(idx, 0, CONFIG.steps.length - 1);
+    state.p = (state.step === 0) ? 1 : 0;
+    state.playing = Boolean(autoPlay);
+    state.waitingQuiz = false;
+    state.stepStartTs = performance.now();
+    state.sfxPlayedForStep = -1;
+    document.getElementById('quizOpts').dataset.step = '';
+
+    const st = CONFIG.steps[state.step];
+    if (state.step === 9) playSFX('whoosh');
+    else if (state.step > 0) playSFX('pop');
+
+    render(state.step, state.p);
+    updateUI();
+
+    if (autoPlay || state.step > 0) {
+      speakStep(st, () => {
+        onStepSpeechFinished();
+      });
+    }
+  }
+
+  function onStepSpeechFinished() {
+    const st = CONFIG.steps[state.step];
+    if (state.p < 1) return; // Wait for visual animation to complete too
+    if (st.quiz && !state.quizAnswered[state.step]) {
+      state.playing = false;
+      state.waitingQuiz = true;
+      updateUI();
+      return;
+    }
+    if (st.isFinal) {
+      state.playing = false;
+      if (!state.celebrated) {
+        state.celebrated = true;
+        playSFX('celebrate');
+        launchConfetti();
+      }
+      updateUI();
+      return;
+    }
+    if (state.playing && state.step < CONFIG.steps.length - 1) {
+      jumpToStep(state.step + 1, true);
+    }
+  }
+
+  function render(stepIdx, p) {
+    renderTrackA(stepIdx, p);
+    renderTrackB(stepIdx, p);
+  }
+
+  /* =========================================================
+     8. MAIN rAF LOOP (Pure Animation + TTS Clause Pause Guard)
+     ========================================================= */
+  function tick(now) {
+    // 1) Advance visual progress p in [0, 1]
+    const st = CONFIG.steps[state.step];
+    const spd = CONFIG.speedOptions[state.speedIdx];
+    if (state.p < 1) {
+      const scaledDur = st.dur / spd.rate;
+      state.p = clamp((now - state.stepStartTs) / scaledDur, 0, 1);
+      render(state.step, state.p);
+      if (state.p >= 1) {
+        if (st.isFinal && !state.celebrated) {
+          state.celebrated = true;
+          playSFX('celebrate');
+          launchConfetti();
+        }
+        updateUI();
+        if (ttsState.done) {
+          onStepSpeechFinished();
+        }
+      }
+    }
+
+    // 2) Drive iPad breath pauses & safety deadline inside rAF (ZERO setTimeout!)
+    if (ttsState.active) {
+      if (ttsState.waitingPauseUntil > 0 && now >= ttsState.waitingPauseUntil) {
+        ttsState.waitingPauseUntil = 0;
+        if (ttsState.clauses.length === 0) {
+          // Silent mode finished
+          ttsState.active = false;
+          ttsState.done = true;
+          const cb = ttsState.onAllDone;
+          ttsState.onAllDone = null;
+          if (cb) cb();
+        } else {
+          speakClause(ttsState.token);
+        }
+      } else if (ttsState.safetyDeadline > 0 && now >= ttsState.safetyDeadline) {
+        // Fallback guard against browser dropping onend
+        ttsState.active = false;
+        ttsState.done = true;
+        const cb = ttsState.onAllDone;
+        ttsState.onAllDone = null;
+        if (cb) cb();
+      }
+    }
+
+    // 3) Confetti
+    stepConfetti();
+    requestAnimationFrame(tick);
+  }
+
+  /* =========================================================
+     9. BUTTON & KEYBOARD CONTROLS
+     ========================================================= */
+  document.getElementById('playBtn').addEventListener('click', () => {
+    closeChallenge();
+    if (state.playing) {
+      state.playing = false;
+      stopTTS();
+      updateUI();
+    } else {
+      if (state.step === 0) {
+        jumpToStep(1, true);
+      } else if (state.step === CONFIG.steps.length - 1 && state.p >= 1) {
+        state.celebrated = false;
+        jumpToStep(1, true);
+      } else {
+        state.playing = true;
+        if (state.waitingQuiz) {
+          updateUI();
+          return;
+        }
+        const st = CONFIG.steps[state.step];
+        state.stepStartTs = performance.now() - state.p * (st.dur / CONFIG.speedOptions[state.speedIdx].rate);
+        updateUI();
+        speakStep(st, () => onStepSpeechFinished());
+      }
+    }
+  });
+
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    closeChallenge();
+    if (state.step > 0) jumpToStep(state.step - 1, false);
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    closeChallenge();
+    if (state.step < CONFIG.steps.length - 1) jumpToStep(state.step + 1, state.playing);
+  });
+
+  document.getElementById('replayBtn').addEventListener('click', () => {
+    closeChallenge();
+    jumpToStep(state.step, true);
+  });
+
+  /* Instant-effect multi-speed toggle */
+  document.getElementById('speedBtn').addEventListener('click', () => {
+    state.speedIdx = (state.speedIdx + 1) % CONFIG.speedOptions.length;
+    updateUI();
+    // Immediately cancel & replay current step at new speed so difference is heard right away!
+    if (state.playing || state.step > 0) {
+      const st = CONFIG.steps[state.step];
+      speakStep(st, () => onStepSpeechFinished());
+    }
+  });
+
+  document.getElementById('muteBtn').addEventListener('click', () => {
+    state.muted = !state.muted;
+    if (state.muted) stopTTS();
+    updateUI();
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.target && ['INPUT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); document.getElementById('playBtn').click(); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); document.getElementById('nextBtn').click(); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); document.getElementById('prevBtn').click(); }
+  });
+
+  /* =========================================================
+     10. SIMILAR INTERACTIVE CHALLENGE (2x2 Grid: 12 - 4 = 8)
+     ========================================================= */
+  const mainStage = document.getElementById('mainStage');
+  const challengePanel = document.getElementById('challengePanel');
+
+  function openChallenge() {
+    state.playing = false;
+    stopTTS();
+    updateUI();
+    mainStage.style.display = 'none';
+    document.getElementById('finishBar').classList.remove('show');
+    challengePanel.classList.add('show');
+  }
+  function closeChallenge() {
+    challengePanel.classList.remove('show');
+    mainStage.style.display = 'grid';
+  }
+
+  document.getElementById('openChallengeBtn').addEventListener('click', openChallenge);
+  document.getElementById('closeChallengeBtn').addEventListener('click', () => {
+    closeChallenge();
+    updateUI();
+  });
+
+  document.getElementById('hintToggleBtn').addEventListener('click', () => {
+    const box = document.getElementById('chDraftBox');
+    const shown = box.classList.toggle('show');
+    document.getElementById('hintToggleBtn').textContent = shown ? '✏️ 收起草稿提示' : '✏️ 睇草稿提示';
+  });
+
+  function renderChallengeVerifySVG() {
+    const svg = document.getElementById('chVerifySvg');
+    svg.innerHTML = '';
+    const ox = 35, oy = 20, cell = 70;
+    // Highlight diagonal kept squares B (1,0) and C (0,1)
+    el('rect', { x: ox + cell + 5, y: oy + 5, width: cell - 10, height: cell - 10, rx: 6, fill: '#f59e0b', opacity: 0.28, stroke: '#d97706', 'stroke-width': 3 }, svg);
+    el('rect', { x: ox + 5, y: oy + cell + 5, width: cell - 10, height: cell - 10, rx: 6, fill: '#0aa5c9', opacity: 0.28, stroke: '#0e7490', 'stroke-width': 3 }, svg);
+    const tB = el('text', { x: ox + cell * 1.5, y: oy + cell * 0.5 + 8, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 900, fill: '#b45309' }, svg);
+    tB.textContent = 'B';
+    const tC = el('text', { x: ox + cell * 0.5, y: oy + cell * 1.5 + 8, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 900, fill: '#0e7490' }, svg);
+    tC.textContent = 'C';
+
+    const sticks2 = [
+      { x1:0, y1:0, x2:1, y2:0, rem: true },  // A top
+      { x1:1, y1:0, x2:2, y2:0, rem: false }, // B top
+      { x1:0, y1:1, x2:1, y2:1, rem: false }, // C top
+      { x1:1, y1:1, x2:2, y2:1, rem: false }, // B bottom
+      { x1:0, y1:2, x2:1, y2:2, rem: false }, // C bottom
+      { x1:1, y1:2, x2:2, y2:2, rem: true },  // D bottom
+      { x1:0, y1:0, x2:0, y2:1, rem: true },  // A left
+      { x1:1, y1:0, x2:1, y2:1, rem: false }, // B left
+      { x1:2, y1:0, x2:2, y2:1, rem: false }, // B right
+      { x1:0, y1:1, x2:0, y2:2, rem: false }, // C left
+      { x1:1, y1:1, x2:1, y2:2, rem: false }, // C right
+      { x1:2, y1:1, x2:2, y2:2, rem: true }   // D right
+    ];
+    sticks2.forEach(s => {
+      const x1 = ox + s.x1 * cell, y1 = oy + s.y1 * cell;
+      const x2 = ox + s.x2 * cell, y2 = oy + s.y2 * cell;
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+      const ux = dx / len, uy = dy / len;
+      const sx = x1 + ux * 8, sy = y1 + uy * 8, ex = x2 - ux * 8, ey = y2 - uy * 8;
+      el('line', {
+        x1: sx, y1: sy, x2: ex, y2: ey,
+        stroke: s.rem ? '#94a3b8' : '#b45309', 'stroke-width': 6, 'stroke-linecap': 'round'
+      }, svg);
+      el('circle', { cx: ex, cy: ey, r: 4.5, fill: s.rem ? '#64748b' : '#991b1b' }, svg);
+      if (s.rem) {
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, r = 10;
+        el('line', { x1: mx - r, y1: my - r, x2: mx + r, y2: my + r, stroke: '#e11d48', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
+        el('line', { x1: mx + r, y1: my - r, x2: mx - r, y2: my + r, stroke: '#e11d48', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
+      }
+    });
+  }
+
+  document.getElementById('chOpts').querySelectorAll('.ch-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ans = btn.dataset.ans;
+      const fb = document.getElementById('chFb');
+      if (ans === 'correct') {
+        btn.classList.add('correct');
+        fb.style.color = '#047857';
+        fb.textContent = '🎉 叻仔／叻女！12 − 4 = 8，4 + 4 = 8，留對角唔黐邊嘅 2 個細格就剛剛好！';
+        playSFX('celebrate');
+        launchConfetti();
+        renderChallengeVerifySVG();
+        document.getElementById('chVerify').classList.add('show');
+      } else {
+        btn.classList.add('wrong');
+        fb.style.color = '#be123c';
+        fb.textContent = '💡 唔係喔！如果留低相連 2 個細格，佢哋共用 1 根棒，只係用咗 7 根棒，會多咗 1 根散棒出嚟！（撳上面「✏️ 睇草稿提示」試下！）';
+        playSFX('oops');
+      }
+    });
+  });
+
+  /* =========================================================
+     11. INITIALIZE
+     ========================================================= */
+  render(0, 1);
+  updateUI();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2572 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>拓展練習 3：火柴棒小狗掉頭｜視覺化互動教學</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --accent: #1d4ed8;
+    --orange: #f4711f;
+    --teal: #0aa5c9;
+    --purple: #8d5bd6;
+    --gold: #f0a500;
+    --pink: #e8467c;
+    --green: #33b26a;
+    --paper: #fffdf4;
+    --paper-grid: #ece7d3;
+    --border: #e2e8f0;
+    --shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+    --radius: 16px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang TC", "Hiragino Sans CNS", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    overflow-x: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 10px 12px 12px;
+    gap: 10px;
+  }
+
+  /* Top Phase Progress Bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .phase-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+
+  .phase-pill {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .phase-pill:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .phase-pill.done {
+    background: #ecfdf5;
+    border-color: #86efac;
+    color: #15803d;
+  }
+
+  .phase-pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(29, 78, 216, 0.28);
+  }
+
+  .phase-pill.master {
+    border-color: #d8b4fe;
+    background: #faf5ff;
+    color: #7e22ce;
+  }
+
+  .phase-pill.master.active {
+    background: linear-gradient(135deg, #8d5bd6, #6d28d9);
+    border-color: #6d28d9;
+    color: #ffffff;
+    box-shadow: 0 3px 12px rgba(141, 91, 214, 0.35);
+  }
+
+  .kbd-hint {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .kbd-hint kbd {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 1px 5px;
+    font-family: inherit;
+    font-size: 11px;
+    color: #334155;
+  }
+
+  @media (pointer: coarse), (max-width: 820px) {
+    .kbd-hint { display: none; }
+  }
+
+  /* Question Card */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+
+  .q-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+
+  .q-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 8px;
+  }
+
+  .q-grade {
+    font-size: 12px;
+    font-weight: 700;
+    color: #0369a1;
+    background: #e0f2fe;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+
+  .q-text {
+    font-size: clamp(20px, 2.3vw, 24px);
+    line-height: 1.75;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+
+  .q-en {
+    font-size: 13px;
+    color: #64748b;
+    margin: 4px 0 0;
+    line-height: 1.4;
+  }
+
+  .q-seg {
+    position: relative;
+    display: inline;
+    padding: 2px 4px;
+    border-radius: 7px;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  .q-seg.active {
+    background: #fef08a;
+    color: #0f172a;
+    box-shadow: inset 0 -3px 0 #f4711f;
+  }
+
+  .q-seg.done {
+    background: #f0fdf4;
+  }
+
+  .sym-tag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 5px;
+    margin-left: 2px;
+    vertical-align: super;
+    opacity: 0;
+    transform: scale(0.7);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .sym-tag.show {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .sym-t { background: #ffedd5; color: #c2410c; border: 1px solid #fb923c; }
+
+  /* Main Dual-Track Stage */
+  .dual-stage {
+    display: grid;
+    grid-template-columns: 1.22fr 0.92fr;
+    gap: 12px;
+    flex: 1;
+    min-height: 310px;
+  }
+
+  @media (max-width: 860px) {
+    .dual-stage {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 800;
+    background: #f8fafc;
+    color: #334155;
+  }
+
+  .panel-head .tag-pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+
+  .panel-head.paper-head {
+    background: #fbf6e4;
+    border-bottom-color: #e9e0c0;
+    color: #78350f;
+  }
+
+  .panel-head.paper-head .tag-pill {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .svg-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    position: relative;
+  }
+
+  .svg-wrap.paper-bg {
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(to right, rgba(210, 198, 160, 0.25) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(210, 198, 160, 0.25) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  svg.stage-svg {
+    width: 100%;
+    height: auto;
+    max-height: 350px;
+    display: block;
+    user-select: none;
+  }
+
+  /* Zero-Occlusion Inline Quiz Bar */
+  .inline-quiz {
+    display: none;
+    background: linear-gradient(135deg, #fffbeb, #fef3c7);
+    border: 2px solid #f59e0b;
+    border-radius: 14px;
+    padding: 12px 16px;
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.16);
+    animation: slideInBar 0.25s ease;
+  }
+
+  .inline-quiz.show {
+    display: block;
+  }
+
+  @keyframes slideInBar {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .quiz-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .quiz-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #92400e;
+  }
+
+  .quiz-skip {
+    border: 1px solid #d97706;
+    background: #ffffff;
+    color: #b45309;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .quiz-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .quiz-btn {
+    flex: 1 1 200px;
+    border: 2px solid #fbbf24;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.18s ease;
+  }
+
+  .quiz-btn:hover {
+    border-color: #d97706;
+    background: #fffbeb;
+    transform: translateY(-1px);
+  }
+
+  .quiz-btn.correct {
+    border-color: #16a34a;
+    background: #dcfce7;
+    color: #14532d;
+  }
+
+  .quiz-btn.wrong {
+    border-color: #ef4444;
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  .quiz-feedback {
+    margin-top: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    min-height: 20px;
+    color: #92400e;
+  }
+
+  /* Celebration + Mnemonic + Practice Banner */
+  .finish-banner {
+    display: none;
+    background: linear-gradient(135deg, #f5f3ff, #eef2ff);
+    border: 2px solid #8d5bd6;
+    border-radius: 14px;
+    padding: 12px 16px;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    box-shadow: 0 6px 18px rgba(141, 91, 214, 0.16);
+  }
+
+  .finish-banner.show {
+    display: flex;
+  }
+
+  .mnemonic-box {
+    flex: 1 1 320px;
+  }
+
+  .mnemonic-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: #6d28d9;
+    margin-bottom: 3px;
+  }
+
+  .mnemonic-text {
+    font-size: 17px;
+    font-weight: 800;
+    color: #1e1b4b;
+    line-height: 1.45;
+  }
+
+  .challenge-trigger {
+    border: none;
+    background: linear-gradient(135deg, #f4711f, #ea580c);
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 800;
+    padding: 11px 20px;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35);
+    transition: transform 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .challenge-trigger:hover {
+    transform: translateY(-1px);
+  }
+
+  /* Inline Practice Challenge Panel */
+  .challenge-card {
+    display: none;
+    background: #ffffff;
+    border: 2px solid #f4711f;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .challenge-card.show {
+    display: block;
+    animation: slideInBar 0.25s ease;
+  }
+
+  .challenge-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .challenge-title {
+    font-size: 18px;
+    font-weight: 900;
+    color: #c2410c;
+  }
+
+  .challenge-q {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.6;
+    margin: 0 0 10px;
+  }
+
+  .challenge-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .hint-toggle {
+    border: 1.5px solid #d97706;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 7px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+
+  .challenge-visual {
+    display: none;
+    margin: 10px 0;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    padding: 8px;
+    background: var(--paper);
+  }
+
+  .challenge-visual.show {
+    display: block;
+  }
+
+  /* Bottom Control Dock */
+  .bottom-dock {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .subtitle-bar {
+    font-size: clamp(17px, 1.9vw, 19px);
+    line-height: 1.55;
+    font-weight: 600;
+    color: #0f172a;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .quote-lead {
+    color: #b45309;
+    font-weight: 800;
+  }
+
+  .quote-chip {
+    background: #fef3c7;
+    border-bottom: 2px solid #f4711f;
+    color: #7c2d12;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 6px;
+  }
+
+  .dock-bottom-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .formula-pill {
+    background: #f1f5f9;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 6px 14px;
+    font-size: clamp(18px, 2vw, 22px);
+    font-weight: 900;
+    color: #1e293b;
+    letter-spacing: 0.3px;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 19px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+
+  .ctrl-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: #eff6ff;
+  }
+
+  .ctrl-btn:active {
+    transform: scale(0.94);
+  }
+
+  .ctrl-btn.primary {
+    width: 54px;
+    height: 54px;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+    font-size: 21px;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.3);
+  }
+
+  .ctrl-btn.primary:hover {
+    background: #1e40af;
+    color: #ffffff;
+  }
+
+  .ctrl-btn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  .pill-btn {
+    height: 44px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .pill-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .pill-btn.muted {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #991b1b;
+  }
+
+  .step-counter {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--muted);
+    padding: 0 4px;
+    min-width: 52px;
+    text-align: center;
+  }
+
+  /* Confetti Canvas (pointer-events none so zero occlusion) */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 50;
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app">
+  <!-- Top Clickable Phase Portal -->
+  <div class="top-bar">
+    <div class="phase-pills" id="phasePills"></div>
+    <div class="kbd-hint">
+      <kbd>空白鍵</kbd> 播放/暫停 <kbd>←</kbd><kbd>→</kbd> 上/下一步 <kbd>R</kbd> 重播
+    </div>
+  </div>
+
+  <!-- Question Card -->
+  <div class="question-card">
+    <div class="q-header">
+      <span class="q-badge">▲ 拓展練習 3</span>
+      <span class="q-grade">小一至小二・空間圖形與對稱思維</span>
+    </div>
+    <p class="q-text" id="questionText">
+      <span class="q-seg" data-seg="0">下面是用火柴棒擺成的小狗<span class="sym-tag sym-t" id="symTagDog">7支</span>圖案。</span><span class="q-seg" data-seg="1">請你移動 2 根火柴棒，</span><span class="q-seg" data-seg="2">使小狗的頭<span class="sym-tag sym-t" id="symTagHead">T</span>朝向相反的方向。</span>
+    </p>
+    <p class="q-en">Below is a dog figure made with matchsticks. Please move 2 matchsticks so that the dog's head faces the opposite direction.</p>
+  </div>
+
+  <!-- Dual-Track Stage -->
+  <div class="dual-stage">
+    <!-- Track A: Concrete Animation Stage -->
+    <div class="panel">
+      <div class="panel-head">
+        <span>🐶 具象動畫舞台（原題三角網格）</span>
+        <span class="tag-pill" id="stageATag">原圖：頭向左</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="stageA" class="stage-svg" viewBox="0 0 540 310" aria-label="火柴棒小狗具象動畫"></svg>
+      </div>
+    </div>
+
+    <!-- Track B: Practical Exam Pencil Scratchpad -->
+    <div class="panel">
+      <div class="panel-head paper-head">
+        <span>✏️ 實戰鉛筆算草紙（鉛筆＋間尺）</span>
+        <span class="tag-pill">零混淆速記</span>
+      </div>
+      <div class="svg-wrap paper-bg">
+        <svg id="stageB" class="stage-svg" viewBox="0 0 420 310" aria-label="實戰鉛筆算草紙"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zero-Occlusion Inline Quiz Bar -->
+  <div class="inline-quiz" id="inlineQuiz">
+    <div class="quiz-top">
+      <div class="quiz-title" id="quizQuestion"></div>
+      <button class="quiz-skip" id="quizSkipBtn" type="button">跳過 ⏭</button>
+    </div>
+    <div class="quiz-options" id="quizOptions"></div>
+    <div class="quiz-feedback" id="quizFeedback"></div>
+  </div>
+
+  <!-- Celebration & Mnemonic Banner -->
+  <div class="finish-banner" id="finishBanner">
+    <div class="mnemonic-box">
+      <div class="mnemonic-label">🏆 考場實戰口訣</div>
+      <div class="mnemonic-text">身腳不動留中間，借尾做頭移兩根；搵出中線照照鏡，唔對稱嗰兩支翻過邊！</div>
+    </div>
+    <button class="challenge-trigger" id="openChallengeBtn" type="button">🎯 挑戰類似題</button>
+  </div>
+
+  <!-- Practice Challenge Card -->
+  <div class="challenge-card" id="challengeCard">
+    <div class="challenge-head">
+      <div class="challenge-title">🎯 舉一反三實戰題（照鏡對稱大挑戰）</div>
+      <button class="quiz-skip" id="closeChallengeBtn" type="button">收起</button>
+    </div>
+    <p class="challenge-q">
+      今次用 <strong>8 支</strong>火柴棒擺成一隻「頭朝左嘅長嘴小鳥」（比原本 7 支小狗喺頭頂左邊<strong>多咗 1 支水平尖嘴</strong>）。
+      如果要令小鳥完全掉頭朝右，最少要移動幾多支火柴棒？
+    </p>
+    <div class="challenge-actions">
+      <button class="hint-toggle" id="challengeHintBtn" type="button">✏️ 睇草稿提示</button>
+    </div>
+    <div class="challenge-visual" id="challengeVisual">
+      <svg id="challengeSvg" class="stage-svg" viewBox="0 0 540 240" style="max-height:230px;"></svg>
+    </div>
+    <div class="quiz-options" id="challengeOptions">
+      <button class="quiz-btn" data-ans="2" type="button">A. 移動 2 支</button>
+      <button class="quiz-btn" data-ans="3" type="button">B. 移動 3 支</button>
+      <button class="quiz-btn" data-ans="4" type="button">C. 移動 4 支</button>
+    </div>
+    <div class="quiz-feedback" id="challengeFeedback"></div>
+  </div>
+
+  <!-- Bottom Dock -->
+  <div class="bottom-dock">
+    <div class="subtitle-bar" id="subtitleBar"></div>
+    <div class="dock-bottom-row">
+      <div class="formula-pill" id="formulaPill">共 7 支火柴棒</div>
+      <div class="controls">
+        <button class="ctrl-btn" id="prevBtn" title="上一步" aria-label="上一步">⏮</button>
+        <button class="ctrl-btn primary" id="playBtn" title="播放/暫停" aria-label="播放或暫停">▶</button>
+        <button class="ctrl-btn" id="nextBtn" title="下一步" aria-label="下一步">⏭</button>
+        <button class="ctrl-btn" id="replayBtn" title="重播" aria-label="重播">🔄</button>
+        <span class="step-counter" id="stepCounter">1 / 15</span>
+        <button class="pill-btn" id="speedBtn" type="button">🐢 0.75x 適中</button>
+        <button class="pill-btn" id="muteBtn" type="button">🔊 有聲</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. CENTRAL CONFIG (Data, Geometry, Colors, Heteronyms, Steps)
+     ========================================================= */
+  const CONFIG = {
+    DEFAULT_SPEED: 0.75,
+    SPEED_PRESETS: [
+      { val: 0.6,  iosRate: 0.45, pauseMs: 450, label: '🐌 0.6x 超慢' },
+      { val: 0.75, iosRate: 0.62, pauseMs: 250, label: '🐢 0.75x 適中' },
+      { val: 1.0,  iosRate: 0.92, pauseMs: 0,   label: '🚶 1.0x 正常' },
+      { val: 1.2,  iosRate: 1.15, pauseMs: 0,   label: '🏃 1.2x 較快' }
+    ],
+    COLORS: {
+      orange: '#f4711f',
+      teal:   '#0aa5c9',
+      purple: '#8d5bd6',
+      gold:   '#f0a500',
+      pink:   '#e8467c',
+      green:  '#33b26a',
+      pen:    '#1d4ed8',
+      wood:   '#d8b482',
+      woodDk: '#b48752',
+      tip:    '#b93829',
+      tipDk:  '#7f1d1d'
+    },
+    HETERO_MAP: [
+      ['朝向', '潮向'],
+      ['第一名', '第一明'],
+      ['第二名', '第二明'],
+      ['第幾名', '第幾明'],
+      ['頭三名', '頭三明'],
+      ['最後一名', '最後一明'],
+      ['一名', '一明'],
+      ['一排', '一徘'],
+      ['畫出', '劃出'],
+      ['畫條', '劃條'],
+      ['畫線', '劃線'],
+      ['畫中線', '劃中線'],
+      ['畫上', '劃上'],
+      ['畫返', '劃返'],
+      ['畫底線', '劃底線'],
+      ['快畫', '快劃'],
+      ['唔畫', '唔劃'],
+      ['親手畫', '親手劃'],
+      ['再畫', '再劃'],
+      ['畫一條', '劃一條'],
+      ['數清', '嫂清'],
+      ['數一數', '嫂一嫂'],
+      ['點數', '點嫂'],
+      ['數吓', '嫂吓'],
+      ['再數埋', '再嫂埋'],
+      ['從左數', '從左嫂'],
+      ['從右數', '從右嫂'],
+      ['重複', '蟲複'],
+      ['重新', '蟲新'],
+      ['2 根', '兩根'],
+      ['2 支', '兩支'],
+      ['2 條', '兩條']
+    ],
+    // Exact equilateral triangle grid geometry for Stage A (viewBox 540 x 310)
+    GRID: {
+      xc: 270,
+      L: 90,
+      h: 90 * Math.sqrt(3) / 2, // 77.9423
+      y0: 76
+    },
+    // Exact sketch coordinates for Stage B (viewBox 420 x 310)
+    SKETCH: {
+      xc: 210,
+      L: 66,
+      h: 66 * Math.sqrt(3) / 2, // 57.1577
+      y0: 78
+    },
+    PHASES: [
+      { id: 0, label: '1. 拆解小狗', startStep: 0,  master: false },
+      { id: 1, label: '2. 鎖定不動', startStep: 3,  master: false },
+      { id: 2, label: '3. 借尾變頭', startStep: 5,  master: false },
+      { id: 3, label: '4. 落筆作答', startStep: 10, master: false },
+      { id: 4, label: '✨ 高手對稱秒殺', startStep: 11, master: true }
+    ],
+    STEPS: [
+      {
+        id: 'init',
+        phase: 0,
+        seg: -1,
+        dur: 2200,
+        stageATag: '原圖：頭向左',
+        formula: '準備解題：先觀察原圖',
+        quoteLead: '',
+        quote: '',
+        text: '撳下面「▶ 播放」或者「⏭ 下一步」，一齊睇點樣移動 2 根火柴棒，幫小狗掉頭！',
+        tts: '撳下面播放或者下一步，一齊睇點樣移動兩根火柴棒，幫小狗掉頭！'
+      },
+      {
+        id: 'read_s0_head',
+        phase: 0,
+        seg: 0,
+        dur: 3000,
+        stageATag: '頭：左邊 3 支',
+        formula: '頭 ＝ 3 支',
+        quoteLead: '題目話：',
+        quote: '下面是用火柴棒擺成的小狗圖案。',
+        text: '即刻數清有幾多支。左邊個倒三角形係頭，有 3 支，喺草稿快畫出嚟。',
+        tts: '題目話：下面是用火柴棒擺成的小狗圖案。即刻嫂清有幾多支。左邊個倒三角形係頭，有三支，喺草稿快劃出嚟。'
+      },
+      {
+        id: 'count_rest',
+        phase: 0,
+        seg: 0,
+        dur: 3400,
+        stageATag: '共 7 支（頭朝左 ◀）',
+        formula: '3 ＋ 1 ＋ 2 ＋ 1 ＝ 共 7 支',
+        quoteLead: '',
+        quote: '',
+        text: '再數埋身體 1 支、下面兩隻腳 2 支、右邊尾巴 1 支。總共 7 支，依家頭向左、尾向右。',
+        tts: '再嫂埋身體一支、下面兩隻腳兩支、右邊尾巴一支。總共七支，依家頭向左、尾向右。'
+      },
+      {
+        id: 'read_s1_rule',
+        phase: 1,
+        seg: 1,
+        dur: 2800,
+        stageATag: '規則：只郁 2 支',
+        formula: '7 − 2 ＝ 5 支不動',
+        quoteLead: '題目指明：',
+        quote: '請你移動 2 根火柴棒，',
+        text: '總共 7 支只可以郁 2 支，7 減 2 等於 5，即係有 5 支完全唔使郁！',
+        tts: '題目指明：請你移動兩根火柴棒，總共七支只可以郁兩支，七減二等於五，即係有五支完全唔使郁！'
+      },
+      {
+        id: 'lock_base',
+        phase: 1,
+        seg: 1,
+        dur: 3000,
+        stageATag: '已鎖定：身＋雙腳 3 支',
+        formula: '身 1 ＋ 雙腳 2 ＝ 3 支不動',
+        quoteLead: '',
+        quote: '',
+        text: '先鎖定最易睇嗰 3 支！身體同兩隻腳，小狗望左定望右都一模一樣，呢 3 支一定唔郁。',
+        tts: '先鎖定最易睇嗰三支！身體同兩隻腳，小狗望左定望右都一模一樣，呢三支一定唔郁。'
+      },
+      {
+        id: 'read_s2_goal',
+        phase: 2,
+        seg: 2,
+        dur: 2800,
+        stageATag: '目標：頭向右 ▶',
+        formula: '頭向左 ➔ 頭向右（想一想）',
+        quoteLead: '題目問：',
+        quote: '使小狗的頭朝向相反的方向。',
+        text: '即係頭要搬去右邊。停一停估吓，原本右邊條尾巴應該點處理最慳功夫？',
+        tts: '題目問：使小狗的頭潮向相反的方向。即係頭要搬去右邊。停一停估吓，原本右邊條尾巴應該點處理最慳功夫？',
+        quiz: {
+          question: '🤔 停一停，估一估：原本右邊條尾巴，點處理最慳步數？',
+          options: [
+            { text: 'A. 留低佢，借嚟做新頭嘅一邊', correct: true,  fb: '👏 聰明！右邊新頭都係三角形，借舊尾做一邊，慳返一支！' },
+            { text: 'B. 抆走佢，搬去左邊做新尾',   correct: false, fb: '💡 試諗吓：右邊新頭都要一條斜向上嘅邊，留低舊尾就唔使郁佢啦，再試！' },
+            { text: 'C. 搬去下面加多一隻腳',       correct: false, fb: '💡 小狗只需要兩隻腳，今次係要頭同尾調轉方向呀，再試！' }
+          ]
+        }
+      },
+      {
+        id: 'keep_outer_two',
+        phase: 2,
+        seg: 2,
+        dur: 3200,
+        stageATag: '已鎖定 5 支不動！',
+        formula: '不動：身腳 3 ＋ 外側 2 ＝ 5 支',
+        quoteLead: '',
+        quote: '',
+        text: '右邊舊尾借嚟做新頭嘅一邊；左邊頭外側留低，直接變做新尾巴！搵齊 5 支唔郁啦！',
+        tts: '右邊舊尾借嚟做新頭嘅一邊；左邊頭外側留低，直接變做新尾巴！搵齊五支唔郁啦！'
+      },
+      {
+        id: 'pick_two',
+        phase: 2,
+        seg: 2,
+        dur: 2600,
+        stageATag: '剩低邊 2 支要郁？',
+        formula: '7 − 5 ＝ 最後 2 支要郁',
+        quoteLead: '',
+        quote: '',
+        text: '已經鎖定 5 支唔郁，得返最後 2 支。停一停望清楚幅圖，要移動邊 2 支火柴棒？',
+        tts: '已經鎖定五支唔郁，得返最後兩支。停一停望清楚幅圖，要移動邊兩支火柴棒？',
+        quiz: {
+          question: '🤔 停一停，估一估：鎖定 5 支之後，要移動邊 2 支火柴棒？',
+          options: [
+            { text: 'A. 頭頂水平嗰支 ＋ 頭內側斜棒', correct: true,  fb: '🎉 完全正確！就係郁呢兩支搬去右邊拼新頭！' },
+            { text: 'B. 中間身體 ＋ 左邊前腳',       correct: false, fb: '💡 身體同雙腳已經鎖定咗唔使郁，望望上面左邊個頭仲有邊兩支未打勾？' },
+            { text: 'C. 下面兩隻腳一齊移',           correct: false, fb: '💡 兩隻腳左右一樣唔使郁，搵下左邊個頭剩返邊兩支！' }
+          ]
+        }
+      },
+      {
+        id: 'move_stick_1',
+        phase: 2,
+        seg: 2,
+        dur: 2800,
+        stageATag: '移動第 1 支 ➔ 新頭頂',
+        formula: '移第 1 支：頭頂向右平移',
+        quoteLead: '',
+        quote: '',
+        text: '移動第 1 支！拎起頭頂水平嗰支，向右移一格，搭喺舊尾巴頂上做新頭頂。',
+        tts: '移動第一支！拎起頭頂水平嗰支，向右移一格，搭喺舊尾巴頂上做新頭頂。'
+      },
+      {
+        id: 'move_stick_2',
+        phase: 2,
+        seg: 2,
+        dur: 2800,
+        stageATag: '移動第 2 支 ➔ 拼成新頭',
+        formula: '移第 2 支：拼出右邊新頭！',
+        quoteLead: '',
+        quote: '',
+        text: '移動第 2 支！拎起頭內側斜棒，翻去右邊貼實身體，新三角形狗頭即刻拼成！',
+        tts: '移動第二支！拎起頭內側斜棒，翻去右邊貼實身體，新三角形狗頭即刻拼成！'
+      },
+      {
+        id: 'write_answer',
+        phase: 3,
+        seg: 3,
+        dur: 3400,
+        stageATag: '✅ 作答完成：頭朝右 ▶',
+        formula: '移 2 支 ✓  共 7 支 ✓  頭朝右 ✓',
+        quoteLead: '',
+        quote: '',
+        text: '落筆作答：喺原圖劃走舊嗰 2 支，再喺右邊畫返新位置。數清 7 支，頭朝右、尾朝左，搞掂！',
+        tts: '落筆作答：喺原圖劃走舊嗰兩支，再喺右邊劃返新位置。嫂清七支，頭潮右、尾潮左，搞掂！'
+      },
+      {
+        id: 'master_mirror_line',
+        phase: 4,
+        seg: -1,
+        dur: 3000,
+        stageATag: '✨ 高手思維：畫照鏡中線',
+        formula: '✨ 高手秒殺：先畫「對稱中線」',
+        quoteLead: '',
+        quote: '',
+        text: '教你一招高手照鏡秒殺法！唔使逐支估，先喺小狗身體正中間，畫一條直嘅對稱中線。',
+        tts: '教你一招高手照鏡秒殺法！唔使逐支估，先喺小狗身體正中間，劃一條直嘅對稱中線。'
+      },
+      {
+        id: 'master_sym_5',
+        phase: 4,
+        seg: -1,
+        dur: 3400,
+        stageATag: '✨ 5 支左右完全對稱！',
+        formula: '左右對稱骨架 ＝ 5 支不動',
+        quoteLead: '',
+        quote: '',
+        text: '一照鏡就見到：身體、左右雙腳、同外側兩支斜棒，左右完全對稱！呢 5 支照鏡點都唔變，唔使郁！',
+        tts: '一照鏡就見到：身體、左右雙腳、同外側兩支斜棒，左右完全對稱！呢五支照鏡點都唔變，唔使郁！'
+      },
+      {
+        id: 'master_lonely_2',
+        phase: 4,
+        seg: -1,
+        dur: 3000,
+        stageATag: '✨ 只有 2 支唔對稱！',
+        formula: '冇配對 ＝ 左邊呢 2 支！',
+        quoteLead: '',
+        quote: '',
+        text: '望一眼就知，全隻小狗得左邊呢 2 支喺右邊冇照鏡配對！一秒即鎖定要郁邊 2 支！',
+        tts: '望一眼就知，全隻小狗得左邊呢兩支喺右邊冇照鏡配對！一秒即鎖定要郁邊兩支！'
+      },
+      {
+        id: 'master_flip_done',
+        phase: 4,
+        seg: -1,
+        dur: 4200,
+        stageATag: '🏆 照鏡一翻・完美秒殺！',
+        formula: '沿中線翻過右邊 ➔ 一秒完成！',
+        quoteLead: '',
+        quote: '',
+        text: '將呢 2 支好似摺紙咁，沿中線翻過右邊，小狗即刻完美掉頭！快啲試埋下面類似題啦！',
+        tts: '將呢兩支好似摺紙咁，沿中線翻過右邊，小狗即刻完美掉頭！快啲試埋下面類似題啦！',
+        celebrate: true
+      }
+    ]
+  };
+
+  /* =========================================================
+     2. GEOMETRY HELPERS (Stage A & Stage B)
+     ========================================================= */
+  function makePoints(cfg) {
+    const { xc, L, h, y0 } = cfg;
+    return {
+      TL:  { x: xc - L,     y: y0 },
+      TC:  { x: xc,         y: y0 },
+      TR:  { x: xc + L,     y: y0 },
+      BL:  { x: xc - L / 2, y: y0 + h },
+      BR:  { x: xc + L / 2, y: y0 + h },
+      FL:  { x: xc - L,     y: y0 + 2 * h },
+      FR:  { x: xc + L,     y: y0 + 2 * h }
+    };
+  }
+
+  const PA = makePoints(CONFIG.GRID);
+  const PB = makePoints(CONFIG.SKETCH);
+
+  // Matchstick definitions (exact orientation matching original figure)
+  function makeSticks(P) {
+    return {
+      s1: { id: 's1', a: P.TL, b: P.TC, tip: 0, role: 'headTop' },
+      s2: { id: 's2', a: P.TL, b: P.BL, tip: 0, role: 'headOuter' },
+      s3: { id: 's3', a: P.TC, b: P.BL, tip: 0, role: 'headInner' },
+      s4: { id: 's4', a: P.BL, b: P.BR, tip: 0, role: 'body' },
+      s5: { id: 's5', a: P.TR, b: P.BR, tip: 0, role: 'tail' },
+      s6: { id: 's6', a: P.BL, b: P.FL, tip: 0, role: 'legL' },
+      s7: { id: 's7', a: P.BR, b: P.FR, tip: 0, role: 'legR' },
+      s1New: { a: P.TC, b: P.TR, tip: 1 },
+      s3New: { a: P.TC, b: P.BR, tip: 0 }
+    };
+  }
+
+  const SA = makeSticks(PA);
+  const SB = makeSticks(PB);
+
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOutCubic = t => 1 - Math.pow(1 - clamp01(t), 3);
+  const easeInOut = t => {
+    const x = clamp01(t);
+    return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  };
+  const segProg = (p, a, b) => clamp01((p - a) / (b - a));
+
+  // Pure function 3-flash pulse in window [start, end]
+  function flash3(p, start = 0, end = 0.55) {
+    if (p < start) return 0;
+    if (p >= end) return 0.35;
+    const t = (p - start) / (end - start);
+    return 0.25 + 0.75 * Math.pow(Math.sin(t * Math.PI * 3), 2);
+  }
+
+  function interpStick(from, to, t, arcHeight = 26) {
+    const e = easeInOut(t);
+    const lift = -arcHeight * Math.sin(Math.PI * e);
+    return {
+      a: { x: lerp(from.a.x, to.a.x, e), y: lerp(from.a.y, to.a.y, e) + lift },
+      b: { x: lerp(from.b.x, to.b.x, e), y: lerp(from.b.y, to.b.y, e) + lift },
+      tip: to.tip,
+      airborne: Math.sin(Math.PI * e)
+    };
+  }
+
+  // Mirror flip across xc (like turning a page in 3D projection)
+  function mirrorFlipStick(st, xc, t, liftMax = 18) {
+    const e = easeInOut(t);
+    const cosA = Math.cos(Math.PI * e);
+    const sinA = Math.sin(Math.PI * e);
+    const flipX = x => xc + (x - xc) * cosA;
+    const flipY = y => y - liftMax * sinA;
+    return {
+      a: { x: flipX(st.a.x), y: flipY(st.a.y) },
+      b: { x: flipX(st.b.x), y: flipY(st.b.y) },
+      tip: st.tip,
+      airborne: sinA
+    };
+  }
+
+  /* =========================================================
+     3. SVG PRIMITIVES RENDERERS
+     ========================================================= */
+  function buildTriGridSvg(w, h, cfg) {
+    const { xc, L, h: rh, y0 } = cfg;
+    const pad = 16;
+    let lines = '';
+    for (let r = -1; r <= 3; r++) {
+      const y = y0 + r * rh;
+      if (y >= pad && y <= h - pad) {
+        lines += `<line x1="${pad}" y1="${y.toFixed(1)}" x2="${w - pad}" y2="${y.toFixed(1)}" />`;
+      }
+    }
+    const slope = rh / (L / 2);
+    for (let k = -8; k <= 8; k++) {
+      const xAtY0 = xc + k * L;
+      const x1a = xAtY0 - (pad - y0) / slope;
+      const x2a = xAtY0 - ((h - pad) - y0) / slope;
+      lines += `<line x1="${x1a.toFixed(1)}" y1="${pad}" x2="${x2a.toFixed(1)}" y2="${h - pad}" />`;
+      const x1b = xAtY0 + (pad - y0) / slope;
+      const x2b = xAtY0 + ((h - pad) - y0) / slope;
+      lines += `<line x1="${x1b.toFixed(1)}" y1="${pad}" x2="${x2b.toFixed(1)}" y2="${h - pad}" />`;
+    }
+    return `
+      <defs>
+        <clipPath id="gridClipA">
+          <rect x="14" y="12" width="${w - 28}" height="${h - 24}" rx="18" ry="18" />
+        </clipPath>
+        <filter id="stickShadow" x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.22" />
+        </filter>
+        <filter id="airShadow" x="-40%" y="-40%" width="180%" height="180%">
+          <feDropShadow dx="0" dy="10" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.28" />
+        </filter>
+      </defs>
+      <rect x="14" y="12" width="${w - 28}" height="${h - 24}" rx="18" ry="18" fill="#eaedf2" stroke="#94a3b8" stroke-width="2" />
+      <g clip-path="url(#gridClipA)" stroke="#9ca3af" stroke-width="1.35" stroke-dasharray="7 6" opacity="0.72">
+        ${lines}
+      </g>
+    `;
+  }
+
+  function drawMatchstick(st, opts = {}) {
+    const {
+      glowColor = null,
+      glowOpacity = 0,
+      dim = false,
+      ghost = false,
+      airborne = 0,
+      scaleBoost = 0
+    } = opts;
+
+    const dx = st.b.x - st.a.x;
+    const dy = st.b.y - st.a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const inset = 6.5;
+
+    const x1 = st.a.x + ux * inset;
+    const y1 = st.a.y + uy * inset;
+    const x2 = st.b.x - ux * inset;
+    const y2 = st.b.y - uy * inset;
+
+    if (ghost) {
+      return `
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+              stroke="#94a3b8" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 6" opacity="0.65" />
+      `;
+    }
+
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    const tipX = st.tip === 0 ? x1 + ux * 5 : x2 - ux * 5;
+    const tipY = st.tip === 0 ? y1 + uy * 5 : y2 - uy * 5;
+    const op = dim ? 0.34 : 1;
+    const filterAttr = airborne > 0.08 ? 'url(#airShadow)' : 'url(#stickShadow)';
+    const extraW = scaleBoost > 0 ? scaleBoost : airborne * 1.4;
+
+    let out = `<g opacity="${op}">`;
+
+    if (glowColor && glowOpacity > 0.02) {
+      out += `
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+              stroke="${glowColor}" stroke-width="${(18 + extraW).toFixed(1)}" stroke-linecap="round"
+              opacity="${(glowOpacity * 0.45).toFixed(2)}" />
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+              stroke="${glowColor}" stroke-width="${(11 + extraW).toFixed(1)}" stroke-linecap="round"
+              opacity="${(glowOpacity * 0.85).toFixed(2)}" />
+      `;
+    }
+
+    out += `
+      <g filter="${filterAttr}">
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+              stroke="#9a6b39" stroke-width="${(7.2 + extraW).toFixed(1)}" stroke-linecap="round" />
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+              stroke="#e5c694" stroke-width="${(4.6 + extraW * 0.6).toFixed(1)}" stroke-linecap="round" />
+        <ellipse cx="${tipX.toFixed(1)}" cy="${tipY.toFixed(1)}" rx="${(7.4 + extraW * 0.4).toFixed(1)}" ry="${(5.4 + extraW * 0.3).toFixed(1)}"
+                 transform="rotate(${angle.toFixed(1)} ${tipX.toFixed(1)} ${tipY.toFixed(1)})"
+                 fill="${glowColor && glowOpacity > 0.5 ? glowColor : '#7c2d12'}" stroke="#451a03" stroke-width="1.2" />
+        <ellipse cx="${(tipX - uy * 1.3).toFixed(1)}" cy="${(tipY + ux * 1.3).toFixed(1)}" rx="2.6" ry="1.4"
+                 transform="rotate(${angle.toFixed(1)} ${tipX.toFixed(1)} ${tipY.toFixed(1)})"
+                 fill="#ffffff" opacity="0.32" />
+      </g>
+    `;
+    out += `</g>`;
+    return out;
+  }
+
+  function drawBadge(x, y, num, color, op = 1) {
+    if (op <= 0.02) return '';
+    return `
+      <g opacity="${op.toFixed(2)}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">
+        <circle r="13.5" fill="${color}" stroke="#ffffff" stroke-width="2.5" />
+        <text y="5" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="900">${num}</text>
+      </g>
+    `;
+  }
+
+  function drawLabelPill(x, y, text, bg, fg = '#ffffff', op = 1, fontSize = 13) {
+    if (op <= 0.02) return '';
+    const w = Math.max(58, text.length * (fontSize * 0.92) + 18);
+    return `
+      <g opacity="${op.toFixed(2)}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">
+        <rect x="${(-w / 2).toFixed(1)}" y="-13" width="${w.toFixed(1)}" height="26" rx="13" fill="${bg}" stroke="#ffffff" stroke-width="2" />
+        <text y="4.5" text-anchor="middle" fill="${fg}" font-size="${fontSize}" font-weight="800">${text}</text>
+      </g>
+    `;
+  }
+
+  function drawPenTip(x, y, op = 1) {
+    if (op <= 0.02) return '';
+    return `
+      <g opacity="${op.toFixed(2)}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">
+        <circle r="11" fill="#1d4ed8" opacity="0.22" />
+        <circle r="6.2" fill="#1d4ed8" stroke="#ffffff" stroke-width="2.4" />
+      </g>
+    `;
+  }
+
+  function drawCurvedArrow(x1, y1, cx, cy, x2, y2, color, prog = 1) {
+    if (prog <= 0.02) return '';
+    const p = clamp01(prog);
+    const len = 260;
+    const dashOff = len * (1 - p);
+    const ang = Math.atan2(y2 - cy, x2 - cx) * 180 / Math.PI;
+    const headOp = p > 0.85 ? (p - 0.85) / 0.15 : 0;
+    return `
+      <g>
+        <path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}"
+              fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"
+              stroke-dasharray="${len}" stroke-dashoffset="${dashOff.toFixed(1)}" />
+        <g opacity="${headOp.toFixed(2)}" transform="translate(${x2.toFixed(1)}, ${y2.toFixed(1)}) rotate(${ang.toFixed(1)})">
+          <path d="M -9 -5.5 L 1 0 L -9 5.5" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
+      </g>
+    `;
+  }
+
+  function drawSlash(st, color, prog = 1) {
+    if (prog <= 0.02) return '';
+    const mx = (st.a.x + st.b.x) / 2;
+    const my = (st.a.y + st.b.y) / 2;
+    const r = 14;
+    const x1 = mx - r, y1 = my + r;
+    const x2 = mx + r, y2 = my - r;
+    const cx = lerp(x1, x2, clamp01(prog));
+    const cy = lerp(y1, y2, clamp01(prog));
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}"
+                  stroke="${color}" stroke-width="3.8" stroke-linecap="round" />`;
+  }
+
+  function drawSketchLine(st, opts = {}) {
+    const { color = '#334155', width = 3.2, prog = 1, dash = '', highlight = null, highlightOp = 0 } = opts;
+    if (prog <= 0.01) return '';
+    const p = clamp01(prog);
+    const x2 = lerp(st.a.x, st.b.x, p);
+    const y2 = lerp(st.a.y, st.b.y, p);
+    let out = '';
+    if (highlight && highlightOp > 0.02) {
+      out += `<line x1="${st.a.x.toFixed(1)}" y1="${st.a.y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+                    stroke="${highlight}" stroke-width="11" stroke-linecap="round" opacity="${(highlightOp * 0.35).toFixed(2)}" />`;
+    }
+    out += `<line x1="${st.a.x.toFixed(1)}" y1="${st.a.y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+                  stroke="${color}" stroke-width="${width}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''} />`;
+    return out;
+  }
+
+  function midPt(st, ox = 0, oy = 0) {
+    return { x: (st.a.x + st.b.x) / 2 + ox, y: (st.a.y + st.b.y) / 2 + oy };
+  }
+
+  /* =========================================================
+     4. PURE-FUNCTION RENDERER (stepIdx, p in [0..1])
+     ========================================================= */
+  const GRID_BG_A = buildTriGridSvg(540, 310, CONFIG.GRID);
+
+  function renderState(stepIdx, p) {
+    const step = CONFIG.STEPS[stepIdx];
+    const C = CONFIG.COLORS;
+
+    document.getElementById('stageATag').textContent = step.stageATag;
+    document.getElementById('formulaPill').textContent = step.formula;
+    document.getElementById('stepCounter').textContent = `${stepIdx + 1} / ${CONFIG.STEPS.length}`;
+
+    document.querySelectorAll('.q-seg').forEach(el => {
+      const s = Number(el.dataset.seg);
+      el.classList.remove('active', 'done');
+      if (step.seg === 3) el.classList.add('done');
+      else if (step.seg === s) el.classList.add('active');
+      else if (step.seg > s && step.seg >= 0) el.classList.add('done');
+    });
+
+    document.getElementById('symTagDog').classList.toggle('show', stepIdx >= 2 && stepIdx <= 10);
+    document.getElementById('symTagHead').classList.toggle('show', stepIdx >= 1 && stepIdx <= 10);
+
+    let svgA = GRID_BG_A;
+    let svgB = '';
+    let penA = null;
+    let penB = null;
+
+    // ---------- STAGE A: CONCRETE MATCHSTICKS ----------
+    const isMaster = step.phase === 4;
+    const baseSticksA = {
+      s1: SA.s1, s2: SA.s2, s3: SA.s3, s4: SA.s4, s5: SA.s5, s6: SA.s6, s7: SA.s7
+    };
+
+    if (stepIdx === 0) {
+      Object.values(baseSticksA).forEach(st => { svgA += drawMatchstick(st); });
+    }
+    else if (stepIdx === 1) {
+      const fl = flash3(p, 0.05, 0.55);
+      const badgeOp = easeOutCubic(segProg(p, 0.52, 0.78));
+      svgA += `<polygon points="${PA.TL.x},${PA.TL.y} ${PA.TC.x},${PA.TC.y} ${PA.BL.x},${PA.BL.y}"
+                        fill="${C.orange}" fill-opacity="${(fl * 0.22).toFixed(2)}"
+                        stroke="${C.orange}" stroke-width="3" stroke-linejoin="round" opacity="${(fl * 0.9).toFixed(2)}" />`;
+      svgA += drawMatchstick(SA.s4);
+      svgA += drawMatchstick(SA.s5);
+      svgA += drawMatchstick(SA.s6);
+      svgA += drawMatchstick(SA.s7);
+      svgA += drawMatchstick(SA.s1, { glowColor: C.orange, glowOpacity: fl });
+      svgA += drawMatchstick(SA.s2, { glowColor: C.orange, glowOpacity: fl });
+      svgA += drawMatchstick(SA.s3, { glowColor: C.orange, glowOpacity: fl });
+
+      svgA += drawBadge(midPt(SA.s1).x, midPt(SA.s1).y - 16, '1', C.orange, badgeOp);
+      svgA += drawBadge(midPt(SA.s2).x - 18, midPt(SA.s2).y + 4, '2', C.orange, badgeOp);
+      svgA += drawBadge(midPt(SA.s3).x + 17, midPt(SA.s3).y + 4, '3', C.orange, badgeOp);
+      svgA += drawLabelPill(225, 34, '頭（3 支）◀ 朝左', C.orange, '#ffffff', badgeOp);
+
+      if (p < 0.5) {
+        penA = { x: lerp(PA.TL.x, PA.TC.x, p * 2), y: PA.TL.y };
+      }
+    }
+    else if (stepIdx === 2) {
+      const flBody = flash3(p, 0.0, 0.35);
+      const flLegs = flash3(p, 0.25, 0.62);
+      const flTail = flash3(p, 0.55, 0.88);
+      const b4 = easeOutCubic(segProg(p, 0.30, 0.45));
+      const b56 = easeOutCubic(segProg(p, 0.56, 0.72));
+      const b7 = easeOutCubic(segProg(p, 0.80, 0.96));
+
+      svgA += drawMatchstick(SA.s1);
+      svgA += drawMatchstick(SA.s2);
+      svgA += drawMatchstick(SA.s3);
+      svgA += drawMatchstick(SA.s4, { glowColor: C.teal, glowOpacity: flBody });
+      svgA += drawMatchstick(SA.s6, { glowColor: C.teal, glowOpacity: flLegs });
+      svgA += drawMatchstick(SA.s7, { glowColor: C.teal, glowOpacity: flLegs });
+      svgA += drawMatchstick(SA.s5, { glowColor: C.green, glowOpacity: flTail });
+
+      svgA += drawBadge(midPt(SA.s4).x, midPt(SA.s4).y - 16, '4', C.teal, b4);
+      svgA += drawBadge(midPt(SA.s6).x - 18, midPt(SA.s6).y + 4, '5', C.teal, b56);
+      svgA += drawBadge(midPt(SA.s7).x + 18, midPt(SA.s7).y + 4, '6', C.teal, b56);
+      svgA += drawBadge(midPt(SA.s5).x + 18, midPt(SA.s5).y - 2, '7', C.green, b7);
+
+      svgA += drawLabelPill(270, 272, '身 1 ＋ 雙腳 2', C.teal, '#ffffff', b56);
+      svgA += drawLabelPill(385, 42, '尾（1 支）', C.green, '#ffffff', b7);
+      svgA += drawLabelPill(125, 42, '頭（3 支）◀', C.orange, '#ffffff', 0.85);
+    }
+    else if (stepIdx === 3) {
+      Object.values(baseSticksA).forEach(st => { svgA += drawMatchstick(st); });
+      const pillOp = easeOutCubic(segProg(p, 0.15, 0.55));
+      svgA += drawLabelPill(270, 36, '共 7 支 ・ 只能郁 2 支 ➔ 5 支不動', C.purple, '#ffffff', pillOp, 13);
+    }
+    else if (stepIdx === 4) {
+      const fl = flash3(p, 0.05, 0.6);
+      const lbOp = easeOutCubic(segProg(p, 0.55, 0.85));
+      svgA += `<path d="M ${PA.FL.x - 14} ${PA.FL.y + 8} L ${PA.BL.x - 10} ${PA.BL.y - 14} L ${PA.BR.x + 10} ${PA.BR.y - 14} L ${PA.FR.x + 14} ${PA.FR.y + 8} Z"
+                     fill="${C.teal}" fill-opacity="${(fl * 0.16).toFixed(2)}"
+                     stroke="${C.teal}" stroke-width="2.5" stroke-dasharray="6 4" opacity="${(fl * 0.85).toFixed(2)}" />`;
+      svgA += drawMatchstick(SA.s1);
+      svgA += drawMatchstick(SA.s2);
+      svgA += drawMatchstick(SA.s3);
+      svgA += drawMatchstick(SA.s5);
+      svgA += drawMatchstick(SA.s4, { glowColor: C.teal, glowOpacity: fl });
+      svgA += drawMatchstick(SA.s6, { glowColor: C.teal, glowOpacity: fl });
+      svgA += drawMatchstick(SA.s7, { glowColor: C.teal, glowOpacity: fl });
+
+      svgA += drawLabelPill(270, 272, '🔒 身體＋雙腳：3 支不動', C.teal, '#ffffff', lbOp);
+      if (p < 0.55) {
+        penA = { x: lerp(PA.BL.x, PA.BR.x, p / 0.55), y: PA.BL.y };
+      }
+    }
+    else if (stepIdx === 5) {
+      const flTail = flash3(p, 0.2, 0.85);
+      svgA += `<polygon points="${PA.TC.x},${PA.TC.y} ${PA.TR.x},${PA.TR.y} ${PA.BR.x},${PA.BR.y}"
+                        fill="${C.gold}" fill-opacity="0.14" stroke="${C.gold}" stroke-width="2.5" stroke-dasharray="7 5" />`;
+      svgA += `<text x="315" y="108" text-anchor="middle" fill="#b45309" font-size="16" font-weight="900">新頭喺呢邊 ▶</text>`;
+
+      svgA += drawMatchstick(SA.s1);
+      svgA += drawMatchstick(SA.s2);
+      svgA += drawMatchstick(SA.s3);
+      svgA += drawMatchstick(SA.s4, { glowColor: C.teal, glowOpacity: 0.35 });
+      svgA += drawMatchstick(SA.s6, { glowColor: C.teal, glowOpacity: 0.35 });
+      svgA += drawMatchstick(SA.s7, { glowColor: C.teal, glowOpacity: 0.35 });
+      svgA += drawMatchstick(SA.s5, { glowColor: C.green, glowOpacity: flTail });
+
+      svgA += drawLabelPill(410, 118, '舊尾巴點處理？', C.green, '#ffffff', easeOutCubic(segProg(p, 0.3, 0.7)));
+      svgA += drawLabelPill(270, 272, '🔒 3 支不動', C.teal, '#ffffff', 0.9);
+    }
+    else if (stepIdx === 6) {
+      const flGreen = flash3(p, 0.05, 0.62);
+      const lbOp = easeOutCubic(segProg(p, 0.55, 0.85));
+
+      svgA += drawMatchstick(SA.s1);
+      svgA += drawMatchstick(SA.s3);
+      svgA += drawMatchstick(SA.s4, { glowColor: C.teal, glowOpacity: 0.35 });
+      svgA += drawMatchstick(SA.s6, { glowColor: C.teal, glowOpacity: 0.35 });
+      svgA += drawMatchstick(SA.s7, { glowColor: C.teal, glowOpacity: 0.35 });
+      svgA += drawMatchstick(SA.s2, { glowColor: C.green, glowOpacity: flGreen });
+      svgA += drawMatchstick(SA.s5, { glowColor: C.green, glowOpacity: flGreen });
+
+      svgA += drawLabelPill(115, 118, '留低做新尾 ✓', C.green, '#ffffff', lbOp);
+      svgA += drawLabelPill(425, 118, '借嚟做新頭邊 ✓', C.green, '#ffffff', lbOp);
+      svgA += drawLabelPill(270, 272, '🔒 搵齊 5 支不動！', C.teal, '#ffffff', lbOp);
+    }
+    else if (stepIdx === 7) {
+      const pulse = 0.35 + 0.45 * Math.pow(Math.sin(p * Math.PI * 2), 2);
+      svgA += drawMatchstick(SA.s4, { glowColor: C.teal, glowOpacity: 0.32 });
+      svgA += drawMatchstick(SA.s6, { glowColor: C.teal, glowOpacity: 0.32 });
+      svgA += drawMatchstick(SA.s7, { glowColor: C.teal, glowOpacity: 0.32 });
+      svgA += drawMatchstick(SA.s2, { glowColor: C.green, glowOpacity: 0.38 });
+      svgA += drawMatchstick(SA.s5, { glowColor: C.green, glowOpacity: 0.38 });
+      svgA += drawMatchstick(SA.s1, { glowColor: C.gold, glowOpacity: pulse });
+      svgA += drawMatchstick(SA.s3, { glowColor: C.gold, glowOpacity: pulse });
+
+      svgA += drawLabelPill(270, 36, '已經鎖定 5 支，仲剩邊 2 支要郁？', C.orange, '#ffffff', 1);
+      svgA += drawLabelPill(270, 272, '🔒 藍＋綠 ＝ 5 支不動', C.teal, '#ffffff', 0.9);
+    }
+    else if (stepIdx === 8) {
+      const fl = p < 0.32 ? flash3(p, 0, 0.32) : 0.65;
+      const mvT = segProg(p, 0.32, 0.88);
+      const curS1 = interpStick(SA.s1, SA.s1New, mvT, 34);
+
+      svgA += drawMatchstick(SA.s4, { glowColor: C.teal, glowOpacity: 0.28 });
+      svgA += drawMatchstick(SA.s6, { glowColor: C.teal, glowOpacity: 0.28 });
+      svgA += drawMatchstick(SA.s7, { glowColor: C.teal, glowOpacity: 0.28 });
+      svgA += drawMatchstick(SA.s2, { glowColor: C.green, glowOpacity: 0.32 });
+      svgA += drawMatchstick(SA.s5, { glowColor: C.green, glowOpacity: 0.32 });
+      svgA += drawMatchstick(SA.s3);
+
+      if (mvT > 0.02) {
+        svgA += drawMatchstick(SA.s1, { ghost: true });
+        svgA += drawCurvedArrow(225, 68, 270, 24, 315, 64, C.orange, mvT);
+      }
+      svgA += drawMatchstick(curS1, { glowColor: C.orange, glowOpacity: fl, airborne: curS1.airborne });
+
+      const m1 = midPt(curS1);
+      if (mvT > 0.05 && mvT < 0.95) {
+        penA = { x: m1.x, y: m1.y };
+      }
+      svgA += drawBadge(315, 52, '1', C.orange, easeOutCubic(segProg(p, 0.84, 1)));
+    }
+    else if (stepIdx === 9) {
+      const fl = p < 0.32 ? flash3(p, 0, 0.32) : 0.65;
+      const mvT = segProg(p, 0.32, 0.88);
+      const curS3 = interpStick(SA.s3, SA.s3New, mvT, 24);
+
+      svgA += drawMatchstick(SA.s4, { glowColor: C.teal, glowOpacity: 0.28 });
+      svgA += drawMatchstick(SA.s6, { glowColor: C.teal, glowOpacity: 0.28 });
+      svgA += drawMatchstick(SA.s7, { glowColor: C.teal, glowOpacity: 0.28 });
+      svgA += drawMatchstick(SA.s2, { glowColor: C.green, glowOpacity: 0.32 });
+      svgA += drawMatchstick(SA.s5, { glowColor: C.green, glowOpacity: 0.32 });
+      svgA += drawMatchstick(SA.s1, { ghost: true });
+      svgA += drawMatchstick(SA.s1New, { glowColor: C.orange, glowOpacity: 0.4 });
+
+      if (mvT > 0.02) {
+        svgA += drawMatchstick(SA.s3, { ghost: true });
+        svgA += drawCurvedArrow(248, 122, 270, 146, 290, 122, C.orange, mvT);
+      }
+      svgA += drawMatchstick(curS3, { glowColor: C.orange, glowOpacity: fl, airborne: curS3.airborne });
+
+      const m3 = midPt(curS3);
+      if (mvT > 0.05 && mvT < 0.95) {
+        penA = { x: m3.x, y: m3.y };
+      }
+      svgA += drawBadge(315, 52, '1', C.orange, 0.95);
+      svgA += drawBadge(292, 118, '2', C.orange, easeOutCubic(segProg(p, 0.84, 1)));
+    }
+    else if (stepIdx === 10) {
+      const slash1 = segProg(p, 0.05, 0.28);
+      const slash2 = segProg(p, 0.28, 0.50);
+      const arrowP = segProg(p, 0.45, 0.72);
+      const doneOp = easeOutCubic(segProg(p, 0.68, 0.95));
+
+      svgA += drawMatchstick(SA.s1, { ghost: true });
+      svgA += drawMatchstick(SA.s3, { ghost: true });
+      svgA += drawSlash(SA.s1, C.pink, slash1);
+      svgA += drawSlash(SA.s3, C.pink, slash2);
+
+      svgA += drawCurvedArrow(225, 68, 270, 26, 315, 64, C.orange, arrowP);
+      svgA += drawCurvedArrow(248, 122, 270, 146, 290, 122, C.orange, arrowP);
+
+      svgA += `<polygon points="${PA.TC.x},${PA.TC.y} ${PA.TR.x},${PA.TR.y} ${PA.BR.x},${PA.BR.y}"
+                        fill="${C.orange}" fill-opacity="${(doneOp * 0.16).toFixed(2)}" />`;
+      svgA += drawMatchstick(SA.s4);
+      svgA += drawMatchstick(SA.s6);
+      svgA += drawMatchstick(SA.s7);
+      svgA += drawMatchstick(SA.s2, { glowColor: C.green, glowOpacity: doneOp * 0.35 });
+      svgA += drawMatchstick(SA.s5, { glowColor: C.orange, glowOpacity: doneOp * 0.35 });
+      svgA += drawMatchstick(SA.s1New, { glowColor: C.orange, glowOpacity: 0.55 });
+      svgA += drawMatchstick(SA.s3New, { glowColor: C.orange, glowOpacity: 0.55 });
+
+      svgA += drawLabelPill(125, 118, '新尾巴', C.green, '#ffffff', doneOp);
+      svgA += drawLabelPill(425, 118, '新狗頭 ▶', C.orange, '#ffffff', doneOp);
+      svgA += drawLabelPill(270, 272, '✅ 共 7 支・頭朝右完成！', C.green, '#ffffff', doneOp);
+
+      if (p < 0.28) {
+        const m = midPt(SA.s1);
+        penA = { x: lerp(m.x - 14, m.x + 14, slash1), y: lerp(m.y + 14, m.y - 14, slash1) };
+      } else if (p < 0.50) {
+        const m = midPt(SA.s3);
+        penA = { x: lerp(m.x - 14, m.x + 14, slash2), y: lerp(m.y + 14, m.y - 14, slash2) };
+      }
+    }
+    else if (stepIdx === 11) {
+      Object.values(baseSticksA).forEach(st => { svgA += drawMatchstick(st); });
+      const lineP = easeOutCubic(segProg(p, 0.12, 0.78));
+      const yTop = 28, yBot = 282;
+      const curY = lerp(yTop, yBot, lineP);
+      svgA += `<line x1="${PA.TC.x}" y1="${yTop}" x2="${PA.TC.x}" y2="${curY.toFixed(1)}"
+                     stroke="${C.purple}" stroke-width="4" stroke-dasharray="10 6" stroke-linecap="round" />`;
+      svgA += drawLabelPill(PA.TC.x, 28, '🪞 對稱中線', C.purple, '#ffffff', easeOutCubic(segProg(p, 0.5, 0.85)));
+      if (lineP < 0.98) {
+        penA = { x: PA.TC.x, y: curY };
+      }
+    }
+    else if (stepIdx === 12) {
+      const fl = flash3(p, 0.05, 0.62);
+      const arcOp = easeOutCubic(segProg(p, 0.45, 0.85));
+
+      svgA += `<line x1="${PA.TC.x}" y1="28" x2="${PA.TC.x}" y2="282"
+                     stroke="${C.purple}" stroke-width="3.5" stroke-dasharray="10 6" opacity="0.85" />`;
+
+      svgA += drawMatchstick(SA.s1, { dim: true });
+      svgA += drawMatchstick(SA.s3, { dim: true });
+
+      svgA += drawMatchstick(SA.s4, { glowColor: C.teal, glowOpacity: fl });
+      svgA += drawMatchstick(SA.s6, { glowColor: C.teal, glowOpacity: fl });
+      svgA += drawMatchstick(SA.s7, { glowColor: C.teal, glowOpacity: fl });
+      svgA += drawMatchstick(SA.s2, { glowColor: C.green, glowOpacity: fl });
+      svgA += drawMatchstick(SA.s5, { glowColor: C.green, glowOpacity: fl });
+
+      if (arcOp > 0.02) {
+        svgA += `<g opacity="${arcOp.toFixed(2)}">
+          <path d="M 192 120 Q 270 86 348 120" fill="none" stroke="${C.green}" stroke-width="2.5" stroke-dasharray="5 4" />
+          <path d="M 195 202 Q 270 236 345 202" fill="none" stroke="${C.teal}" stroke-width="2.5" stroke-dasharray="5 4" />
+          <circle cx="192" cy="120" r="4.5" fill="${C.green}" /><circle cx="348" cy="120" r="4.5" fill="${C.green}" />
+          <circle cx="195" cy="202" r="4.5" fill="${C.teal}" /><circle cx="345" cy="202" r="4.5" fill="${C.teal}" />
+        </g>`;
+      }
+      svgA += drawLabelPill(PA.TC.x, 28, '🪞 對稱中線', C.purple, '#ffffff', 0.95);
+      svgA += drawLabelPill(270, 272, '左右完全對稱：5 支唔使郁！', C.teal, '#ffffff', arcOp);
+    }
+    else if (stepIdx === 13) {
+      const fl = flash3(p, 0.05, 0.65);
+      const lbOp = easeOutCubic(segProg(p, 0.5, 0.85));
+
+      svgA += `<line x1="${PA.TC.x}" y1="28" x2="${PA.TC.x}" y2="282"
+                     stroke="${C.purple}" stroke-width="3.5" stroke-dasharray="10 6" opacity="0.85" />`;
+
+      svgA += drawMatchstick(SA.s1New, { ghost: true });
+      svgA += drawMatchstick(SA.s3New, { ghost: true });
+
+      svgA += drawMatchstick(SA.s4, { dim: true });
+      svgA += drawMatchstick(SA.s6, { dim: true });
+      svgA += drawMatchstick(SA.s7, { dim: true });
+      svgA += drawMatchstick(SA.s2, { dim: true });
+      svgA += drawMatchstick(SA.s5, { dim: true });
+
+      svgA += drawMatchstick(SA.s1, { glowColor: C.orange, glowOpacity: fl });
+      svgA += drawMatchstick(SA.s3, { glowColor: C.orange, glowOpacity: fl });
+
+      svgA += drawLabelPill(165, 42, '得呢 2 支唔對稱！', C.orange, '#ffffff', lbOp);
+      svgA += drawLabelPill(385, 42, '右邊空咗位 ？', C.purple, '#ffffff', lbOp);
+      svgA += drawLabelPill(270, 272, '一秒搵出要郁邊 2 支！', C.orange, '#ffffff', lbOp);
+    }
+    else if (stepIdx === 14) {
+      const flipT = segProg(p, 0.08, 0.68);
+      const doneOp = easeOutCubic(segProg(p, 0.68, 0.95));
+
+      svgA += `<line x1="${PA.TC.x}" y1="28" x2="${PA.TC.x}" y2="282"
+                     stroke="${C.purple}" stroke-width="3.5" stroke-dasharray="10 6" opacity="${(1 - doneOp * 0.45).toFixed(2)}" />`;
+
+      svgA += drawMatchstick(SA.s1, { ghost: true });
+      svgA += drawMatchstick(SA.s3, { ghost: true });
+
+      const baseDim = flipT < 0.7;
+      svgA += drawMatchstick(SA.s4, { dim: baseDim, glowColor: C.teal, glowOpacity: doneOp * 0.25 });
+      svgA += drawMatchstick(SA.s6, { dim: baseDim, glowColor: C.teal, glowOpacity: doneOp * 0.25 });
+      svgA += drawMatchstick(SA.s7, { dim: baseDim, glowColor: C.teal, glowOpacity: doneOp * 0.25 });
+      svgA += drawMatchstick(SA.s2, { dim: baseDim, glowColor: C.green, glowOpacity: doneOp * 0.35 });
+      svgA += drawMatchstick(SA.s5, { dim: baseDim, glowColor: C.green, glowOpacity: doneOp * 0.35 });
+
+      const fS1 = mirrorFlipStick(SA.s1, PA.TC.x, flipT, 22);
+      const fS3 = mirrorFlipStick(SA.s3, PA.TC.x, flipT, 14);
+      if (flipT > 0.02 && flipT < 0.98) {
+        svgA += `<polygon points="${fS1.a.x.toFixed(1)},${fS1.a.y.toFixed(1)} ${fS1.b.x.toFixed(1)},${fS1.b.y.toFixed(1)} ${fS3.b.x.toFixed(1)},${fS3.b.y.toFixed(1)}"
+                          fill="${C.purple}" fill-opacity="0.16" />`;
+      }
+      svgA += drawMatchstick(fS1, { glowColor: C.orange, glowOpacity: 0.75, airborne: fS1.airborne });
+      svgA += drawMatchstick(fS3, { glowColor: C.orange, glowOpacity: 0.75, airborne: fS3.airborne });
+
+      svgA += drawCurvedArrow(218, 52, 270, 14, 322, 52, C.purple, flipT);
+      svgA += drawLabelPill(270, 272, '✨ 照鏡一翻・小狗完美掉頭！', C.purple, '#ffffff', doneOp, 14);
+    }
+
+    if (penA) {
+      svgA += drawPenTip(penA.x, penA.y, 1);
+    }
+
+    // ---------- STAGE B: PRACTICAL EXAM PENCIL SCRATCHPAD ----------
+    if (stepIdx === 0) {
+      svgB = `<text x="210" y="160" text-anchor="middle" fill="#a8a29e" font-size="16" font-weight="700">（空白算草紙：讀題後即時落筆）</text>`;
+    } else if (!isMaster) {
+      svgB += `
+        <rect x="14" y="12" width="144" height="30" rx="8" fill="#fef3c7" stroke="#eab308" stroke-width="1.4" />
+        <text x="86" y="32" text-anchor="middle" fill="#854d0e" font-size="13" font-weight="800">T=頭  B=身  V=尾</text>
+      `;
+
+      const pHead = stepIdx === 1 ? segProg(p, 0.45, 0.95) : 1;
+      const pBody = stepIdx < 2 ? 0 : (stepIdx === 2 ? segProg(p, 0.05, 0.35) : 1);
+      const pLegs = stepIdx < 2 ? 0 : (stepIdx === 2 ? segProg(p, 0.32, 0.65) : 1);
+      const pTail = stepIdx < 2 ? 0 : (stepIdx === 2 ? segProg(p, 0.62, 0.90) : 1);
+
+      const lockBaseOp = stepIdx >= 4 ? (stepIdx === 4 ? easeOutCubic(segProg(p, 0.35, 0.85)) : 1) : 0;
+      const lockOuterOp = stepIdx >= 6 ? (stepIdx === 6 ? easeOutCubic(segProg(p, 0.35, 0.85)) : 1) : 0;
+      const slash1P = stepIdx >= 8 ? (stepIdx === 8 ? segProg(p, 0.12, 0.45) : 1) : 0;
+      const new1P   = stepIdx >= 8 ? (stepIdx === 8 ? segProg(p, 0.48, 0.88) : 1) : 0;
+      const slash2P = stepIdx >= 9 ? (stepIdx === 9 ? segProg(p, 0.12, 0.45) : 1) : 0;
+      const new2P   = stepIdx >= 9 ? (stepIdx === 9 ? segProg(p, 0.48, 0.88) : 1) : 0;
+
+      svgB += drawSketchLine(SB.s1, {
+        color: slash1P > 0.5 ? '#94a3b8' : '#334155',
+        prog: segProg(pHead, 0, 0.35),
+        highlight: stepIdx === 1 ? C.orange : null,
+        highlightOp: stepIdx === 1 ? 0.8 : 0
+      });
+      svgB += drawSketchLine(SB.s2, {
+        color: '#334155',
+        prog: segProg(pHead, 0.33, 0.68),
+        highlight: lockOuterOp > 0 ? C.green : (stepIdx === 1 ? C.orange : null),
+        highlightOp: lockOuterOp > 0 ? lockOuterOp * 0.85 : (stepIdx === 1 ? 0.8 : 0)
+      });
+      svgB += drawSketchLine(SB.s3, {
+        color: slash2P > 0.5 ? '#94a3b8' : '#334155',
+        prog: segProg(pHead, 0.66, 1),
+        highlight: stepIdx === 1 ? C.orange : null,
+        highlightOp: stepIdx === 1 ? 0.8 : 0
+      });
+
+      svgB += drawSketchLine(SB.s4, {
+        color: '#334155',
+        prog: pBody,
+        highlight: lockBaseOp > 0 ? C.teal : (stepIdx === 2 ? C.teal : null),
+        highlightOp: lockBaseOp > 0 ? lockBaseOp * 0.85 : (stepIdx === 2 ? 0.7 : 0)
+      });
+      svgB += drawSketchLine(SB.s6, {
+        color: '#334155',
+        prog: segProg(pLegs, 0, 0.52),
+        highlight: lockBaseOp > 0 ? C.teal : (stepIdx === 2 ? C.teal : null),
+        highlightOp: lockBaseOp > 0 ? lockBaseOp * 0.85 : (stepIdx === 2 ? 0.7 : 0)
+      });
+      svgB += drawSketchLine(SB.s7, {
+        color: '#334155',
+        prog: segProg(pLegs, 0.48, 1),
+        highlight: lockBaseOp > 0 ? C.teal : (stepIdx === 2 ? C.teal : null),
+        highlightOp: lockBaseOp > 0 ? lockBaseOp * 0.85 : (stepIdx === 2 ? 0.7 : 0)
+      });
+      svgB += drawSketchLine(SB.s5, {
+        color: '#334155',
+        prog: pTail,
+        highlight: lockOuterOp > 0 ? C.green : (stepIdx === 2 ? C.green : null),
+        highlightOp: lockOuterOp > 0 ? lockOuterOp * 0.85 : (stepIdx === 2 ? 0.7 : 0)
+      });
+
+      if (pHead > 0.85) {
+        const oldTOp = stepIdx >= 9 ? 0.25 : 1;
+        svgB += `<text x="176" y="68" text-anchor="middle" fill="${C.orange}" font-size="18" font-weight="900" opacity="${oldTOp}">T</text>`;
+      }
+      if (pBody > 0.85) {
+        svgB += `<text x="210" y="156" text-anchor="middle" fill="${C.teal}" font-size="16" font-weight="900">B</text>`;
+      }
+      if (pTail > 0.85) {
+        const oldVOp = stepIdx >= 6 ? 0.25 : 1;
+        svgB += `<text x="284" y="72" text-anchor="middle" fill="${C.green}" font-size="18" font-weight="900" opacity="${oldVOp}">V</text>`;
+      }
+
+      if (lockBaseOp > 0.2) {
+        svgB += `<text x="210" y="212" text-anchor="middle" fill="${C.teal}" font-size="14" font-weight="900" opacity="${lockBaseOp.toFixed(2)}">✓ 3 支不動</text>`;
+      }
+      if (lockOuterOp > 0.2) {
+        svgB += `<text x="142" y="114" text-anchor="middle" fill="${C.green}" font-size="16" font-weight="900" opacity="${lockOuterOp.toFixed(2)}">✓</text>`;
+        svgB += `<text x="278" y="114" text-anchor="middle" fill="${C.green}" font-size="16" font-weight="900" opacity="${lockOuterOp.toFixed(2)}">✓</text>`;
+      }
+
+      if (slash1P > 0) {
+        svgB += drawSlash(SB.s1, C.pink, slash1P);
+      }
+      if (new1P > 0) {
+        svgB += drawCurvedArrow(176, 70, 210, 42, 244, 70, C.orange, new1P);
+        svgB += drawSketchLine(SB.s1New, { color: C.orange, width: 4.2, prog: new1P });
+      }
+      if (slash2P > 0) {
+        svgB += drawSlash(SB.s3, C.pink, slash2P);
+      }
+      if (new2P > 0) {
+        svgB += drawCurvedArrow(192, 112, 210, 128, 226, 112, C.orange, new2P);
+        svgB += drawSketchLine(SB.s3New, { color: C.orange, width: 4.2, prog: new2P });
+        if (new2P > 0.8) {
+          svgB += `<text x="246" y="68" text-anchor="middle" fill="${C.orange}" font-size="19" font-weight="900">T</text>`;
+          svgB += `<text x="136" y="72" text-anchor="middle" fill="${C.green}" font-size="18" font-weight="900">V</text>`;
+        }
+      }
+
+      const eqY = 248;
+      if (stepIdx >= 2) {
+        const op2 = stepIdx === 2 ? easeOutCubic(segProg(p, 0.78, 1)) : 1;
+        svgB += `<text x="22" y="${eqY}" fill="#334155" font-size="19" font-weight="900" opacity="${op2.toFixed(2)}">共 7 支</text>`;
+      }
+      if (stepIdx >= 3) {
+        const op3 = stepIdx === 3 ? easeOutCubic(segProg(p, 0.25, 0.75)) : 1;
+        svgB += `<text x="108" y="${eqY}" fill="${C.purple}" font-size="21" font-weight="900" opacity="${op3.toFixed(2)}">7 − 2 ＝ 5（不動）</text>`;
+      }
+      if (stepIdx >= 10) {
+        const op10 = easeOutCubic(segProg(p, 0.55, 0.92));
+        svgB += `
+          <rect x="20" y="262" width="380" height="36" rx="10" fill="#dcfce7" stroke="#22c55e" stroke-width="2" opacity="${op10.toFixed(2)}" />
+          <text x="210" y="286" text-anchor="middle" fill="#14532d" font-size="18" font-weight="900" opacity="${op10.toFixed(2)}">✓ 移 2 支   ✓ 共 7 支   ✓ 頭朝右</text>
+        `;
+      }
+
+      if (!penA) {
+        if (stepIdx === 1 && p >= 0.45 && p < 0.95) {
+          const sp = segProg(p, 0.45, 0.95);
+          if (sp < 0.35) penB = { x: lerp(SB.s1.a.x, SB.s1.b.x, sp / 0.35), y: SB.s1.a.y };
+          else if (sp < 0.68) penB = { x: lerp(SB.s2.a.x, SB.s2.b.x, (sp - 0.33) / 0.35), y: lerp(SB.s2.a.y, SB.s2.b.y, (sp - 0.33) / 0.35) };
+          else penB = { x: lerp(SB.s3.a.x, SB.s3.b.x, (sp - 0.66) / 0.34), y: lerp(SB.s3.a.y, SB.s3.b.y, (sp - 0.66) / 0.34) };
+        } else if (stepIdx === 2 && p < 0.90) {
+          if (p < 0.35) penB = { x: lerp(SB.s4.a.x, SB.s4.b.x, p / 0.35), y: SB.s4.a.y };
+          else if (p < 0.65) penB = { x: lerp(SB.s7.a.x, SB.s7.b.x, (p - 0.35) / 0.30), y: lerp(SB.s7.a.y, SB.s7.b.y, (p - 0.35) / 0.30) };
+          else penB = { x: lerp(SB.s5.a.x, SB.s5.b.x, (p - 0.65) / 0.25), y: lerp(SB.s5.a.y, SB.s5.b.y, (p - 0.65) / 0.25) };
+        } else if (stepIdx === 3 && p > 0.2 && p < 0.8) {
+          penB = { x: lerp(110, 290, (p - 0.2) / 0.6), y: eqY - 4 };
+        }
+      }
+    } else {
+      // MASTER SYMMETRY SCRATCHPAD (Phase 4: Steps 11–14)
+      svgB += `
+        <rect x="14" y="12" width="166" height="30" rx="8" fill="#f3e8ff" stroke="#a855f7" stroke-width="1.5" />
+        <text x="97" y="32" text-anchor="middle" fill="#6b21a8" font-size="13" font-weight="900">✨ 高手速記：照鏡中線</text>
+      `;
+
+      const lineP = stepIdx === 11 ? easeOutCubic(segProg(p, 0.2, 0.85)) : 1;
+      const symOp = stepIdx >= 12 ? 0.9 : 0;
+      const lonelyOp = stepIdx >= 13 ? 1 : 0;
+      const flipP = stepIdx === 14 ? segProg(p, 0.12, 0.72) : 0;
+
+      svgB += `<line x1="${PB.TC.x}" y1="48" x2="${PB.TC.x}" y2="${lerp(48, 218, lineP).toFixed(1)}"
+                     stroke="${C.purple}" stroke-width="3" stroke-dasharray="7 5" />`;
+
+      svgB += drawSketchLine(SB.s4, { color: '#334155', highlight: symOp ? C.teal : null, highlightOp: symOp });
+      svgB += drawSketchLine(SB.s6, { color: '#334155', highlight: symOp ? C.teal : null, highlightOp: symOp });
+      svgB += drawSketchLine(SB.s7, { color: '#334155', highlight: symOp ? C.teal : null, highlightOp: symOp });
+      svgB += drawSketchLine(SB.s2, { color: '#334155', highlight: symOp ? C.green : null, highlightOp: symOp });
+      svgB += drawSketchLine(SB.s5, { color: '#334155', highlight: symOp ? C.green : null, highlightOp: symOp });
+
+      svgB += drawSketchLine(SB.s1, {
+        color: flipP > 0.5 ? '#94a3b8' : (lonelyOp ? C.orange : '#334155'),
+        width: lonelyOp ? 4 : 3.2,
+        dash: flipP > 0.5 ? '5 4' : ''
+      });
+      svgB += drawSketchLine(SB.s3, {
+        color: flipP > 0.5 ? '#94a3b8' : (lonelyOp ? C.orange : '#334155'),
+        width: lonelyOp ? 4 : 3.2,
+        dash: flipP > 0.5 ? '5 4' : ''
+      });
+
+      if (stepIdx >= 12) {
+        svgB += `<text x="210" y="242" text-anchor="middle" fill="${C.teal}" font-size="18" font-weight="900">對稱骨架 5 支：唔使郁！</text>`;
+      }
+      if (stepIdx >= 13 && stepIdx < 14) {
+        svgB += `<text x="210" y="274" text-anchor="middle" fill="${C.orange}" font-size="19" font-weight="900">左邊多出 2 支 ➔ 冇配對！</text>`;
+      }
+      if (stepIdx === 14) {
+        svgB += drawSlash(SB.s1, C.pink, segProg(p, 0.05, 0.3));
+        svgB += drawSlash(SB.s3, C.pink, segProg(p, 0.1, 0.35));
+        svgB += drawCurvedArrow(174, 62, 210, 32, 246, 62, C.purple, flipP);
+        svgB += drawSketchLine(SB.s1New, { color: C.orange, width: 4.2, prog: flipP });
+        svgB += drawSketchLine(SB.s3New, { color: C.orange, width: 4.2, prog: flipP });
+        const dOp = easeOutCubic(segProg(p, 0.65, 0.95));
+        svgB += `
+          <rect x="26" y="256" width="368" height="38" rx="10" fill="#f3e8ff" stroke="#8d5bd6" stroke-width="2" opacity="${dOp.toFixed(2)}" />
+          <text x="210" y="281" text-anchor="middle" fill="#581c87" font-size="18" font-weight="900" opacity="${dOp.toFixed(2)}">✨ 一照鏡翻過右邊 ➔ 秒殺！</text>
+        `;
+      }
+    }
+
+    if (penB) {
+      svgB += drawPenTip(penB.x, penB.y, 1);
+    }
+
+    document.getElementById('stageA').innerHTML = svgA;
+    document.getElementById('stageB').innerHTML = svgB;
+  }
+
+  /* =========================================================
+     5. SUBTITLE & PHASE UI RENDERERS
+     ========================================================= */
+  function renderSubtitle(stepIdx) {
+    const step = CONFIG.STEPS[stepIdx];
+    const bar = document.getElementById('subtitleBar');
+    let html = '';
+    if (step.quote) {
+      html += `<span class="quote-lead">${step.quoteLead}</span><span class="quote-chip">「${step.quote}」</span> `;
+    }
+    html += `<span>${step.text}</span>`;
+    bar.innerHTML = html;
+  }
+
+  function renderPhasePills() {
+    const wrap = document.getElementById('phasePills');
+    const curPhase = CONFIG.STEPS[state.stepIdx].phase;
+    wrap.innerHTML = CONFIG.PHASES.map(ph => {
+      const cls = ['phase-pill'];
+      if (ph.master) cls.push('master');
+      if (ph.id === curPhase) cls.push('active');
+      else if (ph.id < curPhase) cls.push('done');
+      return `<button type="button" class="${cls.join(' ')}" data-phase="${ph.id}">${ph.label}</button>`;
+    }).join('');
+    wrap.querySelectorAll('.phase-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ph = CONFIG.PHASES.find(x => x.id === Number(btn.dataset.phase));
+        if (ph) {
+          goToStep(ph.startStep, true);
+        }
+      });
+    });
+  }
+
+  /* =========================================================
+     6. WEB AUDIO GENTLE SFX
+     ========================================================= */
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playSFX(type) {
+    if (state.muted) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const gain = ctx.createGain();
+    gain.connect(ctx.destination);
+
+    if (type === 'pop') {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.connect(gain);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } else if (type === 'whoosh') {
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.22);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } else if (type === 'ding') {
+      [587.3, 880].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.08);
+        g.gain.setValueAtTime(0.11, now + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + i * 0.08);
+        osc.stop(now + i * 0.08 + 0.36);
+      });
+    } else if (type === 'oops') {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(260, now);
+      osc.frequency.linearRampToValueAtTime(200, now + 0.18);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.connect(gain);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    } else if (type === 'celebrate') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.09);
+        g.gain.setValueAtTime(0.11, now + i * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.45);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + i * 0.09);
+        osc.stop(now + i * 0.09 + 0.48);
+      });
+    }
+  }
+
+  /* =========================================================
+     7. CANTONESE TTS ENGINE (iPad Safari Triple-Protection)
+     ========================================================= */
+  const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                 (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  let hkVoice = null;
+  function loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices() || [];
+    hkVoice =
+      voices.find(v => /zh[-_]HK/i.test(v.lang) && /Sinji|Tracy|HiuGaai|HiuMaan/i.test(v.name)) ||
+      voices.find(v => /zh[-_]HK/i.test(v.lang)) ||
+      voices.find(v => /yue/i.test(v.lang)) ||
+      voices.find(v => /zh/i.test(v.lang)) ||
+      null;
+  }
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function cleanForTTS(raw) {
+    let s = String(raw || '');
+    s = s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}□△◇☆|「」『』]/gu, '');
+    for (const [from, to] of CONFIG.HETERO_MAP) {
+      s = s.split(from).join(to);
+    }
+    s = s.replace(/−/g, '減')
+         .replace(/\+/g, '加')
+         .replace(/×/g, '乘')
+         .replace(/÷/g, '除')
+         .replace(/[=＝]/g, '等於')
+         .replace(/(\d)\s*-\s*(\d)/g, '$1減$2');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  function splitByPunctuation(text) {
+    const parts = text.match(/[^，。、：；！？]+[，。、：；！？]?/g);
+    return parts ? parts.map(x => x.trim()).filter(Boolean) : [text];
+  }
+
+  let speechToken = 0;
+  let speechPauseRaf = null;
+  let speechSafetyRaf = null;
+
+  function cancelSpeech() {
+    speechToken++;
+    if (speechPauseRaf) { cancelAnimationFrame(speechPauseRaf); speechPauseRaf = null; }
+    if (speechSafetyRaf) { cancelAnimationFrame(speechSafetyRaf); speechSafetyRaf = null; }
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+  }
+
+  function waitRafMs(ms, token, cb) {
+    const t0 = performance.now();
+    function tick(now) {
+      if (token !== speechToken) return;
+      if (now - t0 >= ms) {
+        speechPauseRaf = null;
+        cb();
+      } else {
+        speechPauseRaf = requestAnimationFrame(tick);
+      }
+    }
+    speechPauseRaf = requestAnimationFrame(tick);
+  }
+
+  function speakStep(stepIdx, onComplete) {
+    cancelSpeech();
+    const myToken = speechToken;
+    const step = CONFIG.STEPS[stepIdx];
+    const preset = CONFIG.SPEED_PRESETS[state.speedIdx];
+    const raw = step.tts || `${step.quoteLead || ''}${step.quote || ''}${step.text || ''}`;
+    const cleaned = cleanForTTS(raw);
+
+    const done = () => {
+      if (myToken !== speechToken) return;
+      if (speechSafetyRaf) { cancelAnimationFrame(speechSafetyRaf); speechSafetyRaf = null; }
+      if (onComplete) onComplete();
+    };
+
+    if (state.muted || !('speechSynthesis' in window) || !cleaned) {
+      const estMs = Math.max(1800, (cleaned.length * 165) / preset.val);
+      waitRafMs(estMs, myToken, done);
+      return;
+    }
+
+    const maxMs = Math.max(6000, (cleaned.length * 360) / preset.val + 4000);
+    const safetyT0 = performance.now();
+    function safetyTick(now) {
+      if (myToken !== speechToken) return;
+      if (now - safetyT0 >= maxMs) {
+        speechSafetyRaf = null;
+        done();
+      } else {
+        speechSafetyRaf = requestAnimationFrame(safetyTick);
+      }
+    }
+    speechSafetyRaf = requestAnimationFrame(safetyTick);
+
+    const chunks = preset.val <= 0.75 ? splitByPunctuation(cleaned) : [cleaned];
+    let idx = 0;
+
+    function speakNextChunk() {
+      if (myToken !== speechToken) return;
+      if (idx >= chunks.length) {
+        done();
+        return;
+      }
+      const chunk = chunks[idx++];
+      const u = new SpeechSynthesisUtterance(chunk);
+      u.lang = 'zh-HK';
+      if (hkVoice) u.voice = hkVoice;
+      u.rate = IS_IOS ? preset.iosRate : preset.val;
+      u.pitch = 1.02;
+
+      let settled = false;
+      const finishChunk = () => {
+        if (settled || myToken !== speechToken) return;
+        settled = true;
+        if (idx < chunks.length && preset.pauseMs > 0) {
+          waitRafMs(preset.pauseMs, myToken, speakNextChunk);
+        } else {
+          speakNextChunk();
+        }
+      };
+
+      u.onend = finishChunk;
+      u.onerror = finishChunk;
+      try {
+        window.speechSynthesis.speak(u);
+      } catch (_) {
+        finishChunk();
+      }
+    }
+
+    speakNextChunk();
+  }
+
+  /* =========================================================
+     8. STATE MACHINE & ANIMATION LOOP (Pure rAF Driven)
+     ========================================================= */
+  const state = {
+    stepIdx: 0,
+    p: 1,
+    playing: false,
+    waitingQuiz: false,
+    speedIdx: 1, // default 0.75x
+    muted: false,
+    animDone: true,
+    speechDone: true,
+    stepStartTs: 0,
+    quizSolved: {}
+  };
+
+  let mainRaf = null;
+
+  function updateControls() {
+    document.getElementById('prevBtn').disabled = state.stepIdx === 0;
+    document.getElementById('nextBtn').disabled = state.stepIdx === CONFIG.STEPS.length - 1;
+    document.getElementById('playBtn').textContent = state.playing ? '⏸' : '▶';
+    document.getElementById('speedBtn').textContent = CONFIG.SPEED_PRESETS[state.speedIdx].label;
+    const muteBtn = document.getElementById('muteBtn');
+    muteBtn.textContent = state.muted ? '🔇 靜音' : '🔊 有聲';
+    muteBtn.classList.toggle('muted', state.muted);
+  }
+
+  function hideInlineQuiz() {
+    document.getElementById('inlineQuiz').classList.remove('show');
+    state.waitingQuiz = false;
+  }
+
+  function showInlineQuiz(step) {
+    const box = document.getElementById('inlineQuiz');
+    const qEl = document.getElementById('quizQuestion');
+    const optsEl = document.getElementById('quizOptions');
+    const fbEl = document.getElementById('quizFeedback');
+
+    state.waitingQuiz = true;
+    state.playing = false;
+    updateControls();
+
+    qEl.textContent = step.quiz.question;
+    fbEl.textContent = '';
+    optsEl.innerHTML = step.quiz.options.map((o, idx) =>
+      `<button type="button" class="quiz-btn" data-idx="${idx}">${o.text}</button>`
+    ).join('');
+
+    optsEl.querySelectorAll('.quiz-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const opt = step.quiz.options[Number(btn.dataset.idx)];
+        fbEl.textContent = opt.fb;
+        if (opt.correct) {
+          btn.classList.add('correct');
+          playSFX('ding');
+          state.quizSolved[step.id] = true;
+          const t0 = performance.now();
+          const curStep = state.stepIdx;
+          function waitAdv(now) {
+            if (state.stepIdx !== curStep) return;
+            if (now - t0 >= 1100) {
+              hideInlineQuiz();
+              goToStep(curStep + 1, true);
+            } else {
+              requestAnimationFrame(waitAdv);
+            }
+          }
+          requestAnimationFrame(waitAdv);
+        } else {
+          btn.classList.add('wrong');
+          playSFX('oops');
+        }
+      });
+    });
+
+    box.classList.add('show');
+  }
+
+  function maybeAdvance() {
+    if (!state.playing || !state.animDone || !state.speechDone) return;
+    const step = CONFIG.STEPS[state.stepIdx];
+    if (step.quiz && !state.quizSolved[step.id]) {
+      showInlineQuiz(step);
+      return;
+    }
+    if (state.stepIdx < CONFIG.STEPS.length - 1) {
+      goToStep(state.stepIdx + 1, true);
+    } else {
+      state.playing = false;
+      updateControls();
+    }
+  }
+
+  function runStepAnim(ts) {
+    const step = CONFIG.STEPS[state.stepIdx];
+    const preset = CONFIG.SPEED_PRESETS[state.speedIdx];
+    const scaledDur = step.dur / preset.val;
+    const elapsed = ts - state.stepStartTs;
+    state.p = clamp01(elapsed / scaledDur);
+    renderState(state.stepIdx, state.p);
+
+    if (state.p < 1) {
+      mainRaf = requestAnimationFrame(runStepAnim);
+    } else {
+      mainRaf = null;
+      state.animDone = true;
+      if (step.celebrate) {
+        triggerCelebrate();
+      }
+      if (step.quiz && !state.quizSolved[step.id] && state.speechDone) {
+        showInlineQuiz(step);
+      } else {
+        maybeAdvance();
+      }
+    }
+  }
+
+  function goToStep(idx, autoPlay = false) {
+    if (mainRaf) { cancelAnimationFrame(mainRaf); mainRaf = null; }
+    cancelSpeech();
+    hideInlineQuiz();
+    stopConfetti();
+
+    state.stepIdx = Math.max(0, Math.min(CONFIG.STEPS.length - 1, idx));
+    state.playing = autoPlay;
+    state.p = state.stepIdx === 0 ? 1 : 0;
+    state.animDone = state.stepIdx === 0;
+    state.speechDone = false;
+    state.stepStartTs = performance.now();
+
+    const step = CONFIG.STEPS[state.stepIdx];
+
+    document.getElementById('finishBanner').classList.toggle('show', Boolean(step.celebrate));
+    if (!step.celebrate) {
+      document.getElementById('challengeCard').classList.remove('show');
+    }
+
+    renderPhasePills();
+    renderSubtitle(state.stepIdx);
+    renderState(state.stepIdx, state.p);
+    updateControls();
+
+    if (step.id === 'move_stick_1' || step.id === 'move_stick_2' || step.id === 'master_flip_done') {
+      playSFX('whoosh');
+    } else if (state.stepIdx > 0) {
+      playSFX('pop');
+    }
+
+    if (state.stepIdx > 0) {
+      mainRaf = requestAnimationFrame(runStepAnim);
+    }
+
+    if (autoPlay || state.stepIdx > 0) {
+      speakStep(state.stepIdx, () => {
+        state.speechDone = true;
+        if (step.quiz && !state.quizSolved[step.id] && state.animDone) {
+          showInlineQuiz(step);
+        } else {
+          maybeAdvance();
+        }
+      });
+    } else {
+      state.speechDone = true;
+    }
+  }
+
+  /* =========================================================
+     9. CONFETTI CELEBRATION (Pure rAF, Clean Cancel)
+     ========================================================= */
+  let confettiRaf = null;
+  let confettiParticles = [];
+
+  function stopConfetti() {
+    if (confettiRaf) { cancelAnimationFrame(confettiRaf); confettiRaf = null; }
+    const cv = document.getElementById('confettiCanvas');
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    confettiParticles = [];
+  }
+
+  function triggerCelebrate() {
+    playSFX('celebrate');
+    const cv = document.getElementById('confettiCanvas');
+    cv.width = window.innerWidth;
+    cv.height = window.innerHeight;
+    const ctx = cv.getContext('2d');
+    const cols = ['#f4711f', '#0aa5c9', '#8d5bd6', '#f0a500', '#e8467c', '#33b26a'];
+    confettiParticles = Array.from({ length: 75 }, () => ({
+      x: Math.random() * cv.width,
+      y: -20 - Math.random() * 160,
+      vx: (Math.random() - 0.5) * 3.5,
+      vy: 2.5 + Math.random() * 3.8,
+      w: 7 + Math.random() * 6,
+      h: 5 + Math.random() * 5,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.18,
+      color: cols[Math.floor(Math.random() * cols.length)],
+      alpha: 1
+    }));
+
+    const startTs = performance.now();
+    function drawConfetti(now) {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      const elapsed = now - startTs;
+      let alive = 0;
+      for (const p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        if (elapsed > 2200) p.alpha = Math.max(0, p.alpha - 0.025);
+        if (p.alpha > 0 && p.y < cv.height + 30) {
+          alive++;
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+      }
+      if (alive > 0) {
+        confettiRaf = requestAnimationFrame(drawConfetti);
+      } else {
+        stopConfetti();
+      }
+    }
+    if (confettiRaf) cancelAnimationFrame(confettiRaf);
+    confettiRaf = requestAnimationFrame(drawConfetti);
+  }
+
+  /* =========================================================
+     10. PRACTICE CHALLENGE (8-Stick Long-Beak Bird)
+     ========================================================= */
+  const BIRD_CFG = { xc: 270, L: 72, h: 72 * Math.sqrt(3) / 2, y0: 54 };
+  const BP = {
+    BEAK_L: { x: 270 - 144, y: 54 },
+    TL:     { x: 270 - 72,  y: 54 },
+    TC:     { x: 270,       y: 54 },
+    TR:     { x: 270 + 72,  y: 54 },
+    BEAK_R: { x: 270 + 144, y: 54 },
+    BL:     { x: 270 - 36,  y: 54 + BIRD_CFG.h },
+    BR:     { x: 270 + 36,  y: 54 + BIRD_CFG.h },
+    FL:     { x: 270 - 72,  y: 54 + 2 * BIRD_CFG.h },
+    FR:     { x: 270 + 72,  y: 54 + 2 * BIRD_CFG.h }
+  };
+
+  function renderChallengeSvg(mode) {
+    const svg = document.getElementById('challengeSvg');
+    const C = CONFIG.COLORS;
+    if (mode === 'hint') {
+      svg.innerHTML = `
+        <line x1="270" y1="22" x2="270" y2="215" stroke="${C.purple}" stroke-width="2.5" stroke-dasharray="6 5" />
+        <text x="270" y="18" text-anchor="middle" fill="${C.purple}" font-size="13" font-weight="800">對稱中線（數吓左邊有幾多支冇配對？）</text>
+        ${drawSketchLine({ a: BP.BL, b: BP.BR }, { color: C.teal, width: 3.2 })}
+        ${drawSketchLine({ a: BP.BL, b: BP.FL }, { color: C.teal, width: 3.2 })}
+        ${drawSketchLine({ a: BP.BR, b: BP.FR }, { color: C.teal, width: 3.2 })}
+        ${drawSketchLine({ a: BP.TL, b: BP.BL }, { color: C.green, width: 3.2 })}
+        ${drawSketchLine({ a: BP.TR, b: BP.BR }, { color: C.green, width: 3.2 })}
+        ${drawSketchLine({ a: BP.TL, b: BP.TC }, { color: C.orange, width: 3.8 })}
+        ${drawSketchLine({ a: BP.TC, b: BP.BL }, { color: C.orange, width: 3.8 })}
+        ${drawSketchLine({ a: BP.BEAK_L, b: BP.TL }, { color: C.orange, width: 3.8 })}
+        <text x="160" y="42" text-anchor="middle" fill="${C.orange}" font-size="14" font-weight="900">左邊多出？支</text>
+        <text x="270" y="232" text-anchor="middle" fill="#475569" font-size="14" font-weight="800">藍＋綠 ＝ 5 支左右對稱唔使郁，8 − 5 ＝ ？</text>
+      `;
+    } else if (mode === 'solved') {
+      const sSym = [
+        { a: BP.BL, b: BP.BR, tip: 0 },
+        { a: BP.BL, b: BP.FL, tip: 0 },
+        { a: BP.BR, b: BP.FR, tip: 0 },
+        { a: BP.TL, b: BP.BL, tip: 0 },
+        { a: BP.TR, b: BP.BR, tip: 0 }
+      ];
+      const sOld = [
+        { a: BP.BEAK_L, b: BP.TL, tip: 0 },
+        { a: BP.TL, b: BP.TC, tip: 0 },
+        { a: BP.TC, b: BP.BL, tip: 0 }
+      ];
+      const sNew = [
+        { a: BP.TC, b: BP.TR, tip: 1 },
+        { a: BP.TC, b: BP.BR, tip: 0 },
+        { a: BP.TR, b: BP.BEAK_R, tip: 1 }
+      ];
+      let out = `<rect x="10" y="8" width="520" height="224" rx="14" fill="#eaedf2" stroke="#94a3b8" stroke-width="1.5" />`;
+      out += `<line x1="270" y1="18" x2="270" y2="218" stroke="${C.purple}" stroke-width="3" stroke-dasharray="8 5" opacity="0.7" />`;
+      sOld.forEach(st => { out += drawMatchstick(st, { ghost: true }); out += drawSlash(st, C.pink, 1); });
+      sSym.forEach(st => { out += drawMatchstick(st, { glowColor: C.teal, glowOpacity: 0.25 }); });
+      sNew.forEach(st => { out += drawMatchstick(st, { glowColor: C.orange, glowOpacity: 0.65 }); });
+      out += drawCurvedArrow(180, 42, 270, 10, 360, 42, C.purple, 1);
+      out += drawLabelPill(270, 212, '✅ 8 − 5 ＝ 3 支！長嘴小鳥完美掉頭朝右 ▶', C.green, '#ffffff', 1, 13);
+      svg.innerHTML = out;
+    }
+  }
+
+  /* =========================================================
+     11. EVENT LISTENERS
+     ========================================================= */
+  document.getElementById('playBtn').addEventListener('click', () => {
+    getAudioCtx();
+    if (state.playing) {
+      state.playing = false;
+      cancelSpeech();
+      if (mainRaf) { cancelAnimationFrame(mainRaf); mainRaf = null; }
+      updateControls();
+    } else {
+      if (state.stepIdx === 0) {
+        goToStep(1, true);
+      } else if (state.stepIdx === CONFIG.STEPS.length - 1 && state.animDone) {
+        goToStep(1, true);
+      } else {
+        goToStep(state.stepIdx, true);
+      }
+    }
+  });
+
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    getAudioCtx();
+    if (state.stepIdx > 0) goToStep(state.stepIdx - 1, false);
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    getAudioCtx();
+    if (state.stepIdx < CONFIG.STEPS.length - 1) goToStep(state.stepIdx + 1, false);
+  });
+
+  document.getElementById('replayBtn').addEventListener('click', () => {
+    getAudioCtx();
+    state.quizSolved = {};
+    goToStep(0, false);
+  });
+
+  document.getElementById('speedBtn').addEventListener('click', () => {
+    getAudioCtx();
+    state.speedIdx = (state.speedIdx + 1) % CONFIG.SPEED_PRESETS.length;
+    updateControls();
+    if (state.stepIdx > 0 || state.playing) {
+      const wasPlaying = state.playing;
+      speakStep(state.stepIdx, () => {
+        state.speechDone = true;
+        if (wasPlaying) maybeAdvance();
+      });
+    }
+  });
+
+  document.getElementById('muteBtn').addEventListener('click', () => {
+    state.muted = !state.muted;
+    if (state.muted) cancelSpeech();
+    updateControls();
+  });
+
+  document.getElementById('quizSkipBtn').addEventListener('click', () => {
+    const step = CONFIG.STEPS[state.stepIdx];
+    state.quizSolved[step.id] = true;
+    hideInlineQuiz();
+    goToStep(state.stepIdx + 1, true);
+  });
+
+  let challengeHintOpen = false;
+  let challengeSolved = false;
+  document.getElementById('openChallengeBtn').addEventListener('click', () => {
+    const card = document.getElementById('challengeCard');
+    card.classList.add('show');
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  document.getElementById('closeChallengeBtn').addEventListener('click', () => {
+    document.getElementById('challengeCard').classList.remove('show');
+  });
+  document.getElementById('challengeHintBtn').addEventListener('click', () => {
+    if (challengeSolved) return;
+    challengeHintOpen = !challengeHintOpen;
+    const vis = document.getElementById('challengeVisual');
+    vis.classList.toggle('show', challengeHintOpen);
+    if (challengeHintOpen) renderChallengeSvg('hint');
+  });
+
+  document.querySelectorAll('#challengeOptions .quiz-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ans = btn.dataset.ans;
+      const fb = document.getElementById('challengeFeedback');
+      const vis = document.getElementById('challengeVisual');
+      if (ans === '3') {
+        challengeSolved = true;
+        btn.classList.add('correct');
+        fb.textContent = '🎉 叻晒！8 支入面有 5 支對稱骨架唔使郁，8 − 5 ＝ 3 支（頭頂、頭內側加尖嘴一齊照鏡翻去右邊）！';
+        vis.classList.add('show');
+        renderChallengeSvg('solved');
+        triggerCelebrate();
+      } else if (ans === '2') {
+        btn.classList.add('wrong');
+        playSFX('oops');
+        fb.textContent = '💡 原本小狗要移 2 支，今次多咗 1 支尖嘴喺左邊喎，唔好漏咗佢呀，再試！';
+      } else {
+        btn.classList.add('wrong');
+        playSFX('oops');
+        fb.textContent = '💡 試下撳「✏️ 睇草稿提示」：中間身、雙腳同外側 2 支（共 5 支）對稱唔使郁，8 減 5 等於幾多？';
+      }
+    });
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      document.getElementById('playBtn').click();
+    } else if (e.code === 'ArrowRight') {
+      e.preventDefault();
+      document.getElementById('nextBtn').click();
+    } else if (e.code === 'ArrowLeft') {
+      e.preventDefault();
+      document.getElementById('prevBtn').click();
+    } else if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault();
+      document.getElementById('replayBtn').click();
+    }
+  });
+
+  goToStep(0, false);
+})();
+</script>
+</body>
+</html>

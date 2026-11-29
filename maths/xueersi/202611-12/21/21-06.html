@@ -1,0 +1,2570 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>拓展練習 6：火柴棒擺三角形｜視覺化教學動畫</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --primary: #1d4ed8;
+    --primary-soft: #dbeafe;
+    --c1: #f4711f;
+    --c2: #0aa5c9;
+    --c3: #8d5bd6;
+    --c4: #33b26a;
+    --gold: #f0a500;
+    --danger: #e11d48;
+    --paper: #fffdf4;
+    --paper-grid: #ece7d5;
+    --radius: 16px;
+    --shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+    --font: "PingFang TC", "Hiragino Sans CNS", "Microsoft JhengHei", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 10px 14px 12px;
+    gap: 10px;
+  }
+
+  /* Top Phase Bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .phase-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+
+  .phase-pill {
+    border: 2px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 6px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .phase-pill:hover { border-color: #93c5fd; color: var(--primary); }
+  .phase-pill:active { transform: scale(0.96); }
+
+  .phase-pill.done {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1e40af;
+  }
+
+  .phase-pill.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(29, 78, 216, 0.28);
+  }
+
+  .phase-pill.master {
+    border-color: #fde68a;
+    background: #fffbeb;
+    color: #b45309;
+  }
+
+  .phase-pill.master.active {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-color: #d97706;
+    color: #ffffff;
+    box-shadow: 0 3px 12px rgba(217, 119, 6, 0.35);
+  }
+
+  .step-counter {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    padding: 5px 11px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .kbd-hint {
+    font-size: 12px;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .kbd-hint kbd {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  @media (pointer: coarse), (max-width: 820px) {
+    .kbd-hint { display: none; }
+  }
+
+  /* Question Card */
+  .question-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 14px 18px 12px;
+    box-shadow: var(--shadow);
+    border: 1.5px solid #e6ebf5;
+    position: relative;
+  }
+
+  .q-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .q-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #475569;
+    background: #f1f5f9;
+    padding: 3px 10px 3px 7px;
+    border-radius: 8px;
+  }
+
+  .grade-tag {
+    font-size: 12px;
+    font-weight: 700;
+    color: #0369a1;
+    background: #e0f2fe;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+
+  .q-zh {
+    font-size: clamp(20px, 2.3vw, 24px);
+    font-weight: 700;
+    line-height: 1.8;
+    color: var(--ink);
+    letter-spacing: 0.01em;
+  }
+
+  .q-en {
+    font-size: clamp(13px, 1.45vw, 15px);
+    line-height: 1.5;
+    color: #64748b;
+    margin-top: 5px;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+
+  .clause {
+    display: inline;
+    padding: 2px 3px;
+    border-radius: 6px;
+    transition: background 0.25s ease, box-shadow 0.25s ease;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  .clause.hl {
+    background: #fef08a;
+    box-shadow: inset 0 -3px 0 #f59e0b;
+  }
+
+  .clause.hl-trap {
+    background: #ffe4e6;
+    box-shadow: inset 0 -3px 0 #e11d48;
+  }
+
+  .kw-min {
+    transition: all 0.25s ease;
+    border-radius: 5px;
+    padding: 0 2px;
+  }
+
+  .kw-min.spot {
+    background: #fef3c7;
+    color: #b45309;
+    box-shadow: 0 0 0 2px #f59e0b;
+  }
+
+  .kw-add {
+    transition: all 0.25s ease;
+    border-radius: 5px;
+    padding: 0 3px;
+  }
+
+  .kw-add.spot {
+    background: #ffe4e6;
+    color: #be123c;
+    box-shadow: 0 0 0 2.5px #e11d48;
+  }
+
+  /* Inline superscript legend above nouns */
+  .noun-wrap {
+    position: relative;
+    display: inline-block;
+  }
+
+  .mini-sup {
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.7);
+    opacity: 0;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 999px;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .mini-sup.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+
+  .mini-sup.sup-tri { background: #ffedd5; color: #c2410c; border: 1px solid #fb923c; }
+  .mini-sup.sup-stick { background: #e0f2fe; color: #0369a1; border: 1px solid #38bdf8; }
+
+  /* Fill-in-the-blank underline */
+  .blank-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 58px;
+    height: 30px;
+    border-bottom: 3px solid #334155;
+    margin: 0 4px;
+    vertical-align: baseline;
+    position: relative;
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--primary);
+    transition: border-color 0.25s ease, background 0.25s ease;
+  }
+
+  .blank-slot.active-write {
+    border-bottom-color: var(--primary);
+    background: #eff6ff;
+    border-radius: 6px 6px 0 0;
+  }
+
+  .blank-slot .ans-num {
+    display: inline-block;
+    transform: scale(0);
+    opacity: 0;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+  }
+
+  .blank-slot .ans-num.shown {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  .en-blank {
+    display: inline-block;
+    min-width: 38px;
+    border-bottom: 1.5px solid #64748b;
+    text-align: center;
+    font-weight: 800;
+    color: var(--primary);
+    margin: 0 2px;
+  }
+
+  /* Main Dual-Track Stage */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 1.24fr 1fr;
+    gap: 12px;
+    flex: 1;
+    min-height: 290px;
+  }
+
+  @media (max-width: 820px) {
+    .stage-grid {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+  }
+
+  .panel {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1.5px solid #e6ebf5;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .panel.paper-panel {
+    background: var(--paper);
+    border-color: #e6dfc6;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid #edf1f7;
+    font-size: 14px;
+    font-weight: 800;
+    color: #334155;
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  .paper-panel .panel-head {
+    border-bottom-color: #eae2c8;
+    color: #78521a;
+    background: #fcf6df;
+  }
+
+  .panel-badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #475569;
+  }
+
+  .panel-badge.master-badge {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
+  .svg-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    position: relative;
+    min-height: 250px;
+  }
+
+  .svg-wrap svg {
+    width: 100%;
+    height: 100%;
+    max-height: 335px;
+    display: block;
+    user-select: none;
+  }
+
+  /* Inline Zero-Occlusion Quiz Bar */
+  .quiz-bar {
+    display: none;
+    background: linear-gradient(135deg, #fffbeb, #fef3c7);
+    border: 2.5px solid #f59e0b;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: 0 8px 22px rgba(245, 158, 11, 0.18);
+    animation: slideInBar 0.25s ease;
+  }
+
+  .quiz-bar.visible { display: block; }
+
+  @keyframes slideInBar {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .quiz-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .quiz-q {
+    font-size: 17px;
+    font-weight: 800;
+    color: #78350f;
+    line-height: 1.45;
+  }
+
+  .quiz-skip {
+    background: #ffffff;
+    border: 1.5px solid #d97706;
+    color: #b45309;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .quiz-opts {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .quiz-btn {
+    flex: 1;
+    min-width: 100px;
+    background: #ffffff;
+    border: 2.5px solid #fbbf24;
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-family: var(--font);
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .quiz-btn:hover { background: #fff7ed; border-color: #f59e0b; }
+  .quiz-btn:active { transform: scale(0.97); }
+  .quiz-btn.correct { background: #dcfce7; border-color: #16a34a; color: #166534; }
+  .quiz-btn.wrong { background: #ffe4e6; border-color: #e11d48; color: #9f1239; }
+
+  .quiz-fb {
+    margin-top: 9px;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.45;
+    min-height: 22px;
+  }
+
+  .quiz-fb.ok { color: #15803d; }
+  .quiz-fb.no { color: #be123c; }
+
+  /* Mantra Banner (Final Step) */
+  .mantra-bar {
+    display: none;
+    background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+    border: 2px solid #10b981;
+    border-radius: var(--radius);
+    padding: 11px 16px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .mantra-bar.visible { display: flex; }
+
+  .mantra-text {
+    font-size: 17px;
+    font-weight: 800;
+    color: #065f46;
+    line-height: 1.45;
+  }
+
+  .challenge-open-btn {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 20px;
+    font-family: var(--font);
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 5px 15px rgba(37, 99, 235, 0.35);
+    transition: transform 0.15s ease;
+  }
+
+  .challenge-open-btn:active { transform: scale(0.96); }
+
+  /* Bottom Fixed Dock */
+  .bottom-dock {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: 0 -2px 18px rgba(15, 23, 42, 0.08);
+    border: 1.5px solid #e6ebf5;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .sub-and-eq {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .subtitle-box {
+    flex: 1.5;
+    min-width: 240px;
+    font-size: clamp(17px, 1.8vw, 19px);
+    line-height: 1.6;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .sub-prefix {
+    font-weight: 800;
+    color: #b45309;
+    margin-right: 2px;
+  }
+
+  .sub-quote {
+    background: #fef9c3;
+    border: 1px solid #fde047;
+    color: #713f12;
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-weight: 700;
+    margin-right: 6px;
+    display: inline;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  .sub-thought {
+    color: #0f172a;
+    font-weight: 700;
+  }
+
+  .eq-strip {
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 6px 14px;
+    font-size: clamp(20px, 2.2vw, 24px);
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    min-height: 44px;
+  }
+
+  .eq-c1 { color: var(--c1); }
+  .eq-c2 { color: var(--c2); }
+  .eq-c3 { color: var(--c3); }
+  .eq-c4 { color: var(--c4); }
+  .eq-dim { color: #94a3b8; font-size: 0.78em; font-weight: 700; }
+  .eq-ans {
+    background: #dbeafe;
+    color: #1d4ed8;
+    padding: 1px 9px;
+    border-radius: 8px;
+  }
+
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .nav-btns {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .ctrl-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 2px solid #cbd5e1;
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .ctrl-btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+  .ctrl-btn:active { transform: scale(0.93); }
+  .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .ctrl-btn.play-btn {
+    width: 56px;
+    height: 56px;
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+    font-size: 22px;
+    box-shadow: 0 5px 14px rgba(29, 78, 216, 0.32);
+  }
+
+  .ctrl-btn.play-btn:hover { background: #1e40af; }
+
+  .util-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill-btn {
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 2px solid #cbd5e1;
+    background: #ffffff;
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+
+  .pill-btn:hover { background: #f8fafc; border-color: #94a3b8; }
+  .pill-btn:active { transform: scale(0.96); }
+  .pill-btn.muted { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+
+  /* Practice Challenge View (Replaces stage cleanly when opened at end) */
+  .challenge-panel {
+    display: none;
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    border: 2px solid #93c5fd;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .challenge-panel.visible { display: flex; }
+
+  .ch-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .ch-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--primary);
+  }
+
+  .ch-q {
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.65;
+    background: #f8fafc;
+    border-left: 5px solid var(--primary);
+    padding: 12px 16px;
+    border-radius: 10px;
+  }
+
+  .ch-hint-area {
+    display: none;
+    background: var(--paper);
+    border: 1.5px dashed #d4c49a;
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+
+  .ch-hint-area.visible { display: block; }
+
+  .ch-verify-area {
+    display: none;
+    background: #f0fdf4;
+    border: 2px solid #86efac;
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+
+  .ch-verify-area.visible { display: block; }
+
+  .ch-opts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+  }
+
+  /* Confetti Canvas */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 999;
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app">
+  <!-- Top Phase Navigation -->
+  <div class="top-bar">
+    <div class="phase-pills" id="phasePills"></div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="kbd-hint"><kbd>Space</kbd> 播放 <kbd>←</kbd><kbd>→</kbd> 步驟</span>
+      <span class="step-counter" id="stepCounter">第 0 / 13 步</span>
+    </div>
+  </div>
+
+  <!-- Question Card -->
+  <div class="question-card" id="questionCard">
+    <div class="q-header">
+      <div class="q-tag">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <polygon points="3,20 20,20 20,4" fill="#94a3b8"/>
+          <polygon points="10,17 17,17 17,10" fill="#ffffff"/>
+        </svg>
+        <span>拓展練習 6</span>
+      </div>
+      <span class="grade-tag">小一至小二程度｜平面火柴棒・共用邊</span>
+    </div>
+
+    <div class="q-zh" id="qZh">
+      <span class="clause" id="cl0">擺 1 個<span class="noun-wrap">三角形<span class="mini-sup sup-tri" id="supTri">△</span></span>最少需要<span class="blank-slot" id="blank1"><span class="ans-num" id="ans1">3</span></span>根同樣長的<span class="noun-wrap">火柴棒<span class="mini-sup sup-stick" id="supStick">／ = 1 根</span></span>，</span><span class="clause" id="cl1">擺出 4 個同樣大小的三角形，</span><span class="clause" id="cl2"><span class="kw-min" id="kwMin">最少</span><span class="kw-add" id="kwAdd">還需要增加</span><span class="blank-slot" id="blank2"><span class="ans-num" id="ans2">6</span></span>根同樣長的火柴棒。</span><span class="clause" id="cl3">（畫一畫）</span>
+    </div>
+
+    <div class="q-en">
+      To form 1 triangle, at least <span class="en-blank" id="enAns1">&nbsp;&nbsp;&nbsp;&nbsp;</span> matchsticks of equal length are needed.
+      To form 4 triangles of the same size, at least <span class="en-blank" id="enAns2">&nbsp;&nbsp;&nbsp;&nbsp;</span> additional matchsticks of equal length are needed. (Draw it)
+    </div>
+  </div>
+
+  <!-- Main Dual-Track Stage -->
+  <div class="stage-grid" id="mainStage">
+    <!-- Track A: Concrete Visual Stage -->
+    <div class="panel">
+      <div class="panel-head">
+        <span>🔥 實物動畫舞台（火柴棒示範）</span>
+        <span class="panel-badge" id="trackABadge">準備開始</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgStage" viewBox="0 0 560 320" role="img" aria-label="火柴棒擺三角形具象動畫"></svg>
+      </div>
+    </div>
+
+    <!-- Track B: Exam Pencil Scratchpad -->
+    <div class="panel paper-panel">
+      <div class="panel-head">
+        <span>✏️ 實戰鉛筆算草紙（考試速畫）</span>
+        <span class="panel-badge" id="trackBBadge">空白草稿紙</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgPaper" viewBox="0 0 440 320" role="img" aria-label="考試算草紙速記示範"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inline Zero-Occlusion Interactive Quiz Bar -->
+  <div class="quiz-bar" id="quizBar">
+    <div class="quiz-top">
+      <div class="quiz-q" id="quizQuestion"></div>
+      <button class="quiz-skip" id="quizSkipBtn" type="button">跳過 ⏭</button>
+    </div>
+    <div class="quiz-opts" id="quizOpts"></div>
+    <div class="quiz-fb" id="quizFb"></div>
+  </div>
+
+  <!-- Final Mantra + Challenge Launcher -->
+  <div class="mantra-bar" id="mantraBar">
+    <div class="mantra-text">🏆 考場口訣：「共用一條邊，每次只需加兩根；睇清問增加，唔好計埋頭三根！」</div>
+    <button class="challenge-open-btn" id="openChallengeBtn" type="button">🎯 挑戰類似題</button>
+  </div>
+
+  <!-- End-of-Lesson Interactive Challenge Panel -->
+  <div class="challenge-panel" id="challengePanel">
+    <div class="ch-header">
+      <div class="ch-title">🎯 實戰挑戰：舉一反三（試下自己用鉛筆草稿計！）</div>
+      <button class="pill-btn" id="closeChallengeBtn" type="button">↩ 返回動畫</button>
+    </div>
+    <div class="ch-q">
+      擺 1 個三角形最少需要 3 根同樣長的火柴棒，擺出 <span style="color:#d97706;">5</span> 個同樣大小的三角形，最少<span style="color:#be123c;text-decoration:underline;">還需要增加</span> ______ 根同樣長的火柴棒？
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button class="pill-btn" id="toggleHintBtn" type="button">✏️ 睇草稿提示</button>
+      <span style="font-size:14px;color:#64748b;font-weight:700;">提示：先喺心入面或者紙上畫出「共用邊」，記住只數新加落去嘅線！</span>
+    </div>
+    <div class="ch-hint-area" id="chHintArea">
+      <svg viewBox="0 0 540 135" style="width:100%;max-height:145px;display:block;" id="svgChHint"></svg>
+    </div>
+    <div class="ch-opts" id="chOpts"></div>
+    <div class="quiz-fb" id="chFb" style="font-size:16px;"></div>
+    <div class="ch-verify-area" id="chVerifyArea">
+      <div style="font-weight:800;color:#166534;margin-bottom:6px;font-size:16px;">✅ 實物圖解驗證（5 個同樣大嘅三角形，共用 4 條邊）：</div>
+      <svg viewBox="0 0 580 155" style="width:100%;max-height:165px;display:block;" id="svgChVerify"></svg>
+    </div>
+  </div>
+
+  <!-- Bottom Fixed Control Dock -->
+  <div class="bottom-dock">
+    <div class="sub-and-eq">
+      <div class="subtitle-box" id="subtitleBox"></div>
+      <div class="eq-strip" id="eqStrip"></div>
+    </div>
+    <div class="controls-row">
+      <div class="nav-btns">
+        <button class="ctrl-btn" id="prevBtn" type="button" title="上一步">⏮</button>
+        <button class="ctrl-btn play-btn" id="playBtn" type="button" title="播放 / 暫停">▶</button>
+        <button class="ctrl-btn" id="nextBtn" type="button" title="下一步">⏭</button>
+        <button class="ctrl-btn" id="replayBtn" type="button" title="重播今步">🔄</button>
+      </div>
+      <div class="util-btns">
+        <button class="pill-btn" id="speedBtn" type="button" title="切換廣東話語速">🐢 0.75x 適中</button>
+        <button class="pill-btn" id="muteBtn" type="button" title="開關聲音">🔊 有聲</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   CENTRALIZED CONFIG (Question Data, Colors, Heteronyms, Speeds, Steps)
+   ========================================================================= */
+const CONFIG = {
+  COLORS: ['#f4711f', '#0aa5c9', '#8d5bd6', '#33b26a', '#f0a500', '#e8467c'],
+  DEFAULT_SPEED_INDEX: 1, // 0.75x 適中
+  SPEED_PRESETS: [
+    { label: '🐌 0.6x 超慢', mult: 0.60, deskRate: 0.60, iosRate: 0.45, pauseMs: 450 },
+    { label: '🐢 0.75x 適中', mult: 0.75, deskRate: 0.75, iosRate: 0.62, pauseMs: 250 },
+    { label: '🚶 1.0x 正常', mult: 1.00, deskRate: 1.00, iosRate: 0.92, pauseMs: 0 },
+    { label: '🏃 1.2x 較快', mult: 1.20, deskRate: 1.20, iosRate: 1.15, pauseMs: 0 }
+  ],
+  // Cantonese heteronym & tone calibration map (applied ONLY to TTS, never alters displayed Chinese)
+  HETERO_MAP: [
+    [/第一名/g, '第一明'],
+    [/第二名/g, '第二明'],
+    [/第幾名/g, '第幾明'],
+    [/最後一名/g, '最後一明'],
+    [/頭三名/g, '頭三明'],
+    [/一排/g, '一徘'],
+    [/畫一畫/g, '劃一劃'],
+    [/畫出/g, '劃出'],
+    [/畫線/g, '劃線'],
+    [/畫條/g, '劃條'],
+    [/畫底線/g, '劃底線'],
+    [/畫個/g, '劃個'],
+    [/畫多/g, '劃多'],
+    [/畫埋/g, '劃埋'],
+    [/再畫/g, '再劃'],
+    [/即刻畫/g, '即刻劃'],
+    [/唔畫/g, '唔劃'],
+    [/數一數/g, '嫂一嫂'],
+    [/數下/g, '嫂下'],
+    [/只數/g, '只嫂'],
+    [/由頭數/g, '由頭嫂'],
+    [/重疊/g, '從疊'],
+    [/重複/g, '從複']
+  ],
+  PHASES: [
+    { id: 0, label: '1 審題', startStep: 0 },
+    { id: 1, label: '2 搵秘訣', startStep: 3 },
+    { id: 2, label: '3 逐個加', startStep: 6 },
+    { id: 3, label: '4 防中伏填答', startStep: 8 },
+    { id: 4, label: '✨ 高手思維', startStep: 11, master: true }
+  ],
+  STEPS: [
+    {
+      phase: 0,
+      dur: 0.9,
+      clauses: [],
+      showSup: false,
+      blank1: false, blank2: false,
+      prefix: '', quote: '',
+      thought: '我哋嚟睇呢條拓展練習題！準備好就㩒播放或者下一步，順住題目逐句讀同畫草稿。',
+      tts: '我哋嚟睇呢條拓展練習題。準備好就㩒播放或者下一步，順住題目逐句讀同劃草稿。',
+      eqHtml: '<span class="eq-dim">準備讀題…</span>',
+      badgeA: '原題空白桌面',
+      badgeB: '空白草稿紙'
+    },
+    {
+      phase: 0,
+      dur: 2.4,
+      clauses: ['cl0'],
+      showSup: true,
+      blank1: false, blank2: false,
+      prefix: '題目問：',
+      quote: '「擺 1 個三角形最少需要 ______ 根同樣長的火柴棒，」',
+      thought: '三角形有 3 條邊，即刻擺 3 根火柴圍埋一圈，草稿畫個三角形記住 3。',
+      tts: '題目問：擺一個三角形最少需要幾多根同樣長的火柴棒。三角形有三條邊，即刻擺三根火柴圍埋一圈，草稿畫個三角形記住三。',
+      eqHtml: '<span class="eq-c1">第 1 個：3 根</span>',
+      badgeA: '擺出第 1 個三角形',
+      badgeB: '畫 1 個 △ 記低 3'
+    },
+    {
+      phase: 0,
+      dur: 1.4,
+      clauses: ['cl0'],
+      showSup: true,
+      blank1: true, blank2: false,
+      writingBlank: 1,
+      prefix: '', quote: '',
+      thought: '第一格好清楚，擺 1 個三角形最少需要 3 根火柴棒，先喺橫線填上 3！',
+      tts: '第一格好清楚，擺一個三角形最少需要三根火柴棒，先喺橫線填上三。',
+      eqHtml: '<span class="eq-c1">第 1 空 ＝</span> <span class="eq-ans">3</span>',
+      badgeA: '完成第 1 個三角形',
+      badgeB: '已有 3 根'
+    },
+    {
+      phase: 1,
+      dur: 1.5,
+      clauses: ['cl1', 'cl2'],
+      spotKeywords: true,
+      showSup: true,
+      blank1: true, blank2: false,
+      prefix: '題目話：',
+      quote: '「擺出 4 個同樣大小的三角形，最少還需要增加 ______ 根同樣長的火柴棒。」',
+      thought: '捉住兩個重點：「最少」即係要慳火柴；「還需要增加」即係只數新加落去嗰啲！',
+      tts: '題目話：擺出四個同樣大小的三角形，最少還需要增加幾多根同樣長的火柴棒。捉住兩個重點：最少，即係要慳火柴；還需要增加，即係只數新加落去嗰啲。',
+      eqHtml: '<span class="eq-c1">已有 3</span> <span class="eq-dim">＋ ？</span>',
+      badgeA: '搵慳火柴秘訣',
+      badgeB: '目標：共 4 個 △'
+    },
+    {
+      phase: 1,
+      dur: 3.1,
+      clauses: ['cl1', 'cl2'],
+      spotKeywords: true,
+      showSup: true,
+      blank1: true, blank2: false,
+      prefix: '', quote: '',
+      thought: '分開擺要加 3 根，唔夠慳！黐住舊邊「共用一條邊」，慳返 1 根，加 2 根就變出第 2 個！',
+      tts: '分開擺要加三根，唔夠慳。黐住舊邊共用一條邊，慳返一根，加兩根就變出第二個。',
+      eqHtml: '<span class="eq-dim">原有 3 ｜</span> <span class="eq-c2">＋ 2</span>',
+      badgeA: '秘訣：共用 1 條邊！',
+      badgeB: '黐邊只畫 2 筆'
+    },
+    {
+      phase: 1,
+      dur: 0.7,
+      clauses: ['cl1'],
+      showSup: true,
+      blank1: true, blank2: false,
+      prefix: '', quote: '',
+      thought: '停一停，估一估！用「共用邊」嘅方法，加第 3 個三角形最少要再加幾多根火柴？',
+      tts: '停一停，估一估。用共用邊嘅方法，加第三個三角形最少要再加幾多根火柴？',
+      eqHtml: '<span class="eq-dim">原有 3 ｜</span> <span class="eq-c2">+ 2</span> <span class="eq-c3">+ ？</span>',
+      badgeA: '停一停，估一估',
+      badgeB: '思考下一步',
+      quiz: {
+        question: '🤔 停一停，估一估：而家已經有 2 個三角形，用「共用邊」加第 3 個三角形，最少要再加幾多根火柴？',
+        options: [
+          { text: '1 根', ok: false, fb: '差少少呀！已經共用咗 1 條邊，仲欠另外 2 條邊先圍得埋三角形，再試下！' },
+          { text: '2 根', ok: true, fb: '答啱啦！黐住第 2 個三角形嘅邊，共用 1 條邊，只需再加 2 根！' },
+          { text: '3 根', ok: false, fb: '加 3 根就係分開擺啦，記得黐住原本條邊，可以慳返 1 根㗎！' }
+        ]
+      }
+    },
+    {
+      phase: 2,
+      dur: 2.1,
+      clauses: ['cl3'],
+      showSup: true,
+      blank1: true, blank2: false,
+      prefix: '題目指明：',
+      quote: '「（畫一畫）」',
+      thought: '照辦煮碗！黐住第 2 個三角形條邊，再加 2 根火柴，變出第 3 個，草稿即刻寫加 2。',
+      tts: '題目指明：畫一畫。照辦煮碗，黐住第二個三角形條邊，再加兩根火柴，變出第三個，草稿即刻寫加二。',
+      eqHtml: '<span class="eq-dim">原有 3 ｜</span> <span class="eq-c2">2</span> + <span class="eq-c3">2</span>',
+      badgeA: '第 3 個三角形（+2 根）',
+      badgeB: '再畫 2 筆記 +2'
+    },
+    {
+      phase: 2,
+      dur: 1.9,
+      clauses: ['cl1', 'cl3'],
+      showSup: true,
+      blank1: true, blank2: false,
+      prefix: '', quote: '',
+      thought: '加快速度！黐住第 3 個再加 2 根，數一數：1、2、3、4，齊晒 4 個同樣大嘅三角形！',
+      tts: '加快速度。黐住第三個再加兩根，數一數：一、二、三、四，齊晒四個同樣大嘅三角形。',
+      eqHtml: '<span class="eq-dim">原有 3 ｜</span> <span class="eq-c2">2</span> + <span class="eq-c3">2</span> + <span class="eq-c4">2</span>',
+      badgeA: '齊晒 4 個三角形！',
+      badgeB: '再畫 2 筆記 +2'
+    },
+    {
+      phase: 3,
+      dur: 0.7,
+      clauses: ['cl2'],
+      spotKeywords: true,
+      trapClause: true,
+      showSup: true,
+      blank1: true, blank2: false,
+      prefix: '', quote: '',
+      thought: '小心考場大陷阱！睇清楚紅字「還需要增加」，估下第 2 格應該填邊個數？',
+      tts: '小心考場大陷阱。睇清楚紅字還需要增加，估下第二格應該填邊個數？',
+      eqHtml: '<span class="eq-dim">原有 3 ｜</span> <span class="eq-c2">2</span> + <span class="eq-c3">2</span> + <span class="eq-c4">2</span> = ？',
+      badgeA: '小心唔好中伏！',
+      badgeB: '睇清問「增加」',
+      quiz: {
+        question: '⚠️ 防中伏考考你：題目問「最少還需要增加」幾多根火柴棒，應該填邊個數？',
+        options: [
+          { text: '6 根', ok: true, fb: '醒目，冇中伏！原本第 1 個已經有 3 根，只計後來新加嘅 2 + 2 + 2 = 6 根！' },
+          { text: '9 根', ok: false, fb: '差啲中伏啦！9 根係 4 個三角形全部總數，但題目問「還需要增加」，唔好計埋原有嗰 3 根呀！' },
+          { text: '12 根', ok: false, fb: '12 根係 4 個分開擺嘅總數，我哋用咗共用邊慳咗火柴，再望下新加嗰啲顏色！' }
+        ]
+      }
+    },
+    {
+      phase: 3,
+      dur: 2.3,
+      clauses: ['cl2'],
+      spotKeywords: true,
+      trapClause: true,
+      showSup: true,
+      blank1: true, blank2: false,
+      prefix: '', quote: '',
+      thought: '唔好計埋原本嗰 3 根！只數後來新加嘅：2 加 2 加 2，等於 6 根！',
+      tts: '唔好計埋原本嗰三根。只數後來新加嘅：二加二加二，等於六根。',
+      eqHtml: '<span class="eq-c2">2</span> + <span class="eq-c3">2</span> + <span class="eq-c4">2</span> = <span class="eq-ans">6</span>',
+      badgeA: '點數新加嘅 6 根',
+      badgeB: '括住新加：2+2+2=6'
+    },
+    {
+      phase: 3,
+      dur: 1.5,
+      clauses: ['cl2'],
+      showSup: true,
+      blank1: true, blank2: true,
+      writingBlank: 2,
+      prefix: '', quote: '',
+      thought: '喺第 2 條橫線填上 6，完滿作答！等等，仲有一招超靚嘅「高手對稱拼法」，一齊睇！',
+      tts: '喺第二條橫線填上六，完滿作答。等等，仲有一招超靚嘅高手對稱拼法，一齊睇。',
+      eqHtml: '<span class="eq-dim">答案：</span><span class="eq-ans">3</span> 、 <span class="eq-ans">6</span>',
+      badgeA: '填完答案！',
+      badgeB: '下一步睇高手思維 ✨'
+    },
+    {
+      phase: 4,
+      dur: 2.6,
+      clauses: ['cl1', 'cl3'],
+      showSup: true,
+      blank1: true, blank2: true,
+      masterMode: true,
+      prefix: '', quote: '',
+      thought: '高手對稱拼法！上面原有 1 個三角形，下面左右角對角各加 1 個正向三角形，加咗 3 加 3 等於 6 根！',
+      tts: '高手對稱拼法。上面原有一個三角形，下面左右角對角各加一個正向三角形，加咗三加三等於六根。',
+      eqHtml: '<span class="eq-dim">原有 3 ｜</span> <span class="eq-c2">3</span> + <span class="eq-c3">3</span> = <span class="eq-ans">6</span>',
+      badgeA: '✨ 高手思維：角對角拼法',
+      badgeB: '✨ 高手速畫草稿'
+    },
+    {
+      phase: 4,
+      dur: 2.5,
+      clauses: ['cl1', 'cl2'],
+      showSup: true,
+      blank1: true, blank2: true,
+      masterMode: true,
+      prefix: '', quote: '',
+      thought: '望住中間個空位！免費自動變出第 4 個倒轉三角形，0 根都唔使加！一樣共用 3 條邊，一樣只需加 6 根！',
+      tts: '望住中間個空位。免費自動變出第四個倒轉三角形，零根都唔使加。一樣共用三條邊，一樣只需加六根。',
+      eqHtml: '<span class="eq-c2">3</span> + <span class="eq-c3">3</span> + <span class="eq-c4">0</span> = <span class="eq-ans">6</span>',
+      badgeA: '✨ 中間免費送第 4 個！',
+      badgeB: '✨ 共用 3 邊 ＝ 慳 3 根'
+    },
+    {
+      phase: 4,
+      dur: 1.5,
+      clauses: [],
+      showSup: true,
+      blank1: true, blank2: true,
+      masterMode: true,
+      finalStep: true,
+      prefix: '', quote: '',
+      thought: '恭喜完全學識！記住口訣：共用一條邊，每次只需加兩根；睇清問增加，唔好計埋頭三根！㩒掣挑戰類似題啦！',
+      tts: '恭喜完全學識。記住口訣：共用一條邊，每次只需加兩根；睇清問增加，唔好計埋頭三根。㩒掣挑戰類似題啦。',
+      eqHtml: '<span class="eq-ans">3 根</span> ｜ 增 <span class="eq-ans">6 根</span>',
+      badgeA: '🏆 兩種擺法都係加 6 根',
+      badgeB: '🏆 考試速畫完成'
+    }
+  ],
+  CHALLENGE: {
+    options: [
+      { text: '8 根', ok: true, fb: '🎉 太叻啦！答啱 8 根！第 1 個原本有 3 根，後面 4 個每個共用邊只需加 2 根：2 + 2 + 2 + 2 = 8 根！' },
+      { text: '11 根', ok: false, fb: '差啲中伏啦！11 根係 5 個三角形全部總數（3 + 8 = 11），題目只問「還需要增加」幾多根呀！' },
+      { text: '12 根', ok: false, fb: '12 根係後面 4 個三角形完全分開擺（3 + 3 + 3 + 3），記得要用「共用邊」慳火柴！' },
+      { text: '10 根', ok: false, fb: '唔啱喎！第 1 個已經擺好咗，淨係要再加第 2、3、4、5 個（一共加 4 次 2 根），再數清楚！' }
+    ]
+  }
+};
+
+/* =========================================================================
+   GEOMETRY CONSTANTS (Exact Equilateral Coordinates)
+   ========================================================================= */
+const GEO = {
+  // Track A: Row of 4 triangles (side = 126, h = 109)
+  A_ROW: {
+    B0: { x: 122.5, y: 212 },
+    B1: { x: 248.5, y: 212 },
+    B2: { x: 374.5, y: 212 },
+    T0: { x: 185.5, y: 103 },
+    T1: { x: 311.5, y: 103 },
+    T2: { x: 437.5, y: 103 }
+  },
+  // Track A: Triforce big triangle (side = 112, h = 97)
+  A_TRI: {
+    A:  { x: 280, y: 46 },
+    ML: { x: 224, y: 143 },
+    MR: { x: 336, y: 143 },
+    BL: { x: 168, y: 240 },
+    BM: { x: 280, y: 240 },
+    BR: { x: 392, y: 240 }
+  },
+  // Track B: Pencil row sketch (side = 86, h = 74.5)
+  B_ROW: {
+    b0: { x: 104, y: 174 },
+    b1: { x: 190, y: 174 },
+    b2: { x: 276, y: 174 },
+    t0: { x: 147, y: 99.5 },
+    t1: { x: 233, y: 99.5 },
+    t2: { x: 319, y: 99.5 }
+  },
+  // Track B: Pencil Triforce sketch (side = 80, h = 69.3)
+  B_TRI: {
+    A:  { x: 220, y: 58 },
+    ML: { x: 180, y: 127.3 },
+    MR: { x: 260, y: 127.3 },
+    BL: { x: 140, y: 196.6 },
+    BM: { x: 220, y: 196.6 },
+    BR: { x: 300, y: 196.6 }
+  }
+};
+
+/* =========================================================================
+   STATE & UTILITIES
+   ========================================================================= */
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+              (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+const state = {
+  step: 0,
+  p: 1,
+  playing: false,
+  muted: false,
+  speedIdx: CONFIG.DEFAULT_SPEED_INDEX,
+  quizSolved: {},
+  waitingQuiz: false,
+  lastTime: 0,
+  animDone: false,
+  speechDone: true,
+  speechToken: 0,
+  pauseUntil: 0,
+  fallbackEndAt: 0,
+  sfxTriggered: {},
+  confettiActive: false
+};
+
+const $ = (id) => document.getElementById(id);
+
+function clamp(v, min = 0, max = 1) { return Math.max(min, Math.min(max, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeOutCubic(t) { t = clamp(t); return 1 - Math.pow(1 - t, 3); }
+function easeInOutQuad(t) { t = clamp(t); return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+function subP(p, start, end) { return clamp((p - start) / (end - start)); }
+
+// Pure-function 3x flash intensity (returns fillOpacity & strokeWidth boost)
+function flash3(t) {
+  t = clamp(t);
+  if (t <= 0) return { fillOp: 0, strokeBoost: 0 };
+  if (t >= 1) return { fillOp: 0.16, strokeBoost: 0 };
+  const wave = Math.abs(Math.sin(t * Math.PI * 3));
+  return {
+    fillOp: 0.10 + 0.34 * wave,
+    strokeBoost: 3.5 * wave
+  };
+}
+
+function centroid(p1, p2, p3) {
+  return { x: (p1.x + p2.x + p3.x) / 3, y: (p1.y + p2.y + p3.y) / 3 };
+}
+
+/* =========================================================================
+   WEB AUDIO API — SOFT SYNTHESIZED SFX
+   ========================================================================= */
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new Ctx();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+}
+
+function playSfx(type) {
+  if (state.muted) return;
+  try {
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    if (type === 'pop') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.12);
+    } else if (type === 'whoosh') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(210, now + 0.16);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.19);
+    } else if (type === 'ding') {
+      [587.3, 880].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.09);
+        gain.gain.setValueAtTime(0.11, now + i * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.28);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.3);
+      });
+    } else if (type === 'oops') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.linearRampToValueAtTime(210, now + 0.18);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.23);
+    } else if (type === 'celebrate') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.1);
+        gain.gain.setValueAtTime(0.11, now + i * 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.45);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.1); osc.stop(now + i * 0.1 + 0.48);
+      });
+    }
+  } catch (e) {}
+}
+
+function triggerStepSfxOnce(key, type) {
+  if (!state.sfxTriggered[key]) {
+    state.sfxTriggered[key] = true;
+    playSfx(type);
+  }
+}
+
+/* =========================================================================
+   CANTONESE TTS ENGINE (HETERO_MAP + TRIPLE IPADOS SLOW-SPEED PROTECTION)
+   ========================================================================= */
+let cachedHKVoice = null;
+function pickHKVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return cachedHKVoice;
+  const exact = voices.find(v => /zh[-_]?HK/i.test(v.lang)) ||
+                voices.find(v => /cantonese|hong kong|sin-?ji|tracy|danny|粵/i.test(v.name));
+  cachedHKVoice = exact || voices.find(v => /zh/i.test(v.lang)) || null;
+  return cachedHKVoice;
+}
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => pickHKVoice();
+  pickHKVoice();
+}
+
+function cleanForTTS(raw) {
+  let s = String(raw || '');
+  // Strip emojis, boxes, bars, underlines
+  s = s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}△▽□◇☆✏️🔥🎯✨🏆⚠️🤔]/gu, '');
+  s = s.replace(/[｜|「」『』（）()_]+/g, '，');
+  s = s.replace(/＋|\+/g, '加').replace(/－|−|-/g, '減').replace(/×/g, '乘').replace(/÷/g, '除').replace(/＝|=/g, '等於');
+  for (const [re, rep] of CONFIG.HETERO_MAP) {
+    s = s.replace(re, rep);
+  }
+  s = s.replace(/\s+/g, '').replace(/[，]{2,}/g, '，').replace(/^，|，$/g, '');
+  return s;
+}
+
+function splitSpeechChunks(text, mult) {
+  if (mult > 0.75) return [text];
+  // Split on Chinese punctuation for reliable breathing pauses on iPadOS
+  const parts = (text.match(/[^，。、：；！？]+[，。、：；！？]?/g) || []).map(x => x.trim()).filter(Boolean);
+  return parts.length ? parts : [text];
+}
+
+let activeChunkQueue = [];
+let activeChunkIndex = 0;
+let chunkWaitingNext = false;
+
+function stopSpeech() {
+  state.speechToken++;
+  activeChunkQueue = [];
+  activeChunkIndex = 0;
+  chunkWaitingNext = false;
+  state.pauseUntil = 0;
+  state.fallbackEndAt = 0;
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+}
+
+function speakStep(text) {
+  stopSpeech();
+  const token = state.speechToken;
+  const cleaned = cleanForTTS(text);
+  const preset = CONFIG.SPEED_PRESETS[state.speedIdx];
+  const now = performance.now();
+
+  if (state.muted || !('speechSynthesis' in window) || !cleaned) {
+    state.speechDone = false;
+    const estMs = Math.max(1200, (cleaned.length * 165) / preset.mult);
+    state.fallbackEndAt = now + estMs;
+    return;
+  }
+
+  state.speechDone = false;
+  activeChunkQueue = splitSpeechChunks(cleaned, preset.mult);
+  activeChunkIndex = 0;
+  // Safety timeout prevents stalls if browser drops onend
+  const maxMs = Math.max(5500, (cleaned.length * 420) / preset.mult + activeChunkQueue.length * (preset.pauseMs + 500));
+  state.fallbackEndAt = now + maxMs;
+
+  speakNextChunk(token);
+}
+
+function speakNextChunk(token) {
+  if (token !== state.speechToken) return;
+  if (activeChunkIndex >= activeChunkQueue.length) {
+    state.speechDone = true;
+    state.fallbackEndAt = 0;
+    return;
+  }
+  const chunk = activeChunkQueue[activeChunkIndex];
+  const preset = CONFIG.SPEED_PRESETS[state.speedIdx];
+  const u = new SpeechSynthesisUtterance(chunk);
+  // CRITICAL iPadOS order: set lang & voice FIRST, then calibrated rate!
+  u.lang = 'zh-HK';
+  const voice = pickHKVoice();
+  if (voice) u.voice = voice;
+  u.rate = isIOS ? preset.iosRate : preset.deskRate;
+  u.pitch = 1.0;
+
+  u.onend = () => {
+    if (token !== state.speechToken) return;
+    activeChunkIndex++;
+    if (activeChunkIndex >= activeChunkQueue.length) {
+      state.speechDone = true;
+      state.fallbackEndAt = 0;
+    } else if (preset.pauseMs > 0) {
+      // Pure rAF-driven breathing pause
+      chunkWaitingNext = true;
+      state.pauseUntil = performance.now() + preset.pauseMs;
+    } else {
+      speakNextChunk(token);
+    }
+  };
+  u.onerror = () => {
+    if (token !== state.speechToken) return;
+    state.speechDone = true;
+    state.fallbackEndAt = 0;
+  };
+
+  try {
+    window.speechSynthesis.speak(u);
+  } catch (e) {
+    state.speechDone = true;
+  }
+}
+
+/* =========================================================================
+   SVG RENDERING HELPERS (Pure Functions: (stepIdx, p) -> SVG Markup)
+   ========================================================================= */
+function svgMatchstick(p1, p2, opts = {}) {
+  const {
+    color = '#d97706',
+    opacity = 1,
+    glow = false,
+    dim = false,
+    headEnd = 1, // 1 = p2, 0 = p1
+    scale = 1,
+    dx = 0, dy = 0,
+    thickness = 7.5
+  } = opts;
+  if (opacity <= 0.01) return '';
+  const mx = (p1.x + p2.x) / 2 + dx;
+  const my = (p1.y + p2.y) / 2 + dy;
+  const ax = mx + (p1.x - (p1.x + p2.x) / 2) * scale;
+  const ay = my + (p1.y - (p1.y + p2.y) / 2) * scale;
+  const bx = mx + (p2.x - (p1.x + p2.x) / 2) * scale;
+  const by = my + (p2.y - (p1.y + p2.y) / 2) * scale;
+
+  // Shorten slightly at ends so sticks meet cleanly at corners
+  const vx = bx - ax, vy = by - ay;
+  const len = Math.hypot(vx, vy) || 1;
+  const ux = vx / len, uy = vy / len;
+  const pad = 6 * scale;
+  const sx = ax + ux * pad, sy = ay + uy * pad;
+  const ex = bx - ux * pad, ey = by - uy * pad;
+  const hx = headEnd === 1 ? ex : sx;
+  const hy = headEnd === 1 ? ey : sy;
+  const ang = Math.atan2(vy, vx) * 180 / Math.PI;
+
+  const woodColor = dim ? '#cbd5e1' : '#f3d19c';
+  const woodEdge = dim ? '#94a3b8' : color;
+  const headColor = dim ? '#94a3b8' : color;
+  const glowHtml = glow
+    ? `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#facc15" stroke-width="${thickness + 10}" stroke-linecap="round" opacity="0.55"/>`
+    : '';
+
+  return `
+    <g opacity="${opacity.toFixed(3)}">
+      ${glowHtml}
+      <line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"
+            stroke="${woodEdge}" stroke-width="${thickness + 2.6}" stroke-linecap="round"/>
+      <line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"
+            stroke="${woodColor}" stroke-width="${thickness - 1.2}" stroke-linecap="round"/>
+      <ellipse cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" rx="${5.8 * scale}" ry="${4.3 * scale}"
+               transform="rotate(${ang.toFixed(1)} ${hx.toFixed(1)} ${hy.toFixed(1)})"
+               fill="${headColor}" stroke="#ffffff" stroke-width="1.2"/>
+    </g>`;
+}
+
+// Fly-in matchstick along a smooth curved arc from a starting offset
+function svgFlyStick(p1, p2, t, fromDx, fromDy, opts = {}) {
+  const et = easeOutCubic(t);
+  if (et <= 0.005) return '';
+  const arcY = -28 * Math.sin(et * Math.PI);
+  const dx = lerp(fromDx, 0, et);
+  const dy = lerp(fromDy, 0, et) + arcY;
+  const sc = lerp(0.58, 1, et);
+  const op = clamp(et * 2.2);
+  return svgMatchstick(p1, p2, { ...opts, dx, dy, scale: sc, opacity: op });
+}
+
+function svgTriRegion(p1, p2, p3, color, flashProgress, dashed = false) {
+  const fl = flash3(flashProgress);
+  if (fl.fillOp <= 0.005) return '';
+  const pts = `${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${p3.x.toFixed(1)},${p3.y.toFixed(1)}`;
+  const dashAttr = dashed ? 'stroke-dasharray="7 5"' : '';
+  return `<polygon points="${pts}" fill="${color}" fill-opacity="${fl.fillOp.toFixed(3)}"
+                   stroke="${color}" stroke-width="${(2 + fl.strokeBoost).toFixed(2)}"
+                   stroke-linejoin="round" ${dashAttr} opacity="${clamp(flashProgress * 3).toFixed(2)}"/>`;
+}
+
+// Single-ring Arabic numeral badge (NEVER circled Unicode numerals!)
+function svgBadge(x, y, num, color, scale = 1, r = 16) {
+  if (scale <= 0.02) return '';
+  return `
+    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${scale.toFixed(3)})">
+      <circle r="${r}" fill="${color}" stroke="#ffffff" stroke-width="2.8"/>
+      <text y="1" text-anchor="middle" dominant-baseline="central"
+            fill="#ffffff" font-size="${Math.round(r * 1.15)}" font-weight="900" font-family="system-ui, sans-serif">${num}</text>
+    </g>`;
+}
+
+function svgPillLabel(x, y, text, bg, fg, opacity = 1, border = '') {
+  if (opacity <= 0.02) return '';
+  const w = Math.max(66, text.length * 14 + 22);
+  const strokeAttr = border ? `stroke="${border}" stroke-width="2"` : '';
+  return `
+    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)})" opacity="${opacity.toFixed(3)}">
+      <rect x="${(-w / 2).toFixed(1)}" y="-14" width="${w}" height="28" rx="14" fill="${bg}" ${strokeAttr}/>
+      <text y="1" text-anchor="middle" dominant-baseline="central" fill="${fg}" font-size="14" font-weight="800">${text}</text>
+    </g>`;
+}
+
+// Pencil stroke with stroke-dashoffset drawing animation
+function svgPencilLine(p1, p2, progress, color, width = 3.6, dashed = false) {
+  const t = clamp(progress);
+  if (t <= 0.005) return '';
+  const len = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+  const dash = dashed ? 'stroke-dasharray="6 5"' : `stroke-dasharray="${len.toFixed(1)}" stroke-dashoffset="${(len * (1 - t)).toFixed(1)}"`;
+  return `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}"
+                stroke="${color}" stroke-width="${width}" stroke-linecap="round" ${dash}/>`;
+}
+
+// Single dark-blue glowing pen-tip guide dot
+function svgGuideDot(pos) {
+  if (!pos) return '';
+  return `
+    <g transform="translate(${pos.x.toFixed(1)},${pos.y.toFixed(1)})">
+      <circle r="11" fill="#1d4ed8" opacity="0.22"/>
+      <circle r="6" fill="#1d4ed8" stroke="#ffffff" stroke-width="2.4"/>
+    </g>`;
+}
+
+function pointOnLine(p1, p2, t) {
+  t = clamp(t);
+  return { x: lerp(p1.x, p2.x, t), y: lerp(p1.y, p2.y, t) };
+}
+
+/* =========================================================================
+   RENDER TRACK A (CONCRETE MATCHSTICK STAGE)
+   ========================================================================= */
+function renderTrackA(stepIdx, p) {
+  const C = CONFIG.COLORS;
+  const R = GEO.A_ROW;
+  const T = GEO.A_TRI;
+  let bg = `
+    <defs>
+      <linearGradient id="deskBg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f8fafc"/>
+        <stop offset="100%" stop-color="#eef2f9"/>
+      </linearGradient>
+    </defs>
+    <rect x="0" y="0" width="560" height="320" rx="12" fill="url(#deskBg)"/>
+  `;
+  let body = '';
+  let guideA = null;
+
+  // Step 0: Faithful blank wooden desk
+  if (stepIdx === 0) {
+    body += `
+      <rect x="40" y="54" width="480" height="212" rx="18" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="8 6"/>
+      <text x="280" y="150" text-anchor="middle" fill="#64748b" font-size="19" font-weight="800">空白桌面（未擺任何火柴棒）</text>
+      <text x="280" y="182" text-anchor="middle" fill="#94a3b8" font-size="15" font-weight="700">按 ▶ 播放或 ⏭ 下一步開始讀題</text>
+    `;
+    return { svg: bg + body, guideA: null };
+  }
+
+  // Steps 1..10: Row of 4 Triangles Method
+  if (stepIdx >= 1 && stepIdx <= 10) {
+    const c1 = centroid(R.B0, R.T0, R.B1);
+    const c2 = centroid(R.T0, R.T1, R.B1);
+    const c3 = centroid(R.B1, R.T1, R.B2);
+    const c4 = centroid(R.T1, R.T2, R.B2);
+
+    // Triangle 1 (Orange)
+    if (stepIdx === 1) {
+      const t1 = subP(p, 0.05, 0.30);
+      const t2 = subP(p, 0.30, 0.55);
+      const t3 = subP(p, 0.55, 0.78);
+      const tf = subP(p, 0.78, 1.0);
+      if (t1 > 0.05) triggerStepSfxOnce('s1_1', 'whoosh');
+      if (t2 > 0.05) triggerStepSfxOnce('s1_2', 'whoosh');
+      if (t3 > 0.05) triggerStepSfxOnce('s1_3', 'whoosh');
+      if (tf > 0.1) triggerStepSfxOnce('s1_pop', 'pop');
+
+      body += svgTriRegion(R.B0, R.T0, R.B1, C[0], tf);
+      body += svgFlyStick(R.B0, R.T0, t1, -90, -50, { color: C[0] });
+      body += svgFlyStick(R.T0, R.B1, t2, 70, -70, { color: C[0] });
+      body += svgFlyStick(R.B0, R.B1, t3, 0, 75, { color: C[0] });
+      if (t1 > 0.5) body += svgBadge(138, 148, '1', C[0], easeOutCubic(subP(t1, 0.5, 1)) * (1 - subP(tf, 0.7, 1)), 13);
+      if (t2 > 0.5) body += svgBadge(234, 148, '2', C[0], easeOutCubic(subP(t2, 0.5, 1)) * (1 - subP(tf, 0.7, 1)), 13);
+      if (t3 > 0.5) body += svgBadge(185.5, 238, '3', C[0], easeOutCubic(subP(t3, 0.5, 1)) * (1 - subP(tf, 0.7, 1)), 13);
+      if (tf > 0.45) body += svgBadge(c1.x, c1.y, '1', C[0], easeOutCubic(subP(tf, 0.45, 0.95)), 16);
+
+      if (t1 > 0 && t1 < 1) guideA = pointOnLine(R.B0, R.T0, t1);
+      else if (t2 > 0 && t2 < 1) guideA = pointOnLine(R.T0, R.B1, t2);
+      else if (t3 > 0 && t3 < 1) guideA = pointOnLine(R.B0, R.B1, t3);
+    } else {
+      // Static T1 for steps 2..10
+      const dimOrig = (stepIdx === 9);
+      const glowShared1 = (stepIdx >= 4 && stepIdx <= 8);
+      body += svgTriRegion(R.B0, R.T0, R.B1, dimOrig ? '#94a3b8' : C[0], 1);
+      body += svgMatchstick(R.B0, R.T0, { color: C[0], dim: dimOrig });
+      body += svgMatchstick(R.B0, R.B1, { color: C[0], dim: dimOrig });
+      body += svgMatchstick(R.T0, R.B1, { color: C[0], dim: dimOrig, glow: glowShared1 });
+      if (stepIdx !== 9) body += svgBadge(c1.x, c1.y, '1', dimOrig ? '#94a3b8' : C[0], 1, 15);
+      if (dimOrig) {
+        body += svgPillLabel(185, 254, '原本已有 3 根（唔計）', '#e2e8f0', '#475569', easeOutCubic(subP(p, 0, 0.4)));
+      }
+    }
+
+    // Step 4: Separate T2 -> Slide to Share Edge -> Discard Redundant Stick -> Flash T2
+    if (stepIdx === 4) {
+      const tSep = subP(p, 0.0, 0.25);
+      const tSlide = subP(p, 0.30, 0.58);
+      const tDiscard = subP(p, 0.58, 0.78);
+      const tFlash = subP(p, 0.78, 1.0);
+      const offsetX = lerp(82, 0, easeInOutQuad(tSlide));
+
+      if (tSep > 0.05) triggerStepSfxOnce('s4_sep', 'whoosh');
+      if (tDiscard > 0.05) triggerStepSfxOnce('s4_disc', 'pop');
+
+      // Region appears after merge
+      if (tFlash > 0) {
+        body += svgTriRegion(R.T0, R.T1, R.B1, C[1], tFlash);
+      }
+
+      // The 2 kept sticks of T2 slide smoothly into place
+      const stickOp = easeOutCubic(subP(tSep, 0, 0.7));
+      body += svgMatchstick(R.T0, R.T1, { color: C[1], dx: offsetX, opacity: stickOp });
+      body += svgMatchstick(R.T1, R.B1, { color: C[1], dx: offsetX, opacity: stickOp });
+
+      // The 3rd redundant left slant stick of T2 slides, then flies away & shrinks cleanly!
+      if (tDiscard < 0.98) {
+        const flyOut = easeOutCubic(tDiscard);
+        const rx = offsetX + lerp(0, 75, flyOut);
+        const ry = lerp(0, -85, flyOut);
+        const rScale = lerp(1, 0.35, flyOut);
+        const rOp = stickOp * (1 - flyOut);
+        body += svgMatchstick(R.T0, R.B1, { color: '#e11d48', dx: rx, dy: ry, scale: rScale, opacity: rOp });
+      }
+
+      // Labels showing contrast cleanly
+      if (tSep > 0.4 && tSlide < 0.5) {
+        body += svgPillLabel(330, 62, '分開擺 +3 根（唔夠慳！）', '#ffe4e6', '#be123c', 1 - subP(tSlide, 0.1, 0.5), '#fb7185');
+      }
+      if (tDiscard > 0.15) {
+        body += svgPillLabel(248, 56, '共用 1 邊 → 慳返 1 根！只加 2 根', '#fef3c7', '#b45309', easeOutCubic(subP(tDiscard, 0.15, 0.6)), '#f59e0b');
+      }
+      if (tFlash > 0.45) {
+        body += svgBadge(c2.x, c2.y, '2', C[1], easeOutCubic(subP(tFlash, 0.45, 0.95)), 16);
+      }
+      if (tSlide > 0 && tSlide < 1) {
+        guideA = { x: c2.x + offsetX, y: c2.y };
+      }
+    }
+
+    // Static T2 for steps 5..10
+    if (stepIdx >= 5) {
+      const glowShared2 = (stepIdx >= 6 && stepIdx <= 8);
+      body += svgTriRegion(R.T0, R.T1, R.B1, C[1], 1);
+      body += svgMatchstick(R.T0, R.T1, { color: C[1] });
+      body += svgMatchstick(R.T1, R.B1, { color: C[1], glow: glowShared2 });
+      if (stepIdx !== 9) body += svgBadge(c2.x, c2.y, '2', C[1], 1, 15);
+    }
+
+    // Step 5 Quiz Visual Prompt: dotted ghost hint for Triangle 3
+    if (stepIdx === 5) {
+      body += `
+        <line x1="${R.T1.x}" y1="${R.T1.y}" x2="${R.B2.x}" y2="${R.B2.y}" stroke="${C[2]}" stroke-width="3" stroke-dasharray="7 6" opacity="0.55"/>
+        <line x1="${R.B1.x}" y1="${R.B1.y}" x2="${R.B2.x}" y2="${R.B2.y}" stroke="${C[2]}" stroke-width="3" stroke-dasharray="7 6" opacity="0.55"/>
+        <text x="${c3.x}" y="${c3.y + 4}" text-anchor="middle" fill="${C[2]}" font-size="26" font-weight="900">？</text>
+      `;
+    }
+
+    // Step 6: Add Triangle 3 (Purple, +2 sticks)
+    if (stepIdx === 6) {
+      const t1 = subP(p, 0.05, 0.38);
+      const t2 = subP(p, 0.38, 0.68);
+      const tf = subP(p, 0.68, 1.0);
+      if (t1 > 0.05) triggerStepSfxOnce('s6_1', 'whoosh');
+      if (t2 > 0.05) triggerStepSfxOnce('s6_2', 'whoosh');
+      if (tf > 0.1) triggerStepSfxOnce('s6_pop', 'pop');
+
+      body += svgTriRegion(R.B1, R.T1, R.B2, C[2], tf);
+      body += svgFlyStick(R.T1, R.B2, t1, 75, -65, { color: C[2] });
+      body += svgFlyStick(R.B1, R.B2, t2, 40, 70, { color: C[2] });
+      if (tf > 0.45) body += svgBadge(c3.x, c3.y, '3', C[2], easeOutCubic(subP(tf, 0.45, 0.95)), 16);
+      body += svgPillLabel(312, 260, '第 3 個：再加 2 根', '#f3e8ff', '#6b21a8', easeOutCubic(t1), '#a855f7');
+      if (t1 > 0 && t1 < 1) guideA = pointOnLine(R.T1, R.B2, t1);
+      else if (t2 > 0 && t2 < 1) guideA = pointOnLine(R.B1, R.B2, t2);
+    }
+
+    // Static T3 for steps 7..10
+    if (stepIdx >= 7) {
+      const glowShared3 = (stepIdx >= 7 && stepIdx <= 8);
+      body += svgTriRegion(R.B1, R.T1, R.B2, C[2], 1);
+      body += svgMatchstick(R.T1, R.B2, { color: C[2], glow: glowShared3 });
+      body += svgMatchstick(R.B1, R.B2, { color: C[2] });
+      if (stepIdx !== 9) body += svgBadge(c3.x, c3.y, '3', C[2], 1, 15);
+    }
+
+    // Step 7: Add Triangle 4 (Green, +2 sticks — brisker pace!)
+    if (stepIdx === 7) {
+      const t1 = subP(p, 0.05, 0.34);
+      const t2 = subP(p, 0.34, 0.62);
+      const tf = subP(p, 0.62, 1.0);
+      if (t1 > 0.05) triggerStepSfxOnce('s7_1', 'whoosh');
+      if (t2 > 0.05) triggerStepSfxOnce('s7_2', 'whoosh');
+      if (tf > 0.1) triggerStepSfxOnce('s7_pop', 'pop');
+
+      body += svgTriRegion(R.T1, R.T2, R.B2, C[3], tf);
+      body += svgFlyStick(R.T1, R.T2, t1, 70, -60, { color: C[3] });
+      body += svgFlyStick(R.T2, R.B2, t2, 85, 30, { color: C[3] });
+      if (tf > 0.45) body += svgBadge(c4.x, c4.y, '4', C[3], easeOutCubic(subP(tf, 0.45, 0.95)), 16);
+      body += svgPillLabel(374, 56, '齊晒 4 個三角形！', '#dcfce7', '#166534', easeOutCubic(tf), '#22c55e');
+      if (t1 > 0 && t1 < 1) guideA = pointOnLine(R.T1, R.T2, t1);
+      else if (t2 > 0 && t2 < 1) guideA = pointOnLine(R.T2, R.B2, t2);
+    }
+
+    // Static T4 for steps 8..10
+    if (stepIdx >= 8) {
+      body += svgTriRegion(R.T1, R.T2, R.B2, C[3], 1);
+      body += svgMatchstick(R.T1, R.T2, { color: C[3] });
+      body += svgMatchstick(R.T2, R.B2, { color: C[3] });
+      if (stepIdx !== 9) body += svgBadge(c4.x, c4.y, '4', C[3], 1, 15);
+    }
+
+    // Step 9: Count ONLY the 6 newly added sticks (1..6) with clean single-ring badges!
+    if (stepIdx === 9) {
+      const addedMids = [
+        { x: (R.T0.x + R.T1.x) / 2, y: R.T0.y - 20, c: C[1] },
+        { x: (R.T1.x + R.B1.x) / 2, y: (R.T1.y + R.B1.y) / 2, c: C[1] },
+        { x: (R.T1.x + R.B2.x) / 2, y: (R.T1.y + R.B2.y) / 2, c: C[2] },
+        { x: (R.B1.x + R.B2.x) / 2, y: R.B1.y + 22, c: C[2] },
+        { x: (R.T1.x + R.T2.x) / 2, y: R.T1.y - 20, c: C[3] },
+        { x: (R.T2.x + R.B2.x) / 2 + 16, y: (R.T2.y + R.B2.y) / 2, c: C[3] }
+      ];
+      addedMids.forEach((m, i) => {
+        const ti = subP(p, 0.08 + i * 0.12, 0.24 + i * 0.12);
+        if (ti > 0.05) {
+          triggerStepSfxOnce('s9_cnt_' + i, 'pop');
+          body += svgBadge(m.x, m.y, String(i + 1), m.c, easeOutCubic(ti), 13);
+          if (ti < 0.95) guideA = { x: m.x, y: m.y };
+        }
+      });
+      body += svgPillLabel(360, 276, '只計新加：共 6 根！', '#dbeafe', '#1d4ed8', easeOutCubic(subP(p, 0.65, 0.95)), '#3b82f6');
+    }
+
+    // Step 10: Answer celebration highlight
+    if (stepIdx === 10) {
+      body += svgPillLabel(280, 48, '✅ 1 個要 3 根 ｜ 4 個最少加 6 根', '#dcfce7', '#166534', easeOutCubic(p), '#22c55e');
+    }
+  }
+
+  // Phase 5: Master Visual Insight (Steps 11, 12, 13)
+  if (stepIdx === 11 || stepIdx === 12) {
+    bg = `
+      <defs>
+        <linearGradient id="goldBg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fffbeb"/>
+          <stop offset="100%" stop-color="#fef3c7"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="560" height="320" rx="12" fill="url(#goldBg)"/>
+    `;
+    const ctTop = centroid(T.A, T.ML, T.MR);
+    const ctBL  = centroid(T.ML, T.BL, T.BM);
+    const ctBR  = centroid(T.MR, T.BM, T.BR);
+    const ctMid = centroid(T.ML, T.MR, T.BM);
+
+    // Top Orange Triangle (Original 3 sticks)
+    body += svgTriRegion(T.A, T.ML, T.MR, C[0], 1);
+    body += svgMatchstick(T.A, T.ML, { color: C[0] });
+    body += svgMatchstick(T.A, T.MR, { color: C[0] });
+    body += svgMatchstick(T.ML, T.MR, { color: C[0], glow: stepIdx === 12 });
+    body += svgBadge(ctTop.x, ctTop.y, '1', C[0], 1, 15);
+    body += svgPillLabel(116, 76, '原有 3 根', '#ffedd5', '#c2410c', 1, '#fb923c');
+
+    if (stepIdx === 11) {
+      // Fly in Bottom-Left upright triangle (Cyan, +3)
+      const tBL = subP(p, 0.08, 0.48);
+      const tBR = subP(p, 0.48, 0.88);
+      if (tBL > 0.05) triggerStepSfxOnce('s11_bl', 'whoosh');
+      if (tBR > 0.05) triggerStepSfxOnce('s11_br', 'whoosh');
+
+      if (tBL > 0.7) body += svgTriRegion(T.ML, T.BL, T.BM, C[1], subP(tBL, 0.7, 1));
+      body += svgFlyStick(T.ML, T.BL, tBL, -85, 55, { color: C[1] });
+      body += svgFlyStick(T.ML, T.BM, tBL, -85, 55, { color: C[1] });
+      body += svgFlyStick(T.BL, T.BM, tBL, -85, 55, { color: C[1] });
+      if (tBL > 0.8) {
+        body += svgBadge(ctBL.x, ctBL.y, '2', C[1], easeOutCubic(subP(tBL, 0.8, 1)), 15);
+        body += svgPillLabel(110, 210, '加 3 根', '#e0f2fe', '#0369a1', easeOutCubic(subP(tBL, 0.8, 1)), '#38bdf8');
+      }
+
+      if (tBR > 0.7) body += svgTriRegion(T.MR, T.BM, T.BR, C[2], subP(tBR, 0.7, 1));
+      body += svgFlyStick(T.MR, T.BM, tBR, 85, 55, { color: C[2] });
+      body += svgFlyStick(T.MR, T.BR, tBR, 85, 55, { color: C[2] });
+      body += svgFlyStick(T.BM, T.BR, tBR, 85, 55, { color: C[2] });
+      if (tBR > 0.8) {
+        body += svgBadge(ctBR.x, ctBR.y, '3', C[2], easeOutCubic(subP(tBR, 0.8, 1)), 15);
+        body += svgPillLabel(452, 210, '加 3 根', '#f3e8ff', '#6b21a8', easeOutCubic(subP(tBR, 0.8, 1)), '#a855f7');
+      }
+      if (tBL > 0 && tBL < 0.95) guideA = { x: lerp(ctBL.x - 85, ctBL.x, easeOutCubic(tBL)), y: lerp(ctBL.y + 55, ctBL.y, easeOutCubic(tBL)) };
+      else if (tBR > 0 && tBR < 0.95) guideA = { x: lerp(ctBR.x + 85, ctBR.x, easeOutCubic(tBR)), y: lerp(ctBR.y + 55, ctBR.y, easeOutCubic(tBR)) };
+    } else {
+      // Step 12: Magic 4th triangle flashes 3x in the center for FREE!
+      const tf = subP(p, 0.08, 0.75);
+      const tTag = subP(p, 0.65, 1.0);
+      if (tf > 0.08) triggerStepSfxOnce('s12_magic', 'ding');
+
+      // Static T2 & T3
+      body += svgTriRegion(T.ML, T.BL, T.BM, C[1], 1);
+      body += svgMatchstick(T.ML, T.BL, { color: C[1] });
+      body += svgMatchstick(T.BL, T.BM, { color: C[1] });
+      body += svgMatchstick(T.ML, T.BM, { color: C[1], glow: true });
+      body += svgBadge(ctBL.x, ctBL.y, '2', C[1], 1, 15);
+
+      body += svgTriRegion(T.MR, T.BM, T.BR, C[2], 1);
+      body += svgMatchstick(T.MR, T.BR, { color: C[2] });
+      body += svgMatchstick(T.BM, T.BR, { color: C[2] });
+      body += svgMatchstick(T.MR, T.BM, { color: C[2], glow: true });
+      body += svgBadge(ctBR.x, ctBR.y, '3', C[2], 1, 15);
+
+      // Center inverted 4th triangle flashes 3x!
+      body += svgTriRegion(T.ML, T.MR, T.BM, C[3], tf, true);
+      if (tf > 0.35) {
+        body += svgBadge(ctMid.x, ctMid.y, '4', C[3], easeOutCubic(subP(tf, 0.35, 0.85)), 17);
+      }
+      body += svgPillLabel(280, 286, '✨ 中間免費送第 4 個（＋0 根）！共用 3 條邊！', '#dcfce7', '#166534', easeOutCubic(tTag), '#16a34a');
+      if (tf > 0 && tf < 0.8) guideA = ctMid;
+    }
+  }
+
+  // Step 13: Side-by-side Mastery Comparison
+  if (stepIdx === 13) {
+    bg = `<rect x="0" y="0" width="560" height="320" rx="12" fill="#f0fdf4"/>`;
+    const op = easeOutCubic(p);
+    // Left mini: Row of 4
+    const drawMiniLine = (x1, y1, x2, y2, col) =>
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="5.5" stroke-linecap="round"/>`;
+
+    body += `<g opacity="${op.toFixed(3)}">`;
+    body += `<rect x="20" y="34" width="252" height="248" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>`;
+    body += `<text x="146" y="66" text-anchor="middle" fill="#1e293b" font-size="16" font-weight="900">方法一：一字排開共用邊</text>`;
+    // Mini row coords (L=72, h=62.4)
+    const rx0 = 56, ryBot = 192, ryTop = 130;
+    body += `<polygon points="${rx0},${ryBot} ${rx0+36},${ryTop} ${rx0+72},${ryBot}" fill="${C[0]}" fill-opacity="0.16"/>`;
+    body += `<polygon points="${rx0+36},${ryTop} ${rx0+108},${ryTop} ${rx0+72},${ryBot}" fill="${C[1]}" fill-opacity="0.16"/>`;
+    body += `<polygon points="${rx0+72},${ryBot} ${rx0+108},${ryTop} ${rx0+144},${ryBot}" fill="${C[2]}" fill-opacity="0.16"/>`;
+    body += `<polygon points="${rx0+108},${ryTop} ${rx0+180},${ryTop} ${rx0+144},${ryBot}" fill="${C[3]}" fill-opacity="0.16"/>`;
+    body += drawMiniLine(rx0, ryBot, rx0+36, ryTop, C[0]);
+    body += drawMiniLine(rx0+36, ryTop, rx0+72, ryBot, C[0]);
+    body += drawMiniLine(rx0, ryBot, rx0+72, ryBot, C[0]);
+    body += drawMiniLine(rx0+36, ryTop, rx0+108, ryTop, C[1]);
+    body += drawMiniLine(rx0+108, ryTop, rx0+72, ryBot, C[1]);
+    body += drawMiniLine(rx0+108, ryTop, rx0+144, ryBot, C[2]);
+    body += drawMiniLine(rx0+72, ryBot, rx0+144, ryBot, C[2]);
+    body += drawMiniLine(rx0+108, ryTop, rx0+180, ryTop, C[3]);
+    body += drawMiniLine(rx0+180, ryTop, rx0+144, ryBot, C[3]);
+    body += svgPillLabel(146, 246, '加：2 + 2 + 2 = 6 根', '#eff6ff', '#1d4ed8', 1, '#93c5fd');
+
+    // Right mini: Triforce
+    body += `<rect x="288" y="34" width="252" height="248" rx="16" fill="#fffbeb" stroke="#fbbf24" stroke-width="2"/>`;
+    body += `<text x="414" y="66" text-anchor="middle" fill="#b45309" font-size="16" font-weight="900">✨ 方法二：大三角免費送</text>`;
+    const tx = 414, ty = 88, L = 66, h = 57;
+    body += `<polygon points="${tx},${ty} ${tx-L/2},${ty+h} ${tx+L/2},${ty+h}" fill="${C[0]}" fill-opacity="0.18"/>`;
+    body += `<polygon points="${tx-L/2},${ty+h} ${tx-L},${ty+2*h} ${tx},${ty+2*h}" fill="${C[1]}" fill-opacity="0.18"/>`;
+    body += `<polygon points="${tx+L/2},${ty+h} ${tx},${ty+2*h} ${tx+L},${ty+2*h}" fill="${C[2]}" fill-opacity="0.18"/>`;
+    body += `<polygon points="${tx-L/2},${ty+h} ${tx+L/2},${ty+h} ${tx},${ty+2*h}" fill="${C[3]}" fill-opacity="0.28"/>`;
+    body += drawMiniLine(tx, ty, tx-L/2, ty+h, C[0]);
+    body += drawMiniLine(tx, ty, tx+L/2, ty+h, C[0]);
+    body += drawMiniLine(tx-L/2, ty+h, tx+L/2, ty+h, C[0]);
+    body += drawMiniLine(tx-L/2, ty+h, tx-L, ty+2*h, C[1]);
+    body += drawMiniLine(tx-L/2, ty+h, tx, ty+2*h, C[1]);
+    body += drawMiniLine(tx-L, ty+2*h, tx, ty+2*h, C[1]);
+    body += drawMiniLine(tx+L/2, ty+h, tx, ty+2*h, C[2]);
+    body += drawMiniLine(tx+L/2, ty+h, tx+L, ty+2*h, C[2]);
+    body += drawMiniLine(tx, ty+2*h, tx+L, ty+2*h, C[2]);
+    body += svgBadge(tx, ty + h + 18, '4', C[3], 1, 11);
+    body += svgPillLabel(414, 246, '加：3 + 3 + 0 = 6 根', '#fef3c7', '#b45309', 1, '#f59e0b');
+    body += `</g>`;
+  }
+
+  return { svg: bg + body + svgGuideDot(guideA), guideA };
+}
+
+/* =========================================================================
+   RENDER TRACK B (✏️ REAL EXAM PENCIL SCRATCHPAD)
+   ========================================================================= */
+function renderTrackB(stepIdx, p, hasGuideA) {
+  const C = CONFIG.COLORS;
+  const B = GEO.B_ROW;
+  const BT = GEO.B_TRI;
+  let guideB = null;
+
+  // Notebook grid background
+  let bg = `
+    <defs>
+      <pattern id="gridPat" width="22" height="22" patternUnits="userSpaceOnUse">
+        <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#ece6d1" stroke-width="1"/>
+      </pattern>
+    </defs>
+    <rect x="0" y="0" width="440" height="320" rx="10" fill="#fffdf4"/>
+    <rect x="0" y="0" width="440" height="320" rx="10" fill="url(#gridPat)"/>
+    <line x1="28" y1="0" x2="28" y2="320" stroke="#f5c2c7" stroke-width="1.6"/>
+  `;
+
+  let body = '';
+
+  // Step 0: Blank scratchpad
+  if (stepIdx === 0) {
+    body += `
+      <text x="230" y="152" text-anchor="middle" fill="#a89978" font-size="18" font-weight="800">空白算草紙</text>
+      <text x="230" y="182" text-anchor="middle" fill="#bfb293" font-size="14" font-weight="700">考試用一支鉛筆，邊讀邊畫最短筆劃</text>
+    `;
+    return bg + body;
+  }
+
+  // Zero-confusion corner legend (always shown once introduced)
+  body += `
+    <g transform="translate(38, 16)">
+      <rect x="0" y="0" width="212" height="30" rx="8" fill="#fef9e7" stroke="#dfd3b0" stroke-width="1.4"/>
+      <line x1="12" y1="21" x2="24" y2="9" stroke="#334155" stroke-width="3.2" stroke-linecap="round"/>
+      <text x="31" y="20" fill="#475569" font-size="13" font-weight="800">= 1 根火柴</text>
+      <polygon points="118,22 126,8 134,22" fill="none" stroke="#f4711f" stroke-width="2.4" stroke-linejoin="round"/>
+      <text x="142" y="20" fill="#475569" font-size="13" font-weight="800">= 三角形</text>
+    </g>
+  `;
+
+  // Steps 1..10: Row Pencil Sketch
+  if (stepIdx >= 1 && stepIdx <= 10) {
+    // T1 strokes (Orange pencil)
+    const p1a = stepIdx === 1 ? subP(p, 0.15, 0.40) : 1;
+    const p1b = stepIdx === 1 ? subP(p, 0.40, 0.65) : 1;
+    const p1c = stepIdx === 1 ? subP(p, 0.65, 0.88) : 1;
+    const col1 = stepIdx === 9 ? '#94a3b8' : C[0];
+
+    body += svgPencilLine(B.b0, B.t0, p1a, col1, 4);
+    body += svgPencilLine(B.t0, B.b1, p1b, col1, 4);
+    body += svgPencilLine(B.b0, B.b1, p1c, col1, 4);
+
+    if (stepIdx === 1 && !hasGuideA) {
+      if (p1a > 0 && p1a < 1) guideB = pointOnLine(B.b0, B.t0, p1a);
+      else if (p1b > 0 && p1b < 1) guideB = pointOnLine(B.t0, B.b1, p1b);
+      else if (p1c > 0 && p1c < 1) guideB = pointOnLine(B.b0, B.b1, p1c);
+    }
+
+    // Label "3" for Triangle 1
+    const showN1 = stepIdx > 1 ? 1 : easeOutCubic(subP(p, 0.82, 1.0));
+    if (showN1 > 0.02) {
+      body += `
+        <g opacity="${showN1.toFixed(2)}">
+          <text x="147" y="154" text-anchor="middle" fill="${col1}" font-size="15" font-weight="800">1</text>
+          <rect x="122" y="192" width="50" height="34" rx="8" fill="${stepIdx === 9 ? '#f1f5f9' : '#ffedd5'}" stroke="${col1}" stroke-width="2" ${stepIdx === 9 ? 'stroke-dasharray="5 4"' : ''}/>
+          <text x="147" y="216" text-anchor="middle" fill="${col1}" font-size="23" font-weight="900">3</text>
+          <text x="147" y="242" text-anchor="middle" fill="#64748b" font-size="12" font-weight="800">原本已有</text>
+        </g>
+      `;
+    }
+
+    // T2 strokes (Cyan pencil, +2)
+    if (stepIdx >= 4) {
+      const p2a = stepIdx === 4 ? subP(p, 0.58, 0.78) : 1;
+      const p2b = stepIdx === 4 ? subP(p, 0.78, 0.94) : 1;
+      body += svgPencilLine(B.t0, B.t1, p2a, C[1], 4);
+      body += svgPencilLine(B.t1, B.b1, p2b, C[1], 4);
+      if (stepIdx === 4 && !hasGuideA) {
+        if (p2a > 0 && p2a < 1) guideB = pointOnLine(B.t0, B.t1, p2a);
+        else if (p2b > 0 && p2b < 1) guideB = pointOnLine(B.t1, B.b1, p2b);
+      }
+      const op2 = stepIdx === 4 ? easeOutCubic(subP(p, 0.88, 1.0)) : 1;
+      if (op2 > 0.02) {
+        body += `
+          <g opacity="${op2.toFixed(2)}">
+            <text x="190" y="128" text-anchor="middle" fill="${C[1]}" font-size="15" font-weight="800">2</text>
+            <text x="206" y="216" text-anchor="middle" fill="${C[1]}" font-size="24" font-weight="900">+ 2</text>
+          </g>
+        `;
+      }
+    }
+
+    // T3 strokes (Purple pencil, +2)
+    if (stepIdx >= 6) {
+      const p3a = stepIdx === 6 ? subP(p, 0.45, 0.70) : 1;
+      const p3b = stepIdx === 6 ? subP(p, 0.70, 0.92) : 1;
+      body += svgPencilLine(B.t1, B.b2, p3a, C[2], 4);
+      body += svgPencilLine(B.b1, B.b2, p3b, C[2], 4);
+      if (stepIdx === 6 && !hasGuideA) {
+        if (p3a > 0 && p3a < 1) guideB = pointOnLine(B.t1, B.b2, p3a);
+        else if (p3b > 0 && p3b < 1) guideB = pointOnLine(B.b1, B.b2, p3b);
+      }
+      const op3 = stepIdx === 6 ? easeOutCubic(subP(p, 0.85, 1.0)) : 1;
+      if (op3 > 0.02) {
+        body += `
+          <g opacity="${op3.toFixed(2)}">
+            <text x="233" y="154" text-anchor="middle" fill="${C[2]}" font-size="15" font-weight="800">3</text>
+            <text x="266" y="216" text-anchor="middle" fill="${C[2]}" font-size="24" font-weight="900">+ 2</text>
+          </g>
+        `;
+      }
+    }
+
+    // T4 strokes (Green pencil, +2)
+    if (stepIdx >= 7) {
+      const p4a = stepIdx === 7 ? subP(p, 0.42, 0.68) : 1;
+      const p4b = stepIdx === 7 ? subP(p, 0.68, 0.90) : 1;
+      body += svgPencilLine(B.t1, B.t2, p4a, C[3], 4);
+      body += svgPencilLine(B.t2, B.b2, p4b, C[3], 4);
+      if (stepIdx === 7 && !hasGuideA) {
+        if (p4a > 0 && p4a < 1) guideB = pointOnLine(B.t1, B.t2, p4a);
+        else if (p4b > 0 && p4b < 1) guideB = pointOnLine(B.t2, B.b2, p4b);
+      }
+      const op4 = stepIdx === 7 ? easeOutCubic(subP(p, 0.84, 1.0)) : 1;
+      if (op4 > 0.02) {
+        body += `
+          <g opacity="${op4.toFixed(2)}">
+            <text x="276" y="128" text-anchor="middle" fill="${C[3]}" font-size="15" font-weight="800">4</text>
+            <text x="326" y="216" text-anchor="middle" fill="${C[3]}" font-size="24" font-weight="900">+ 2</text>
+          </g>
+        `;
+      }
+    }
+
+    // Steps 9..10: Bracket ONLY the newly added (2 + 2 + 2 = 6)!
+    if (stepIdx >= 9) {
+      const tb = stepIdx === 9 ? easeOutCubic(subP(p, 0.25, 0.80)) : 1;
+      body += `
+        <g opacity="${tb.toFixed(2)}">
+          <path d="M 184 226 L 184 240 L 348 240 L 348 226" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="266" y1="240" x2="266" y2="252" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/>
+          <rect x="172" y="254" width="196" height="40" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2.2"/>
+          <text x="270" y="281" text-anchor="middle" fill="#1d4ed8" font-size="22" font-weight="900">增加：2+2+2 = 6</text>
+        </g>
+      `;
+    }
+  }
+
+  // Phase 5: Master Triforce Fast Pencil Sketch (Steps 11, 12, 13)
+  if (stepIdx >= 11) {
+    // Top orange △ (original 3)
+    body += svgPencilLine(BT.A, BT.ML, 1, C[0], 4);
+    body += svgPencilLine(BT.A, BT.MR, 1, C[0], 4);
+    body += svgPencilLine(BT.ML, BT.MR, 1, C[0], 4);
+    body += `<text x="220" y="110" text-anchor="middle" fill="${C[0]}" font-size="15" font-weight="900">1</text>`;
+    body += `<text x="285" y="96" fill="${C[0]}" font-size="15" font-weight="800">原有 3</text>`;
+
+    // Bottom-left cyan △ (+3)
+    const pBL = stepIdx === 11 ? subP(p, 0.15, 0.50) : 1;
+    body += svgPencilLine(BT.ML, BT.BL, pBL, C[1], 4);
+    body += svgPencilLine(BT.ML, BT.BM, pBL, C[1], 4);
+    body += svgPencilLine(BT.BL, BT.BM, pBL, C[1], 4);
+    if (pBL > 0.7) {
+      body += `<text x="180" y="179" text-anchor="middle" fill="${C[1]}" font-size="15" font-weight="900">2</text>`;
+      body += `<text x="108" y="176" text-anchor="middle" fill="${C[1]}" font-size="20" font-weight="900">+3</text>`;
+    }
+
+    // Bottom-right purple △ (+3)
+    const pBR = stepIdx === 11 ? subP(p, 0.52, 0.88) : 1;
+    body += svgPencilLine(BT.MR, BT.BM, pBR, C[2], 4);
+    body += svgPencilLine(BT.MR, BT.BR, pBR, C[2], 4);
+    body += svgPencilLine(BT.BM, BT.BR, pBR, C[2], 4);
+    if (pBR > 0.7) {
+      body += `<text x="260" y="179" text-anchor="middle" fill="${C[2]}" font-size="15" font-weight="900">3</text>`;
+      body += `<text x="334" y="176" text-anchor="middle" fill="${C[2]}" font-size="20" font-weight="900">+3</text>`;
+    }
+
+    if (stepIdx === 11 && !hasGuideA) {
+      if (pBL > 0 && pBL < 1) guideB = pointOnLine(BT.BL, BT.BM, pBL);
+      else if (pBR > 0 && pBR < 1) guideB = pointOnLine(BT.BM, BT.BR, pBR);
+    }
+
+    // Step 12 & 13: Center green ▽ pops automatically (+0)
+    if (stepIdx >= 12) {
+      const tm = stepIdx === 12 ? easeOutCubic(subP(p, 0.20, 0.75)) : 1;
+      body += `
+        <g opacity="${tm.toFixed(2)}">
+          <polygon points="${BT.ML.x},${BT.ML.y} ${BT.MR.x},${BT.MR.y} ${BT.BM.x},${BT.BM.y}"
+                   fill="${C[3]}" fill-opacity="0.22" stroke="${C[3]}" stroke-width="2.6" stroke-dasharray="5 4"/>
+          <text x="220" y="156" text-anchor="middle" fill="${C[3]}" font-size="16" font-weight="900">4（+0！）</text>
+          <rect x="86" y="232" width="276" height="44" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="2.2"/>
+          <text x="224" y="261" text-anchor="middle" fill="#b45309" font-size="22" font-weight="900">增加：3 + 3 + 0 = 6</text>
+          <text x="224" y="298" text-anchor="middle" fill="#64748b" font-size="13" font-weight="800">共用 3 條邊 → 一樣慳返 3 根火柴！</text>
+        </g>
+      `;
+    }
+  }
+
+  return bg + body + svgGuideDot(guideB);
+}
+
+/* =========================================================================
+   UPDATE DOM & SCENE (PURE FUNCTION OF (stepIdx, p))
+   ========================================================================= */
+function renderAll() {
+  const s = CONFIG.STEPS[state.step];
+
+  // 1. Highlight clauses & keywords
+  ['cl0', 'cl1', 'cl2', 'cl3'].forEach(id => {
+    const el = $(id);
+    el.classList.remove('hl', 'hl-trap');
+    if (s.clauses.includes(id)) {
+      el.classList.add(s.trapClause && id === 'cl2' ? 'hl-trap' : 'hl');
+    }
+  });
+  $('kwMin').classList.toggle('spot', !!s.spotKeywords);
+  $('kwAdd').classList.toggle('spot', !!s.spotKeywords);
+
+  // 2. Mini superscript legends above nouns
+  $('supTri').classList.toggle('show', !!s.showSup);
+  $('supStick').classList.toggle('show', !!s.showSup);
+
+  // 3. Fill-in-the-blank underlines (faithful answering action)
+  const b1Show = s.blank1 && (s.writingBlank !== 1 || state.p >= 0.45);
+  const b2Show = s.blank2 && (s.writingBlank !== 2 || state.p >= 0.45);
+  $('blank1').classList.toggle('active-write', s.writingBlank === 1);
+  $('blank2').classList.toggle('active-write', s.writingBlank === 2);
+  $('ans1').classList.toggle('shown', b1Show);
+  $('ans2').classList.toggle('shown', b2Show);
+  $('enAns1').textContent = b1Show ? '3' : '\u00A0\u00A0\u00A0\u00A0';
+  $('enAns2').textContent = b2Show ? '6' : '\u00A0\u00A0\u00A0\u00A0';
+
+  if (s.writingBlank === 1 && state.p >= 0.45) triggerStepSfxOnce('write_b1', 'ding');
+  if (s.writingBlank === 2 && state.p >= 0.45) triggerStepSfxOnce('write_b2', 'ding');
+
+  // 4. Dual-track SVG rendering
+  const resA = renderTrackA(state.step, state.p);
+  $('svgStage').innerHTML = resA.svg;
+  $('svgPaper').innerHTML = renderTrackB(state.step, state.p, !!resA.guideA);
+
+  // 5. Panel badges
+  const bA = $('trackABadge');
+  const bB = $('trackBBadge');
+  bA.textContent = s.badgeA;
+  bB.textContent = s.badgeB;
+  bA.classList.toggle('master-badge', !!s.masterMode);
+  bB.classList.toggle('master-badge', !!s.masterMode);
+
+  // 6. Subtitle (clear separation between verbatim quote & reasoning)
+  const subParts = [];
+  if (s.prefix) subParts.push(`<span class="sub-prefix">${s.prefix}</span>`);
+  if (s.quote) subParts.push(`<span class="sub-quote">${s.quote}</span>`);
+  subParts.push(`<span class="sub-thought">${s.thought}</span>`);
+  $('subtitleBox').innerHTML = subParts.join('');
+  $('eqStrip').innerHTML = s.eqHtml;
+
+  // 7. Phase Pills & Step Counter
+  document.querySelectorAll('.phase-pill').forEach((btn, idx) => {
+    btn.classList.toggle('active', s.phase === idx);
+    btn.classList.toggle('done', s.phase > idx);
+  });
+  $('stepCounter').textContent = `第 ${state.step} / ${CONFIG.STEPS.length - 1} 步`;
+  $('prevBtn').disabled = state.step === 0;
+  $('nextBtn').disabled = state.step === CONFIG.STEPS.length - 1;
+  $('playBtn').textContent = state.playing ? '⏸' : '▶';
+
+  // 8. Final Mantra Banner
+  $('mantraBar').classList.toggle('visible', !!s.finalStep && !$('challengePanel').classList.contains('visible'));
+}
+
+/* =========================================================================
+   INLINE QUIZ (ZERO-OCCLUSION)
+   ========================================================================= */
+function showInlineQuiz(stepIdx) {
+  const q = CONFIG.STEPS[stepIdx].quiz;
+  if (!q) {
+    $('quizBar').classList.remove('visible');
+    state.waitingQuiz = false;
+    return;
+  }
+  state.waitingQuiz = true;
+  state.playing = false;
+  $('playBtn').textContent = '▶';
+  $('quizQuestion').textContent = q.question;
+  $('quizFb').textContent = '';
+  $('quizFb').className = 'quiz-fb';
+
+  const optsEl = $('quizOpts');
+  optsEl.innerHTML = '';
+  q.options.forEach((opt) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'quiz-btn';
+    btn.textContent = opt.text;
+    btn.onclick = () => {
+      if (opt.ok) {
+        btn.classList.add('correct');
+        $('quizFb').textContent = '✅ ' + opt.fb;
+        $('quizFb').className = 'quiz-fb ok';
+        playSfx('ding');
+        state.quizSolved[stepIdx] = true;
+        state.waitingQuiz = false;
+        // Disable other buttons and offer immediate smooth continue
+        optsEl.querySelectorAll('button').forEach(b => b.disabled = true);
+        const contBtn = document.createElement('button');
+        contBtn.type = 'button';
+        contBtn.className = 'challenge-open-btn';
+        contBtn.style.padding = '8px 18px';
+        contBtn.style.fontSize = '15px';
+        contBtn.textContent = '繼續下一步 ⏭';
+        contBtn.onclick = () => goStep(state.step + 1, true);
+        optsEl.appendChild(contBtn);
+      } else {
+        btn.classList.add('wrong');
+        $('quizFb').textContent = '💡 ' + opt.fb;
+        $('quizFb').className = 'quiz-fb no';
+        playSfx('oops');
+      }
+    };
+    optsEl.appendChild(btn);
+  });
+  $('quizBar').classList.add('visible');
+}
+
+/* =========================================================================
+   STEP NAVIGATION & MAIN rAF LOOP
+   ========================================================================= */
+function goStep(idx, autoPlay = false) {
+  idx = clamp(idx, 0, CONFIG.STEPS.length - 1);
+  // Hide challenge view if returning to animation
+  closeChallengeView();
+  stopSpeech();
+  state.step = idx;
+  state.p = 0;
+  state.animDone = false;
+  state.sfxTriggered = {};
+  state.waitingQuiz = false;
+  $('quizBar').classList.remove('visible');
+
+  const s = CONFIG.STEPS[idx];
+  state.playing = autoPlay && !s.quiz;
+
+  if (s.quiz) {
+    state.p = 1;
+    state.animDone = true;
+    showInlineQuiz(idx);
+  }
+  if (s.finalStep) {
+    triggerStepSfxOnce('final_cel', 'celebrate');
+    launchConfetti();
+  }
+
+  renderAll();
+  speakStep(s.tts || (s.quote + s.thought));
+}
+
+function tick(now) {
+  if (!state.lastTime) state.lastTime = now;
+  const dt = Math.min(0.05, (now - state.lastTime) / 1000);
+  state.lastTime = now;
+
+  // 1. Handle rAF-driven breathing pause between TTS chunks (iPadOS slow-speed insurance)
+  if (chunkWaitingNext && now >= state.pauseUntil) {
+    chunkWaitingNext = false;
+    speakNextChunk(state.speechToken);
+  }
+
+  // 2. Fallback timer if muted or speechSynthesis onend didn't fire
+  if (!state.speechDone && state.fallbackEndAt > 0 && now >= state.fallbackEndAt) {
+    state.speechDone = true;
+    state.fallbackEndAt = 0;
+  }
+
+  // 3. Advance step progress p (0 -> 1)
+  const s = CONFIG.STEPS[state.step];
+  const speedMult = CONFIG.SPEED_PRESETS[state.speedIdx].mult;
+
+  if (!state.animDone && (state.playing || state.p < 1)) {
+    // Animate step smoothly even on single-step click so child sees full drawing motion!
+    const stepDur = Math.max(0.45, s.dur / Math.max(0.7, speedMult));
+    state.p = clamp(state.p + dt / stepDur, 0, 1);
+    if (state.p >= 1) state.animDone = true;
+    renderAll();
+  }
+
+  // 4. Auto-advance when playing & both animation and Cantonese speech finished
+  if (state.playing && state.animDone && state.speechDone && !state.waitingQuiz) {
+    if (state.step < CONFIG.STEPS.length - 1) {
+      goStep(state.step + 1, true);
+    } else {
+      state.playing = false;
+      $('playBtn').textContent = '▶';
+    }
+  }
+
+  // 5. Confetti particles update
+  if (state.confettiActive) updateConfetti(dt);
+
+  requestAnimationFrame(tick);
+}
+
+/* =========================================================================
+   END-OF-LESSON PRACTICE CHALLENGE (5 TRIANGLES -> +8 STICKS)
+   ========================================================================= */
+function buildChallengeSVGs() {
+  // Pencil-only scratchpad hint (NO colorful matchsticks!)
+  const w = 78, h = 68, x0 = 64, yBot = 92, yTop = yBot - h;
+  let hint = `
+    <rect x="0" y="0" width="540" height="135" rx="8" fill="#fffdf4"/>
+    <text x="16" y="22" fill="#78521a" font-size="13" font-weight="800">✏️ 鉛筆草稿提示（每加 1 個三角形，共用 1 條邊，只加 2 筆）：</text>
+  `;
+  const ptsB = [0, 1, 2, 3].map(i => ({ x: x0 + i * w, y: yBot }));
+  const ptsT = [0, 1, 2].map(i => ({ x: x0 + w / 2 + i * w, y: yTop }));
+  const line = (a, b, col, sw = 3.2) =>
+    `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`;
+
+  // T1 (dashed box around 3)
+  hint += line(ptsB[0], ptsT[0], '#475569');
+  hint += line(ptsT[0], ptsB[1], '#475569');
+  hint += line(ptsB[0], ptsB[1], '#475569');
+  hint += `<text x="${ptsT[0].x}" y="${yBot + 24}" text-anchor="middle" fill="#64748b" font-size="16" font-weight="900">原有 3</text>`;
+
+  // T2, T3, T4, T5 (monochrome darker pencil for newly added)
+  hint += line(ptsT[0], ptsT[1], '#1e293b', 3.4);
+  hint += line(ptsT[1], ptsB[1], '#1e293b', 3.4);
+  hint += line(ptsT[1], ptsB[2], '#1e293b', 3.4);
+  hint += line(ptsB[1], ptsB[2], '#1e293b', 3.4);
+  hint += line(ptsT[1], ptsT[2], '#1e293b', 3.4);
+  hint += line(ptsT[2], ptsB[2], '#1e293b', 3.4);
+  hint += line(ptsT[2], ptsB[3], '#1e293b', 3.4);
+  hint += line(ptsB[2], ptsB[3], '#1e293b', 3.4);
+
+  [1, 2, 3, 4].forEach((n, idx) => {
+    const cx = x0 + w + idx * (w / 2);
+    hint += `<text x="${cx}" y="${yBot + 24}" text-anchor="middle" fill="#1d4ed8" font-size="17" font-weight="900">+2</text>`;
+  });
+  hint += `<text x="430" y="72" fill="#1d4ed8" font-size="17" font-weight="900">→ 4 次 +2 ＝ ？</text>`;
+  $('svgChHint').innerHTML = hint;
+
+  // Colorful matchstick verification SVG (shown ONLY after answering correctly!)
+  const C = CONFIG.COLORS;
+  const vx0 = 52, vw = 82, vh = 71, vyB = 112, vyT = vyB - vh;
+  const vB = [0, 1, 2, 3].map(i => ({ x: vx0 + i * vw, y: vyB }));
+  const vT = [0, 1, 2].map(i => ({ x: vx0 + vw / 2 + i * vw, y: vyT }));
+  let ver = `<rect x="0" y="0" width="580" height="155" rx="10" fill="#ffffff"/>`;
+  ver += svgMatchstick(vB[0], vT[0], { color: C[0], dim: true, thickness: 6 });
+  ver += svgMatchstick(vT[0], vB[1], { color: C[0], dim: true, glow: true, thickness: 6 });
+  ver += svgMatchstick(vB[0], vB[1], { color: C[0], dim: true, thickness: 6 });
+  ver += svgMatchstick(vT[0], vT[1], { color: C[1], thickness: 6 });
+  ver += svgMatchstick(vT[1], vB[1], { color: C[1], glow: true, thickness: 6 });
+  ver += svgMatchstick(vT[1], vB[2], { color: C[2], glow: true, thickness: 6 });
+  ver += svgMatchstick(vB[1], vB[2], { color: C[2], thickness: 6 });
+  ver += svgMatchstick(vT[1], vT[2], { color: C[3], thickness: 6 });
+  ver += svgMatchstick(vT[2], vB[2], { color: C[3], glow: true, thickness: 6 });
+  ver += svgMatchstick(vT[2], vB[3], { color: C[4], thickness: 6 });
+  ver += svgMatchstick(vB[2], vB[3], { color: C[4], thickness: 6 });
+
+  ver += svgBadge(vT[0].x, vyB - 24, '1', '#94a3b8', 1, 12);
+  ver += svgBadge(vB[1].x, vyT + 24, '2', C[1], 1, 12);
+  ver += svgBadge(vT[1].x, vyB - 24, '3', C[2], 1, 12);
+  ver += svgBadge(vB[2].x, vyT + 24, '4', C[3], 1, 12);
+  ver += svgBadge(vT[2].x, vyB - 24, '5', C[4], 1, 12);
+
+  ver += `<text x="458" y="68" text-anchor="middle" fill="#166534" font-size="18" font-weight="900">2 + 2 + 2 + 2 = 8 根</text>`;
+  ver += `<text x="458" y="96" text-anchor="middle" fill="#64748b" font-size="14" font-weight="800">（全部 11 根 − 原有 3 根）</text>`;
+  $('svgChVerify').innerHTML = ver;
+}
+
+function openChallengeView() {
+  stopSpeech();
+  state.playing = false;
+  $('mainStage').style.display = 'none';
+  $('mantraBar').classList.remove('visible');
+  $('quizBar').classList.remove('visible');
+  $('challengePanel').classList.add('visible');
+  $('chHintArea').classList.remove('visible');
+  $('chVerifyArea').classList.remove('visible');
+  $('chFb').textContent = '';
+
+  const optsEl = $('chOpts');
+  optsEl.innerHTML = '';
+  CONFIG.CHALLENGE.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'quiz-btn';
+    btn.textContent = opt.text;
+    btn.onclick = () => {
+      if (opt.ok) {
+        btn.classList.add('correct');
+        $('chFb').textContent = opt.fb;
+        $('chFb').className = 'quiz-fb ok';
+        $('chVerifyArea').classList.add('visible');
+        playSfx('celebrate');
+        launchConfetti();
+        optsEl.querySelectorAll('button').forEach(b => b.disabled = true);
+      } else {
+        btn.classList.add('wrong');
+        $('chFb').textContent = '💡 ' + opt.fb;
+        $('chFb').className = 'quiz-fb no';
+        playSfx('oops');
+      }
+    };
+    optsEl.appendChild(btn);
+  });
+}
+
+function closeChallengeView() {
+  $('challengePanel').classList.remove('visible');
+  $('mainStage').style.display = '';
+}
+
+/* =========================================================================
+   CONFETTI CELEBRATION
+   ========================================================================= */
+let confettiParticles = [];
+function launchConfetti() {
+  const cvs = $('confettiCanvas');
+  cvs.width = window.innerWidth;
+  cvs.height = window.innerHeight;
+  confettiParticles = [];
+  for (let i = 0; i < 85; i++) {
+    confettiParticles.push({
+      x: Math.random() * cvs.width,
+      y: -20 - Math.random() * 140,
+      vx: (Math.random() - 0.5) * 180,
+      vy: 150 + Math.random() * 240,
+      size: 6 + Math.random() * 6,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 9,
+      col: CONFIG.COLORS[i % CONFIG.COLORS.length]
+    });
+  }
+  state.confettiActive = true;
+}
+
+function updateConfetti(dt) {
+  const cvs = $('confettiCanvas');
+  const ctx = cvs.getContext('2d');
+  ctx.clearRect(0, 0, cvs.width, cvs.height);
+  let alive = 0;
+  for (const pt of confettiParticles) {
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.vy += 180 * dt;
+    pt.rot += pt.vr * dt;
+    if (pt.y < cvs.height + 30) {
+      alive++;
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot);
+      ctx.fillStyle = pt.col;
+      ctx.fillRect(-pt.size / 2, -pt.size / 3, pt.size, pt.size * 0.65);
+      ctx.restore();
+    }
+  }
+  if (alive === 0) {
+    state.confettiActive = false;
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
+  }
+}
+
+/* =========================================================================
+   INIT & EVENT WIRING
+   ========================================================================= */
+function init() {
+  // Build clickable Phase Pills
+  const pillsEl = $('phasePills');
+  CONFIG.PHASES.forEach(ph => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'phase-pill' + (ph.master ? ' master' : '');
+    btn.textContent = ph.label;
+    btn.onclick = () => {
+      ensureAudio();
+      goStep(ph.startStep, false);
+    };
+    pillsEl.appendChild(btn);
+  });
+
+  // Controls
+  $('prevBtn').onclick = () => { ensureAudio(); goStep(state.step - 1, false); };
+  $('nextBtn').onclick = () => { ensureAudio(); goStep(state.step + 1, false); };
+  $('replayBtn').onclick = () => { ensureAudio(); goStep(state.step, false); };
+  $('playBtn').onclick = () => {
+    ensureAudio();
+    if (state.waitingQuiz) return;
+    if (state.playing) {
+      state.playing = false;
+      stopSpeech();
+      $('playBtn').textContent = '▶';
+    } else {
+      if (state.step === CONFIG.STEPS.length - 1 && state.p >= 1) {
+        goStep(0, true);
+      } else if (state.step === 0) {
+        goStep(1, true);
+      } else {
+        state.playing = true;
+        $('playBtn').textContent = '⏸';
+        const s = CONFIG.STEPS[state.step];
+        speakStep(s.tts || (s.quote + s.thought));
+      }
+    }
+  };
+
+  // Multi-speed cycle button (immediate re-speak on switch!)
+  $('speedBtn').onclick = () => {
+    ensureAudio();
+    state.speedIdx = (state.speedIdx + 1) % CONFIG.SPEED_PRESETS.length;
+    $('speedBtn').textContent = CONFIG.SPEED_PRESETS[state.speedIdx].label;
+    const s = CONFIG.STEPS[state.step];
+    if (!state.muted && (state.playing || s.tts)) {
+      speakStep(s.tts || (s.quote + s.thought));
+    }
+  };
+
+  $('muteBtn').onclick = () => {
+    state.muted = !state.muted;
+    $('muteBtn').textContent = state.muted ? '🔇 靜音' : '🔊 有聲';
+    $('muteBtn').classList.toggle('muted', state.muted);
+    if (state.muted) stopSpeech();
+  };
+
+  $('quizSkipBtn').onclick = () => {
+    state.waitingQuiz = false;
+    $('quizBar').classList.remove('visible');
+    goStep(state.step + 1, true);
+  };
+
+  $('openChallengeBtn').onclick = () => { ensureAudio(); openChallengeView(); };
+  $('closeChallengeBtn').onclick = () => { closeChallengeView(); renderAll(); };
+  $('toggleHintBtn').onclick = () => {
+    $('chHintArea').classList.toggle('visible');
+    playSfx('pop');
+  };
+
+  // Keyboard shortcuts (desktop)
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'BUTTON' && e.code === 'Space') return;
+    if (e.code === 'Space') { e.preventDefault(); $('playBtn').click(); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); $('nextBtn').click(); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); $('prevBtn').click(); }
+  });
+
+  buildChallengeSVGs();
+  $('speedBtn').textContent = CONFIG.SPEED_PRESETS[state.speedIdx].label;
+  state.p = 1;
+  state.animDone = true;
+  renderAll();
+  requestAnimationFrame(tick);
+}
+
+init();
+</script>
+</body>
+</html>
