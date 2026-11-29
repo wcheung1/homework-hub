@@ -1,0 +1,2517 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>拓展練習 5：小佳和小樂的糖果（視覺化互動解題）</title>
+<style>
+  :root {
+    --bg: #f5f2ea;
+    --card: #ffffff;
+    --ink: #232a34;
+    --muted: #667085;
+    --border: #e5dfd1;
+    --jack: #f4711f;
+    --jack-bg: #fff3ea;
+    --tom: #0aa5c9;
+    --tom-bg: #eaf9fc;
+    --total: #8d5bd6;
+    --total-bg: #f3ecfc;
+    --gold: #f0a500;
+    --gold-bg: #fff8e1;
+    --green: #33b26a;
+    --green-bg: #eaf9f0;
+    --coral: #e8467c;
+    --coral-bg: #fdecf2;
+    --pen: #1d3557;
+    --scratch-bg: #fffdf2;
+    --scratch-grid: #ece6cd;
+    --radius: 16px;
+    --shadow: 0 4px 16px rgba(35, 42, 52, 0.07);
+    --font: "PingFang TC", "Hiragino Sans TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    line-height: 1.5;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  .app-shell {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 10px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 100dvh;
+  }
+
+  /* 1. Top Phase Progress Bar */
+  .top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .phase-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    flex: 1;
+  }
+
+  .phase-pill {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: #faf8f3;
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .phase-pill:hover {
+    border-color: #c9bfa9;
+    color: var(--ink);
+  }
+
+  .phase-pill.done {
+    background: var(--green-bg);
+    border-color: #9be0b8;
+    color: #1f7a47;
+  }
+
+  .phase-pill.active {
+    background: var(--pen);
+    border-color: var(--pen);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(29, 53, 87, 0.25);
+  }
+
+  .phase-pill.master-pill {
+    border-color: #d6c2f5;
+    color: #6b3eb5;
+    background: var(--total-bg);
+  }
+
+  .phase-pill.master-pill.active {
+    background: var(--total);
+    border-color: var(--total);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(141, 91, 214, 0.35);
+  }
+
+  .kbd-hints {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .kbd-hints kbd {
+    background: #f0ece2;
+    border: 1px solid #d7cfbe;
+    border-radius: 5px;
+    padding: 1px 5px;
+    font-size: 11px;
+    font-family: inherit;
+    color: var(--ink);
+  }
+
+  @media (pointer: coarse), (hover: none), (max-width: 820px) {
+    .kbd-hints { display: none; }
+  }
+
+  /* 2. Question Card */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .q-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .q-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #5b6472;
+    background: #f2efe8;
+    padding: 3px 10px;
+    border-radius: 8px;
+  }
+
+  .q-grade {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--total);
+    background: var(--total-bg);
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+
+  .q-text-zh {
+    font-size: clamp(20px, 2.3vw, 24px);
+    font-weight: 700;
+    line-height: 1.75;
+    color: var(--ink);
+    letter-spacing: 0.3px;
+  }
+
+  .q-clause {
+    display: inline;
+    padding: 2px 3px;
+    border-radius: 6px;
+    transition: background-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+  }
+
+  .q-clause.active {
+    background: #fff1b8;
+    color: #141a24;
+    box-shadow: inset 0 -3px 0 #f0a500;
+  }
+
+  .q-clause.read {
+    background: transparent;
+  }
+
+  .name-ul {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 2px;
+    position: relative;
+  }
+
+  .code-sup {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 900;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    vertical-align: super;
+    margin-left: 2px;
+    margin-right: 1px;
+    opacity: 0;
+    transform: scale(0.4);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .code-sup.visible {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .code-sup.jack {
+    background: var(--jack);
+    color: #fff;
+  }
+
+  .code-sup.tom {
+    background: var(--tom);
+    color: #fff;
+  }
+
+  .q-text-en {
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .q-answer-row {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: clamp(19px, 2.1vw, 22px);
+    font-weight: 800;
+  }
+
+  .answer-blank-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 118px;
+    height: 38px;
+    vertical-align: middle;
+  }
+
+  .answer-blank-svg {
+    width: 118px;
+    height: 38px;
+    overflow: visible;
+  }
+
+  /* 3. Dual-Track Main Stage */
+  .stage-grid {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    flex: 1;
+    min-height: 320px;
+  }
+
+  @media (max-width: 819px) {
+    .stage-grid {
+      flex-direction: column;
+    }
+  }
+
+  .track-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .track-a { flex: 1.18; }
+  .track-b { flex: 1; background: var(--scratch-bg); border-color: #dfd7bc; }
+
+  .track-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    font-size: 14px;
+    font-weight: 800;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  .track-b .track-header {
+    background: #f9f4df;
+    border-bottom-color: #e4dcb8;
+    color: #5a4c28;
+  }
+
+  .track-tag {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .svg-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    position: relative;
+  }
+
+  .svg-wrap svg {
+    width: 100%;
+    height: auto;
+    max-height: 345px;
+    display: block;
+    user-select: none;
+  }
+
+  /* 4. Zero-Occlusion Inline Quiz Bar */
+  .inline-quiz {
+    display: none;
+    background: linear-gradient(135deg, #fffdf5, #f5f0ff);
+    border: 2px solid var(--total);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: 0 6px 20px rgba(141, 91, 214, 0.14);
+    animation: slideInBar 0.25s ease-out;
+  }
+
+  .inline-quiz.show {
+    display: block;
+  }
+
+  @keyframes slideInBar {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .quiz-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .quiz-prompt {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .quiz-skip {
+    appearance: none;
+    border: 1px solid #d0c6e8;
+    background: #fff;
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .quiz-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .quiz-btn {
+    appearance: none;
+    flex: 1 1 140px;
+    border: 2px solid #d8cef0;
+    background: #fff;
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 18px;
+    font-weight: 800;
+    padding: 10px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .quiz-btn:hover {
+    border-color: var(--total);
+    background: var(--total-bg);
+  }
+
+  .quiz-btn:active { transform: scale(0.97); }
+  .quiz-btn.correct {
+    border-color: var(--green);
+    background: var(--green-bg);
+    color: #176c3d;
+  }
+  .quiz-btn.wrong {
+    border-color: var(--coral);
+    background: var(--coral-bg);
+    color: #a81c4c;
+  }
+
+  .quiz-feedback {
+    margin-top: 8px;
+    font-size: 15.5px;
+    font-weight: 700;
+    min-height: 22px;
+  }
+
+  .quiz-feedback.ok { color: #1a7c45; }
+  .quiz-feedback.err { color: #b82356; }
+
+  /* 5. Celebration & Mantra Banner + Practice CTA */
+  .celebrate-bar {
+    display: none;
+    background: linear-gradient(135deg, #fff9e6, #f2ecff);
+    border: 2px solid var(--gold);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .celebrate-bar.show {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .mantra-box {
+    flex: 1 1 280px;
+  }
+
+  .mantra-label {
+    font-size: 13px;
+    font-weight: 800;
+    color: #9a6700;
+    margin-bottom: 2px;
+  }
+
+  .mantra-text {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--pen);
+  }
+
+  .challenge-cta {
+    appearance: none;
+    border: none;
+    background: linear-gradient(135deg, #8d5bd6, #6938b8);
+    color: #fff;
+    font-family: var(--font);
+    font-size: 17px;
+    font-weight: 800;
+    padding: 11px 20px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(105, 56, 184, 0.35);
+    transition: transform 0.15s ease;
+  }
+
+  .challenge-cta:active { transform: scale(0.96); }
+
+  /* 6. Similar Practice Challenge Panel (Inline, Non-Occluding) */
+  .practice-panel {
+    display: none;
+    background: var(--card);
+    border: 2px solid var(--total);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .practice-panel.show { display: block; }
+
+  .practice-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .practice-title {
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--total);
+  }
+
+  .practice-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mini-btn {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: #faf8f3;
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .mini-btn.hint-btn {
+    border-color: #d8c78d;
+    background: #fff9df;
+    color: #6b5200;
+  }
+
+  .practice-q {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.65;
+    margin-bottom: 12px;
+    color: var(--ink);
+  }
+
+  .practice-hint {
+    display: none;
+    background: var(--scratch-bg);
+    border: 1.5px dashed #d3c58e;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    font-size: 18px;
+    font-weight: 800;
+    color: #3a3320;
+  }
+
+  .practice-hint.show { display: block; }
+
+  .practice-verify {
+    display: none;
+    margin-top: 12px;
+    background: var(--green-bg);
+    border: 1.5px solid #96ddb3;
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .practice-verify.show { display: block; }
+
+  /* 7. Bottom Dock: Subtitle + Equation + Touch Controls */
+  .bottom-dock {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .subtitle-box {
+    font-size: clamp(17px, 1.9vw, 19.5px);
+    font-weight: 700;
+    line-height: 1.55;
+    color: var(--ink);
+    min-height: 54px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .quote-badge {
+    display: inline;
+    background: #fff4cc;
+    border-left: 4px solid #f0a500;
+    padding: 2px 8px;
+    border-radius: 6px;
+    color: #5c3d00;
+    font-weight: 800;
+  }
+
+  .think-text {
+    color: var(--ink);
+  }
+
+  .eq-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: #f8f6f0;
+    border-radius: 10px;
+    font-size: clamp(18px, 2vw, 22px);
+    font-weight: 900;
+    min-height: 40px;
+  }
+
+  .eq-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 8px;
+  }
+  .eq-chip.jack { background: var(--jack-bg); color: #c44f08; border: 1px solid #fac9a8; }
+  .eq-chip.tom { background: var(--tom-bg); color: #057894; border: 1px solid #a6e3f0; }
+  .eq-chip.total { background: var(--total-bg); color: #673ab7; border: 1px solid #d4bdf7; }
+  .eq-chip.neutral { color: var(--muted); font-size: 15px; font-weight: 700; }
+
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ctrl-btn {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: #faf8f3;
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 16px;
+    font-weight: 800;
+    height: 46px;
+    min-width: 46px;
+    padding: 0 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+
+  .ctrl-btn:active { transform: scale(0.94); }
+  .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .ctrl-btn.primary {
+    background: var(--pen);
+    border-color: var(--pen);
+    color: #fff;
+    min-width: 112px;
+    box-shadow: 0 3px 10px rgba(29, 53, 87, 0.25);
+  }
+
+  .ctrl-btn.speed-btn {
+    background: #eef6ff;
+    border-color: #b8d6f5;
+    color: #164b8a;
+    font-size: 14.5px;
+    padding: 0 12px;
+  }
+
+  .ctrl-btn.muted {
+    background: var(--coral-bg);
+    border-color: #f3b2c8;
+    color: #a81c4c;
+  }
+
+  .step-counter {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--muted);
+    padding: 0 6px;
+  }
+
+  /* Confetti Canvas (pointer-events none, zero occlusion) */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 999;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app-shell">
+  <!-- 1. Top Phase Portals -->
+  <header class="top-bar">
+    <nav class="phase-pills" id="phasePills" aria-label="解題階段"></nav>
+    <div class="kbd-hints">
+      <span><kbd>Space</kbd> 播放/暫停</span>
+      <span><kbd>←</kbd><kbd>→</kbd> 上/下一步</span>
+      <span><kbd>R</kbd> 重播</span>
+    </div>
+  </header>
+
+  <!-- 2. Original Problem Card -->
+  <section class="question-card" id="questionCard">
+    <div class="q-header">
+      <div class="q-badge">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <polygon points="3,21 21,21 21,3" fill="#9aa4b2"/>
+          <polygon points="10,17 17,17 17,10" fill="#ffffff"/>
+        </svg>
+        <span>拓展練習 5</span>
+      </div>
+      <span class="q-grade">小二至小三・純加減思維</span>
+    </div>
+
+    <div class="q-text-zh" id="qTextZh"></div>
+    <div class="q-text-en">
+      Jack originally had 1500 candies, and Tom originally had 50 candies. Jack gave Tom 200 candies, then Tom returned 150 candies to Jack. Later, Jack gave Tom 10 candies again. How many candies do Jack and Tom have in total now?
+    </div>
+
+    <div class="q-answer-row">
+      <span>答：共有</span>
+      <span class="answer-blank-wrap">
+        <svg class="answer-blank-svg" id="svgAnswer" viewBox="0 0 118 38" aria-label="作答橫線">
+          <line x1="4" y1="33" x2="114" y2="33" stroke="#232a34" stroke-width="2.6" stroke-linecap="round"/>
+          <g id="ansDigits" fill="none" stroke="#1d3557" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" opacity="0">
+            <path id="ansD1" d="M 22 10 L 22 28"/>
+            <path id="ansD2" d="M 52 10 L 38 10 L 38 18 C 46 16, 53 19, 52 24 C 51 28, 43 29, 37 27"/>
+            <path id="ansD3" d="M 78 10 L 64 10 L 64 18 C 72 16, 79 19, 78 24 C 77 28, 69 29, 63 27"/>
+            <path id="ansD4" d="M 97 10 C 105 10, 105 28, 97 28 C 89 28, 89 10, 97 10"/>
+          </g>
+          <path id="ansCheck" d="M 108 16 L 112 20 L 119 10" fill="none" stroke="#33b26a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
+          <g id="penAns" opacity="0">
+            <circle cx="0" cy="0" r="7" fill="rgba(29,53,87,0.18)"/>
+            <circle cx="0" cy="0" r="4" fill="#1d3557"/>
+          </g>
+        </svg>
+      </span>
+      <span>顆糖。</span>
+    </div>
+  </section>
+
+  <!-- 3. Dual-Track Visual Stage -->
+  <main class="stage-grid">
+    <!-- Track A: Concrete Stage -->
+    <section class="track-card track-a">
+      <div class="track-header">
+        <span>🍬 具象糖果舞台</span>
+        <span class="track-tag" id="trackATag">實物動畫睇清原理</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgA" viewBox="0 0 540 340" aria-label="具象糖果動畫舞台">
+          <defs>
+            <clipPath id="clipJackJar">
+              <rect x="82" y="122" width="126" height="148" rx="16"/>
+            </clipPath>
+            <clipPath id="clipTomJar">
+              <rect x="332" y="122" width="126" height="148" rx="16"/>
+            </clipPath>
+            <clipPath id="clipJackLevel">
+              <rect id="clipJackRect" x="82" y="270" width="126" height="0"/>
+            </clipPath>
+            <clipPath id="clipTomLevel">
+              <rect id="clipTomRect" x="332" y="270" width="126" height="0"/>
+            </clipPath>
+            <linearGradient id="glassShine" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
+              <stop offset="22%" stop-color="#ffffff" stop-opacity="0.1"/>
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Soft Background -->
+          <rect x="0" y="0" width="540" height="340" fill="#fcfbf7"/>
+          <!-- Table shelf -->
+          <rect x="28" y="274" width="484" height="10" rx="5" fill="#e6decb"/>
+
+          <!-- Phase 4 Master Dome Back Fill -->
+          <g id="masterDomeBack" opacity="0">
+            <rect id="domeFill" x="30" y="20" width="480" height="308" rx="28" fill="#f3ecfc" fill-opacity="0.55"/>
+          </g>
+
+          <!-- Highlight Region Boxes (3-flash + solid outline) -->
+          <rect id="hlJack" x="62" y="42" width="166" height="282" rx="20" fill="#fff3ea" fill-opacity="0" stroke="#f4711f" stroke-width="3.5" opacity="0"/>
+          <rect id="hlTom" x="312" y="42" width="166" height="282" rx="20" fill="#eaf9fc" fill-opacity="0" stroke="#0aa5c9" stroke-width="3.5" opacity="0"/>
+
+          <!-- JACK (Left Jar) -->
+          <g id="jackGroup">
+            <g transform="translate(145, 70)">
+              <circle cx="-40" cy="0" r="18" fill="#f4711f"/>
+              <circle cx="-45" cy="-3" r="2.2" fill="#fff"/>
+              <circle cx="-35" cy="-3" r="2.2" fill="#fff"/>
+              <path d="M -46 5 Q -40 10 -34 5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+              <text x="-14" y="7" font-size="22" font-weight="900" fill="#232a34">小佳</text>
+              <g id="jackTagA" opacity="0">
+                <rect x="35" y="-14" width="26" height="24" rx="6" fill="#f4711f"/>
+                <text x="48" y="4" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">J</text>
+              </g>
+            </g>
+
+            <rect x="106" y="102" width="78" height="16" rx="6" fill="#f9c29b" stroke="#d4631c" stroke-width="2.2"/>
+            <rect x="78" y="118" width="134" height="156" rx="20" fill="#ffffff" stroke="#d8cfc0" stroke-width="2.8"/>
+
+            <!-- Candy Fill (Native SVG Double-Clip for iPad Safari Compatibility) -->
+            <g clip-path="url(#clipJackJar)">
+              <rect id="jackCandyRect" x="82" y="270" width="126" height="0" fill="#ffd1ad"/>
+              <g clip-path="url(#clipJackLevel)">
+                <g id="jackCandiesPattern" opacity="0"></g>
+              </g>
+            </g>
+
+            <rect x="82" y="122" width="44" height="148" rx="14" fill="url(#glassShine)"/>
+            <rect id="jackJarRim" x="78" y="118" width="134" height="156" rx="20" fill="none" stroke="#f4711f" stroke-width="3" opacity="0.45"/>
+
+            <g id="jackCountPill" transform="translate(145, 304)">
+              <rect x="-56" y="-17" width="112" height="34" rx="17" fill="#fff3ea" stroke="#f4711f" stroke-width="2.2"/>
+              <text id="jackCountTxt" x="0" y="7" text-anchor="middle" font-size="22" font-weight="900" fill="#c44f08">—</text>
+            </g>
+          </g>
+
+          <!-- TOM (Right Jar) -->
+          <g id="tomGroup">
+            <g transform="translate(395, 70)">
+              <circle cx="-40" cy="0" r="18" fill="#0aa5c9"/>
+              <circle cx="-45" cy="-3" r="2.2" fill="#fff"/>
+              <circle cx="-35" cy="-3" r="2.2" fill="#fff"/>
+              <path d="M -46 5 Q -40 10 -34 5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+              <text x="-14" y="7" font-size="22" font-weight="900" fill="#232a34">小樂</text>
+              <g id="tomTagA" opacity="0">
+                <rect x="35" y="-14" width="26" height="24" rx="6" fill="#0aa5c9"/>
+                <text x="48" y="4" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">T</text>
+              </g>
+            </g>
+
+            <rect x="356" y="102" width="78" height="16" rx="6" fill="#a2e2f2" stroke="#0884a3" stroke-width="2.2"/>
+            <rect x="328" y="118" width="134" height="156" rx="20" fill="#ffffff" stroke="#d8cfc0" stroke-width="2.8"/>
+
+            <g clip-path="url(#clipTomJar)">
+              <rect id="tomCandyRect" x="332" y="270" width="126" height="0" fill="#ade8f6"/>
+              <g clip-path="url(#clipTomLevel)">
+                <g id="tomCandiesPattern" opacity="0"></g>
+              </g>
+            </g>
+
+            <rect x="332" y="122" width="44" height="148" rx="14" fill="url(#glassShine)"/>
+            <rect id="tomJarRim" x="328" y="118" width="134" height="156" rx="20" fill="none" stroke="#0aa5c9" stroke-width="3" opacity="0.45"/>
+
+            <g id="tomCountPill" transform="translate(395, 304)">
+              <rect x="-56" y="-17" width="112" height="34" rx="17" fill="#eaf9fc" stroke="#0aa5c9" stroke-width="2.2"/>
+              <text id="tomCountTxt" x="0" y="7" text-anchor="middle" font-size="22" font-weight="900" fill="#057894">—</text>
+            </g>
+          </g>
+
+          <!-- Single-Layer Number Badges (1, 2) -->
+          <g id="badge1" transform="translate(216, 56)" opacity="0">
+            <circle cx="0" cy="0" r="15" fill="#f4711f" stroke="#fff" stroke-width="2.5"/>
+            <text x="0" y="6" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">1</text>
+          </g>
+          <g id="badge2" transform="translate(466, 56)" opacity="0">
+            <circle cx="0" cy="0" r="15" fill="#0aa5c9" stroke="#fff" stroke-width="2.5"/>
+            <text x="0" y="6" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">2</text>
+          </g>
+
+          <!-- Transfer Arc Trail -->
+          <path id="transferArc" d="" fill="none" stroke="#f0a500" stroke-width="3.5" stroke-dasharray="7 6" stroke-linecap="round" opacity="0"/>
+
+          <!-- Flying Candy Packet -->
+          <g id="flyingPack" opacity="0">
+            <circle cx="0" cy="0" r="28" fill="#fff8dc" stroke="#f0a500" stroke-width="3"/>
+            <g transform="translate(0, -10)">
+              <polygon points="-14,-4 -8,0 -14,4" fill="#e8467c"/>
+              <polygon points="14,-4 8,0 14,4" fill="#e8467c"/>
+              <rect x="-9" y="-5" width="18" height="10" rx="5" fill="#f4711f"/>
+            </g>
+            <text id="flyingPackTxt" x="0" y="15" text-anchor="middle" font-size="17" font-weight="900" fill="#9a5b00">200</text>
+          </g>
+
+          <!-- Step 6 Combine Banner -->
+          <g id="combineBanner" opacity="0">
+            <path d="M 145 322 C 145 334, 270 326, 270 335 C 270 326, 395 334, 395 322" fill="none" stroke="#8d5bd6" stroke-width="3.2" stroke-linecap="round"/>
+            <rect x="170" y="152" width="200" height="68" rx="18" fill="#ffffff" stroke="#8d5bd6" stroke-width="3.5"/>
+            <text x="270" y="178" text-anchor="middle" font-size="16" font-weight="800" fill="#6b3eb5">共有（加埋一齊）</text>
+            <text x="270" y="207" text-anchor="middle" font-size="23" font-weight="900" fill="#8d5bd6">1440 + 110 = 1550</text>
+          </g>
+
+          <!-- Phase 4 Master Dome Front Border + Shields -->
+          <g id="masterDomeFront" opacity="0">
+            <rect id="domeStroke" x="30" y="20" width="480" height="308" rx="28" fill="none" stroke="#8d5bd6" stroke-width="4.5"/>
+            <g transform="translate(270, 22)">
+              <rect x="-152" y="-16" width="304" height="32" rx="16" fill="#8d5bd6"/>
+              <text id="domeTitleTxt" x="0" y="6" text-anchor="middle" font-size="16.5" font-weight="900" fill="#fff">✨ 大玻璃罩總數：1500 + 50 = 1550</text>
+            </g>
+            <g id="domeShields" opacity="0">
+              <rect x="6" y="145" width="76" height="44" rx="10" fill="#fdecf2" stroke="#e8467c" stroke-width="2.2"/>
+              <text x="44" y="164" text-anchor="middle" font-size="13" font-weight="900" fill="#b82356">🚫 冇飛出</text>
+              <text x="44" y="181" text-anchor="middle" font-size="13" font-weight="900" fill="#b82356">冇食咗</text>
+              <rect x="458" y="145" width="76" height="44" rx="10" fill="#eaf9f0" stroke="#33b26a" stroke-width="2.2"/>
+              <text x="496" y="164" text-anchor="middle" font-size="13" font-weight="900" fill="#176c3d">🚫 冇外來</text>
+              <text x="496" y="181" text-anchor="middle" font-size="13" font-weight="900" fill="#176c3d">冇買多</text>
+            </g>
+            <g id="domeCenterBadge" transform="translate(270, 186)" opacity="0">
+              <rect x="-64" y="-22" width="128" height="44" rx="12" fill="#fff8e1" stroke="#f0a500" stroke-width="2.5"/>
+              <text x="0" y="-2" text-anchor="middle" font-size="14" font-weight="900" fill="#9a6700">全部喺入面</text>
+              <text x="0" y="15" text-anchor="middle" font-size="14" font-weight="900" fill="#9a6700">傳嚟傳去！</text>
+            </g>
+          </g>
+
+          <!-- Sole Guide Pen Tip (Track A) -->
+          <g id="penA" opacity="0">
+            <circle cx="0" cy="0" r="12" fill="rgba(29,53,87,0.16)"/>
+            <circle cx="0" cy="0" r="6" fill="#1d3557" stroke="#fff" stroke-width="2"/>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Track B: Pencil Scratchpad -->
+    <section class="track-card track-b">
+      <div class="track-header">
+        <span>✏️ 實戰鉛筆算草紙</span>
+        <span class="track-tag">1 支鉛筆・極簡代號速記</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgB" viewBox="0 0 460 340" aria-label="實戰鉛筆算草紙">
+          <defs>
+            <pattern id="gridPat" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#ece6cd" stroke-width="1"/>
+            </pattern>
+          </defs>
+
+          <rect x="0" y="0" width="460" height="340" fill="#fffdf2"/>
+          <rect x="0" y="0" width="460" height="340" fill="url(#gridPat)"/>
+          <line x1="22" y1="0" x2="22" y2="340" stroke="#f0d5cf" stroke-width="1.5"/>
+
+          <!-- Corner Legend -->
+          <g id="legendJ" opacity="0">
+            <rect x="34" y="10" width="92" height="26" rx="7" fill="#fff3ea" stroke="#f4711f" stroke-width="1.8"/>
+            <text x="80" y="28" text-anchor="middle" font-size="15" font-weight="900" fill="#c44f08">J = 小佳</text>
+          </g>
+          <g id="legendT" opacity="0">
+            <rect x="136" y="10" width="92" height="26" rx="7" fill="#eaf9fc" stroke="#0aa5c9" stroke-width="1.8"/>
+            <text x="182" y="28" text-anchor="middle" font-size="15" font-weight="900" fill="#057894">T = 小樂</text>
+          </g>
+
+          <!-- Master Top-Row Highlight Box -->
+          <rect id="masterBoxB" x="30" y="45" width="414" height="46" rx="10" fill="#f3ecfc" fill-opacity="0.7" stroke="#8d5bd6" stroke-width="3" opacity="0"/>
+
+          <!-- Row 0: Initial Values -->
+          <g id="scRow0J" opacity="0">
+            <rect x="36" y="50" width="152" height="36" rx="6" fill="#fff3ea" fill-opacity="0.85"/>
+            <text x="44" y="76" font-size="25" font-weight="900" fill="#c44f08">J</text>
+            <text x="64" y="76" font-size="24" font-weight="800" fill="#2b3440">: 1500</text>
+            <path id="ulJ0" d="M 78 82 L 166 82" fill="none" stroke="#f4711f" stroke-width="3" stroke-linecap="round"/>
+          </g>
+
+          <g id="scRow0T" opacity="0">
+            <rect x="272" y="50" width="166" height="36" rx="6" fill="#eaf9fc" fill-opacity="0.85"/>
+            <text x="282" y="76" font-size="25" font-weight="900" fill="#057894">T</text>
+            <text x="302" y="76" font-size="24" font-weight="800" fill="#2b3440">: 50</text>
+            <path id="ulT0" d="M 318 82 L 368 82" fill="none" stroke="#0aa5c9" stroke-width="3" stroke-linecap="round"/>
+          </g>
+
+          <!-- Middle Transfers Group -->
+          <g id="middleTransfersGroup">
+            <g id="scRow1" opacity="0">
+              <text x="44" y="122" font-size="22" font-weight="800" fill="#c44f08">−200 → 1300</text>
+              <path id="arr1" d="M 206 114 L 258 114 M 250 108 L 258 114 L 250 120" fill="none" stroke="#f0a500" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="278" y="122" font-size="22" font-weight="800" fill="#057894">+200 → 250</text>
+            </g>
+
+            <g id="scRow2" opacity="0">
+              <text x="44" y="164" font-size="22" font-weight="800" fill="#c44f08">+150 → 1450</text>
+              <path id="arr2" d="M 258 156 L 206 156 M 214 150 L 206 156 L 214 162" fill="none" stroke="#f0a500" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="278" y="164" font-size="22" font-weight="800" fill="#057894">−150 →</text>
+              <text id="scRow2TomQ" x="372" y="164" font-size="24" font-weight="900" fill="#8d5bd6" opacity="0">?</text>
+              <text id="scRow2TomAns" x="370" y="164" font-size="22" font-weight="900" fill="#057894" opacity="0">100</text>
+            </g>
+
+            <g id="scRow3" opacity="0">
+              <text x="44" y="206" font-size="22" font-weight="800" fill="#c44f08">−10  → 1440</text>
+              <path id="arr3" d="M 206 198 L 258 198 M 250 192 L 258 198 L 250 204" fill="none" stroke="#f0a500" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="278" y="206" font-size="22" font-weight="800" fill="#057894">+10  → 110</text>
+            </g>
+          </g>
+
+          <!-- Master Slash Over Middle Rows -->
+          <g id="masterSlashGroup" opacity="0">
+            <rect x="34" y="96" width="404" height="122" rx="8" fill="#fdecf2" fill-opacity="0.4"/>
+            <path id="slashLine1" d="M 46 210 L 424 102" fill="none" stroke="#e8467c" stroke-width="4.5" stroke-linecap="round"/>
+            <rect x="132" y="136" width="208" height="36" rx="18" fill="#e8467c"/>
+            <text x="236" y="160" text-anchor="middle" font-size="16.5" font-weight="900" fill="#fff">內部傳糖唔影響總數！</text>
+          </g>
+
+          <!-- Regular Sum -->
+          <g id="scSumRegular" opacity="0">
+            <path id="sumDivider" d="M 36 232 L 434 232" fill="none" stroke="#2b3440" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="36" y="246" width="398" height="48" rx="10" fill="#f3ecfc" stroke="#8d5bd6" stroke-width="2.2"/>
+            <text x="235" y="278" text-anchor="middle" font-size="25" font-weight="900" fill="#673ab7">共：1440 + 110 = 1550</text>
+          </g>
+
+          <!-- Master Shortcut Sum -->
+          <g id="scSumMaster" opacity="0">
+            <rect x="34" y="240" width="404" height="68" rx="14" fill="#fff8e1" stroke="#f0a500" stroke-width="3"/>
+            <text x="236" y="266" text-anchor="middle" font-size="16" font-weight="900" fill="#9a6700">⚡ 高手 5 秒考場寫法（一步搞掂）</text>
+            <text x="236" y="296" text-anchor="middle" font-size="26" font-weight="900" fill="#673ab7">1500 + 50 = 1550</text>
+            <path id="masterDoubleUl" d="M 122 303 L 350 303" fill="none" stroke="#8d5bd6" stroke-width="3" stroke-linecap="round"/>
+          </g>
+
+          <!-- Sole Guide Pen Tip (Track B) -->
+          <g id="penB" opacity="0">
+            <circle cx="0" cy="0" r="12" fill="rgba(29,53,87,0.16)"/>
+            <circle cx="0" cy="0" r="6" fill="#1d3557" stroke="#fff" stroke-width="2"/>
+          </g>
+        </svg>
+      </div>
+    </section>
+  </main>
+
+  <!-- 4. Zero-Occlusion Inline Interactive Quiz Bar -->
+  <section class="inline-quiz" id="inlineQuiz" aria-live="polite">
+    <div class="quiz-top">
+      <div class="quiz-prompt" id="quizPrompt"></div>
+      <button type="button" class="quiz-skip" id="quizSkipBtn">跳過 ⏭</button>
+    </div>
+    <div class="quiz-options" id="quizOptions"></div>
+    <div class="quiz-feedback" id="quizFeedback"></div>
+  </section>
+
+  <!-- 5. Celebration & Mantra + Similar Practice CTA -->
+  <section class="celebrate-bar" id="celebrateBar">
+    <div class="mantra-box">
+      <div class="mantra-label">🏆 考場實戰口訣（記住即快人十倍！）</div>
+      <div class="mantra-text">互相俾糖唔出界，總數不變直接加！</div>
+    </div>
+    <button type="button" class="challenge-cta" id="openPracticeBtn">🎯 挑戰類似題</button>
+  </section>
+
+  <!-- 6. Similar Practice Challenge (Inline Panel) -->
+  <section class="practice-panel" id="practicePanel">
+    <div class="practice-header">
+      <div class="practice-title">🎯 考場實戰類似題（試下 5 秒秒殺！）</div>
+      <div class="practice-actions">
+        <button type="button" class="mini-btn hint-btn" id="toggleHintBtn">✏️ 睇草稿提示</button>
+        <button type="button" class="mini-btn" id="nextPracticeBtn">🔄 換一題</button>
+        <button type="button" class="mini-btn" id="closePracticeBtn">返回動畫</button>
+      </div>
+    </div>
+    <div class="practice-q" id="practiceQ"></div>
+    <div class="practice-hint" id="practiceHint"></div>
+    <div class="quiz-options" id="practiceOptions"></div>
+    <div class="quiz-feedback" id="practiceFeedback"></div>
+    <div class="practice-verify" id="practiceVerify"></div>
+  </section>
+
+  <!-- 7. Bottom Dock: Subtitle + Equation + Touch Controls -->
+  <footer class="bottom-dock">
+    <div class="subtitle-box" id="subtitleBox"></div>
+    <div class="eq-bar" id="eqBar"></div>
+    <div class="controls-row">
+      <div class="ctrl-group">
+        <button type="button" class="ctrl-btn" id="btnPrev" aria-label="上一步">⏮ 上一步</button>
+        <button type="button" class="ctrl-btn primary" id="btnPlay" aria-label="播放或暫停">▶ 播放</button>
+        <button type="button" class="ctrl-btn" id="btnNext" aria-label="下一步">⏭ 下一步</button>
+        <button type="button" class="ctrl-btn" id="btnReplay" aria-label="重播">🔄</button>
+      </div>
+      <div class="ctrl-group">
+        <span class="step-counter" id="stepCounter">0 / 10</span>
+        <button type="button" class="ctrl-btn speed-btn" id="btnSpeed" aria-label="切換語速">🐢 0.75x 適中</button>
+        <button type="button" class="ctrl-btn" id="btnMute" aria-label="靜音開關">🔊</button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. CENTRALIZED CONFIG (Data, Clauses, Heteronyms, Steps)
+     ========================================================= */
+  const CONFIG = {
+    defaultSpeed: 0.75,
+    speeds: [
+      { value: 0.6,  label: '🐌 0.6x 超慢', iosRate: 0.45, stdRate: 0.60, pauseMs: 450 },
+      { value: 0.75, label: '🐢 0.75x 適中', iosRate: 0.62, stdRate: 0.75, pauseMs: 250 },
+      { value: 1.0,  label: '🚶 1.0x 正常', iosRate: 0.92, stdRate: 1.00, pauseMs: 0   },
+      { value: 1.2,  label: '🏃 1.2x 較快', iosRate: 1.15, stdRate: 1.20, pauseMs: 0   }
+    ],
+
+    clauses: [
+      { id: 0, html: '<span class="name-ul">小佳</span><span class="code-sup jack" id="supJ">J</span>原有 1500 顆糖，' },
+      { id: 1, html: '<span class="name-ul">小樂</span><span class="code-sup tom" id="supT">T</span>原有 50 顆糖，' },
+      { id: 2, html: '<span class="name-ul">小佳</span>給了<span class="name-ul">小樂</span> 200 顆糖，' },
+      { id: 3, html: '<span class="name-ul">小樂</span>還給<span class="name-ul">小佳</span> 150 顆糖，' },
+      { id: 4, html: '然後<span class="name-ul">小佳</span>又給了<span class="name-ul">小樂</span> 10 顆糖。' },
+      { id: 5, html: '現在<span class="name-ul">小佳</span>和<span class="name-ul">小樂</span>共有多少顆糖？' }
+    ],
+
+    /* Cantonese Heteronym & Tone Calibration Map */
+    HETERO_MAP: {
+      '還給': '環給',
+      '還咗': '環咗',
+      '還 150': '環 150',
+      '還150': '環150',
+      '還返': '環返',
+      '第一名': '第一明',
+      '第二名': '第二明',
+      '第幾名': '第幾明',
+      '最後一名': '最後一明',
+      '一排': '一牌',
+      '畫條': '劃條',
+      '畫線': '劃線',
+      '畫底線': '劃底線',
+      '畫出': '劃出',
+      '畫個': '劃個',
+      '唔畫': '唔劃',
+      '從左數': '從左嫂',
+      '從右數': '從右嫂',
+      '數一數': '嫂一嫂',
+      '數下': '嫂下',
+      '重演': '蟲演'
+    },
+
+    phases: [
+      { id: 0, label: '📖 讀題', startStep: 0, master: false },
+      { id: 1, label: '✏️ 記原有', startStep: 1, master: false },
+      { id: 2, label: '🍬 逐次過糖', startStep: 3, master: false },
+      { id: 3, label: '✅ 計共有', startStep: 6, master: false },
+      { id: 4, label: '✨ 高手思維', startStep: 8, master: true }
+    ],
+
+    steps: [
+      {
+        id: 0, phase: 0, clause: -1, duration: 1500,
+        quote: '',
+        think: '準備好未？按「播放」或者「下一步」，一邊讀題，一邊用鉛筆喺算草紙記錄！',
+        tts: '準備好未？按播放或者下一步，一邊讀題，一邊用鉛筆喺算草紙記錄！'
+      },
+      {
+        id: 1, phase: 1, clause: 0, duration: 2400,
+        quote: '題目寫住：「小佳原有 1500 顆糖，」',
+        think: '即刻用 J 代表小佳，喺算草紙記低 1500。',
+        tts: '題目寫住：小佳原有 1500 顆糖，即刻用 J 代表小佳，喺算草紙記低 1500。'
+      },
+      {
+        id: 2, phase: 1, clause: 1, duration: 2400,
+        quote: '題目再寫住：「小樂原有 50 顆糖，」',
+        think: '再用 T 代表小樂，喺隔離記低 50。',
+        tts: '題目再寫住：小樂原有 50 顆糖，再用 T 代表小樂，喺隔離記低 50。'
+      },
+      {
+        id: 3, phase: 2, clause: 2, duration: 3000,
+        quote: '題目話：「小佳給了小樂 200 顆糖，」',
+        think: '小佳減 200 剩 1300；小樂加 200 變 250。',
+        tts: '題目話：小佳給了小樂 200 顆糖，小佳減 200 剩 1300；小樂加 200 變 250。'
+      },
+      {
+        id: 4, phase: 2, clause: 3, duration: 3000,
+        quote: '題目話：「小樂還給小佳 150 顆糖，」',
+        think: '小佳加 150 變 1450；小樂原本 250，還咗 150 剩幾多？停一停估下！',
+        tts: '題目話：小樂還給小佳 150 顆糖，小佳加 150 變 1450；小樂原本 250，還咗 150 剩幾多？停一停估下！',
+        quiz: {
+          prompt: '🤔 停一停，估一估：小樂原本有 250 顆糖，還咗 150 顆俾小佳，小樂而家剩幾多顆？',
+          options: [
+            { text: '100 顆', correct: true,  fb: '🎉 啱晒！250 減 150 等於 100 顆！' },
+            { text: '400 顆', correct: false, fb: '再諗下～小樂係「還俾」小佳，自己嘅糖會變少唔係變多，要用減法！' },
+            { text: '150 顆', correct: false, fb: '差少少！150 係還出去嘅數量，試下計 250 減 150 等於幾多？' }
+          ]
+        }
+      },
+      {
+        id: 5, phase: 2, clause: 4, duration: 3000,
+        quote: '題目話：「然後小佳又給了小樂 10 顆糖。」',
+        think: '小佳由 1450 減 10 剩 1440；小樂由 100 加 10 變 110。',
+        tts: '小樂剩 100。題目話：然後小佳又給了小樂 10 顆糖。小佳由 1450 減 10 剩 1440；小樂由 100 加 10 變 110。'
+      },
+      {
+        id: 6, phase: 3, clause: 5, duration: 2800,
+        quote: '最後題目問：「現在小佳和小樂共有多少顆糖？」',
+        think: '「共有」即係加埋！1440 加 110，等於 1550 顆！',
+        tts: '最後題目問：現在小佳和小樂共有多少顆糖？共有即係加埋！1440 加 110，等於 1550 顆！'
+      },
+      {
+        id: 7, phase: 3, clause: 5, duration: 2200,
+        quote: '',
+        think: '答案係 1550 顆糖，即刻填落答題橫線！跟住睇埋 5 秒秒殺高手思維！',
+        tts: '答案係 1550 顆糖，即刻填落答題橫線！跟住睇埋 5 秒秒殺高手思維！'
+      },
+      {
+        id: 8, phase: 4, clause: -1, duration: 2800,
+        quote: '',
+        think: '✨ 高手思維：返去開頭，用大玻璃罩包住佢哋 2 個人！原有總數係 1500 加 50，即係 1550。',
+        tts: '高手思維：返去開頭，用大玻璃罩包住佢哋 2 個人！原有總數係 1500 加 50，即係 1550。'
+      },
+      {
+        id: 9, phase: 4, clause: -1, duration: 3600,
+        quote: '',
+        think: '睇真啲！糖果只係喺大玻璃罩入面傳嚟傳去，冇飛出界、冇外來糖。你估總數有冇變？',
+        tts: '睇真啲！糖果只係喺大玻璃罩入面傳嚟傳去，冇飛出界、冇外來糖。你估總數有冇變？',
+        quiz: {
+          prompt: '✨ 停一停，睇圖估一估：糖果只係喺大玻璃罩入面互相傳嚟傳去，而家共有幾多顆糖？',
+          options: [
+            { text: '冇變！一樣係 1550 顆', correct: true,  fb: '🏆 滿分直覺！冇出界又冇外來糖，總數由頭到尾都係 1550 顆！' },
+            { text: '多咗 200 顆',          correct: false, fb: '望望大玻璃罩外面～有冇新糖從外面飛入嚟？冇㗎！' },
+            { text: '少咗 150 顆',          correct: false, fb: '望望大玻璃罩外面～有冇糖俾人食咗或者跌出界？一顆都冇！' }
+          ]
+        }
+      },
+      {
+        id: 10, phase: 4, clause: -1, duration: 2800,
+        quote: '',
+        think: '考場見到問「共有」，又只係內部互相俾糖，直接劃走中間過程，計 1500 加 50 等於 1550，5 秒搞掂！',
+        tts: '考場見到問共有，又只係內部互相俾糖，直接劃走中間過程，計 1500 加 50 等於 1550，5 秒搞掂！'
+      }
+    ],
+
+    practiceBank: [
+      {
+        q: '小明原有 1200 粒波子，小美原有 80 粒波子，小明給了小美 300 粒波子，小美還給小明 120 粒波子，然後小明又給了小美 25 粒波子。現在小明和小美共有多少粒波子？',
+        aName: '小明', aCode: 'M', aVal: 1200,
+        bName: '小美', bCode: 'B', bVal: 80,
+        transfers: 'M ──300──► B，B ──120──► M，M ──25──► B（全部喺內部！）',
+        unit: '粒',
+        ans: 1280,
+        options: ['1280 粒', '1420 粒', '1155 粒'],
+        correctIdx: 0
+      },
+      {
+        q: '哥哥原有 800 元，妹妹原有 120 元，哥哥給了妹妹 150 元，妹妹還給哥哥 60 元，然後哥哥又給了妹妹 30 元。現在哥哥和妹妹共有多少元？',
+        aName: '哥哥', aCode: 'G', aVal: 800,
+        bName: '妹妹', bCode: 'K', bVal: 120,
+        transfers: 'G ──150──► K，K ──60──► G，G ──30──► K（全部喺內部！）',
+        unit: '元',
+        ans: 920,
+        options: ['1070 元', '920 元', '860 元'],
+        correctIdx: 1
+      },
+      {
+        q: '大籃原有 2000 顆星星紙，小籃原有 40 顆星星紙，從大籃搬 500 顆到小籃，再從小籃搬 200 顆回大籃，最後從大籃搬 50 顆到小籃。現在兩個籃共有多少顆星星紙？',
+        aName: '大籃', aCode: 'A', aVal: 2000,
+        bName: '小籃', bCode: 'B', bVal: 40,
+        transfers: 'A ──500──► B，B ──200──► A，A ──50──► B（全部喺兩個籃入面！）',
+        unit: '顆',
+        ans: 2040,
+        options: ['2340 顆', '1740 顆', '2040 顆'],
+        correctIdx: 2
+      },
+      {
+        q: '小文原有 650 張貼紙，小怡原有 150 張貼紙，小文給了小怡 100 張，小怡還給小文 80 張，然後小文又給了小怡 20 張。現在兩人共有多少張貼紙？',
+        aName: '小文', aCode: 'W', aVal: 650,
+        bName: '小怡', bCode: 'Y', bVal: 150,
+        transfers: 'W ──100──► Y，Y ──80──► W，W ──20──► Y（全部喺內部！）',
+        unit: '張',
+        ans: 800,
+        options: ['800 張', '760 張', '840 張'],
+        correctIdx: 0
+      }
+    ]
+  };
+
+  /* =========================================================
+     2. STATE & PURE MATH HELPERS
+     ========================================================= */
+  const state = {
+    stepIdx: 0,
+    p: 1,
+    playing: false,
+    singleStepMode: false,
+    speedIdx: 1, // 0.75x default
+    muted: false,
+    quizActive: false,
+    quizAnswered: {},
+    stepAnimDone: false,
+    stepSpeechDone: false,
+    lastFrameTs: 0,
+    // TTS chunking managed purely via RAF timestamps
+    ttsQueue: [],
+    ttsChunkIdx: 0,
+    ttsSpeaking: false,
+    ttsPauseUntil: 0,
+    ttsFallbackUntil: 0,
+    ttsRunToken: 0,
+    ttsOnComplete: null,
+    // Confetti
+    confetti: [],
+    confettiTriggered: false,
+    // Practice mode
+    practiceIdx: 0,
+    practiceSolved: false
+  };
+
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOut = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+  const easeInOut = (t) => {
+    const x = clamp01(t);
+    return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  };
+  const subP = (p, a, b) => clamp01((p - a) / (b - a));
+
+  /* 3-Flash Pure Function */
+  function flash3Fill(localP) {
+    if (localP <= 0) return 0;
+    if (localP < 0.58) {
+      const wave = Math.sin((localP / 0.58) * Math.PI * 6);
+      return 0.25 + 0.55 * Math.max(0, wave);
+    }
+    return 0.35;
+  }
+
+  /* =========================================================
+     3. WEB AUDIO SOFT SFX ENGINE
+     ========================================================= */
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (state.muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playSfx(type) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    try {
+      if (type === 'pop') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === 'whoosh') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(540, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.28);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.31);
+      } else if (type === 'ding') {
+        [660, 880].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.09, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.24);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.25);
+        });
+      } else if (type === 'celebrate') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.09);
+          gain.gain.setValueAtTime(0.09, now + i * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.45);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now + i * 0.09);
+          osc.stop(now + i * 0.09 + 0.48);
+        });
+      }
+    } catch (_) {}
+  }
+
+  /* =========================================================
+     4. CANTONESE TTS ENGINE (Heteronym + 2->兩 + iPad 3-Layer)
+     ========================================================= */
+  let hkVoice = null;
+  function loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const list = window.speechSynthesis.getVoices() || [];
+    hkVoice =
+      list.find(v => /zh[-_]HK/i.test(v.lang) && /Sin-?ji|Tracy|Danny|Cantonese|粵|廣東/i.test(v.name)) ||
+      list.find(v => /zh[-_]HK/i.test(v.lang)) ||
+      list.find(v => /yue/i.test(v.lang)) ||
+      list.find(v => /zh[-_]TW/i.test(v.lang)) ||
+      list.find(v => /zh/i.test(v.lang)) ||
+      null;
+  }
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function cleanForTTS(raw) {
+    if (!raw) return '';
+    let text = String(raw);
+    text = text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '');
+    text = text.replace(/[|｜\[\]【】「」『』✏️🍬✅✨📖🏆🎯⚡🚫]/g, '');
+
+    // 1. Lock ordinals & convert standalone 2 + classifier to 兩 (Safari-safe regex)
+    text = text.replace(/第\s*2/g, '第二');
+    text = text.replace(/(^|[^\d第])2\s*(個|隻|位|支|粒|罐|塊|把|條|根|顆|份|組|邊|排|箱|瓶|杯|張|本|件|架|輛|棵|朵|次|倍)/g, '$1兩$2');
+
+    // 2. Apply Cantonese heteronym & tone map
+    for (const [k, v] of Object.entries(CONFIG.HETERO_MAP)) {
+      text = text.split(k).join(v);
+    }
+
+    // 3. Math operators to spoken Cantonese
+    text = text.replace(/−/g, '減');
+    text = text.replace(/(\d)\s*-\s*(\d)/g, '$1減$2');
+    text = text.replace(/\+/g, '加');
+    text = text.replace(/×/g, '乘');
+    text = text.replace(/÷/g, '除');
+    text = text.replace(/=/g, '等於');
+
+    return text.replace(/\s+/g, ' ').trim();
+  }
+
+  function stopTTS() {
+    state.ttsRunToken++;
+    state.ttsQueue = [];
+    state.ttsChunkIdx = 0;
+    state.ttsSpeaking = false;
+    state.ttsPauseUntil = 0;
+    state.ttsFallbackUntil = 0;
+    state.ttsOnComplete = null;
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+  }
+
+  function speakText(rawText, onComplete) {
+    stopTTS();
+    const cleaned = cleanForTTS(rawText);
+    const speedObj = CONFIG.speeds[state.speedIdx];
+
+    if (!cleaned || state.muted || !('speechSynthesis' in window)) {
+      const estMs = Math.max(900, (cleaned.length * 145) / speedObj.value);
+      state.ttsFallbackUntil = performance.now() + estMs;
+      state.ttsOnComplete = onComplete;
+      return;
+    }
+
+    const myToken = state.ttsRunToken;
+    state.ttsOnComplete = onComplete;
+
+    // Layer 2 (iPad Slow-Speed Bulletproof): Punctuation chunking when speed <= 0.75x
+    if (speedObj.value <= 0.75) {
+      const parts = cleaned.split(/[，。、：；！？]+/).map(s => s.trim()).filter(Boolean);
+      state.ttsQueue = parts.length ? parts : [cleaned];
+    } else {
+      state.ttsQueue = [cleaned];
+    }
+    state.ttsChunkIdx = 0;
+    speakNextChunk(myToken);
+  }
+
+  function speakNextChunk(token) {
+    if (token !== state.ttsRunToken) return;
+    if (state.ttsChunkIdx >= state.ttsQueue.length) {
+      state.ttsSpeaking = false;
+      state.ttsFallbackUntil = 0;
+      const cb = state.ttsOnComplete;
+      state.ttsOnComplete = null;
+      if (cb) cb();
+      return;
+    }
+
+    const chunk = state.ttsQueue[state.ttsChunkIdx];
+    const speedObj = CONFIG.speeds[state.speedIdx];
+    const u = new SpeechSynthesisUtterance(chunk);
+
+    // Layer 1: Set lang & voice FIRST, then set mapped rate
+    u.lang = 'zh-HK';
+    if (hkVoice) u.voice = hkVoice;
+    u.rate = isIOS ? speedObj.iosRate : speedObj.stdRate;
+    u.pitch = 1.0;
+
+    state.ttsSpeaking = true;
+    const safeMs = Math.max(3500, (chunk.length * 420) / speedObj.value + 2200);
+    state.ttsFallbackUntil = performance.now() + safeMs;
+
+    const finishChunk = () => {
+      if (token !== state.ttsRunToken) return;
+      state.ttsSpeaking = false;
+      state.ttsFallbackUntil = 0;
+      state.ttsChunkIdx++;
+      if (state.ttsChunkIdx < state.ttsQueue.length && speedObj.pauseMs > 0) {
+        state.ttsPauseUntil = performance.now() + speedObj.pauseMs;
+      } else {
+        speakNextChunk(token);
+      }
+    };
+
+    u.onend = finishChunk;
+    u.onerror = finishChunk;
+
+    try {
+      window.speechSynthesis.speak(u);
+    } catch (_) {
+      finishChunk();
+    }
+  }
+
+  /* =========================================================
+     5. DOM & SVG INITIALIZATION
+     ========================================================= */
+  const el = {
+    phasePills: document.getElementById('phasePills'),
+    qTextZh: document.getElementById('qTextZh'),
+    subtitleBox: document.getElementById('subtitleBox'),
+    eqBar: document.getElementById('eqBar'),
+    stepCounter: document.getElementById('stepCounter'),
+    btnPrev: document.getElementById('btnPrev'),
+    btnPlay: document.getElementById('btnPlay'),
+    btnNext: document.getElementById('btnNext'),
+    btnReplay: document.getElementById('btnReplay'),
+    btnSpeed: document.getElementById('btnSpeed'),
+    btnMute: document.getElementById('btnMute'),
+    inlineQuiz: document.getElementById('inlineQuiz'),
+    quizPrompt: document.getElementById('quizPrompt'),
+    quizOptions: document.getElementById('quizOptions'),
+    quizFeedback: document.getElementById('quizFeedback'),
+    quizSkipBtn: document.getElementById('quizSkipBtn'),
+    celebrateBar: document.getElementById('celebrateBar'),
+    openPracticeBtn: document.getElementById('openPracticeBtn'),
+    practicePanel: document.getElementById('practicePanel'),
+    practiceQ: document.getElementById('practiceQ'),
+    practiceHint: document.getElementById('practiceHint'),
+    practiceOptions: document.getElementById('practiceOptions'),
+    practiceFeedback: document.getElementById('practiceFeedback'),
+    practiceVerify: document.getElementById('practiceVerify'),
+    toggleHintBtn: document.getElementById('toggleHintBtn'),
+    nextPracticeBtn: document.getElementById('nextPracticeBtn'),
+    closePracticeBtn: document.getElementById('closePracticeBtn'),
+    trackATag: document.getElementById('trackATag')
+  };
+
+  CONFIG.phases.forEach(ph => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'phase-pill' + (ph.master ? ' master-pill' : '');
+    btn.dataset.phaseId = ph.id;
+    btn.textContent = ph.label;
+    btn.addEventListener('click', () => {
+      playSfx('pop');
+      closePractice();
+      state.singleStepMode = false;
+      goToStep(ph.startStep, true, true);
+    });
+    el.phasePills.appendChild(btn);
+  });
+
+  el.qTextZh.innerHTML = CONFIG.clauses.map(c =>
+    `<span class="q-clause" id="clause-${c.id}">${c.html}</span>`
+  ).join('');
+
+  function populateJarCandies(groupId, baseX, colors) {
+    const g = document.getElementById(groupId);
+    let html = '';
+    for (let row = 0; row < 7; row++) {
+      for (let col = 0; col < 5; col++) {
+        const cx = baseX + 16 + col * 23 + (row % 2 ? 7 : 0);
+        const cy = 260 - row * 20;
+        const rot = ((row * 37 + col * 53) % 50) - 25;
+        const color = colors[(row + col) % colors.length];
+        html += `<g transform="translate(${cx},${cy}) rotate(${rot})">
+          <polygon points="-9,-3 -5,0 -9,3" fill="${color}" opacity="0.85"/>
+          <polygon points="9,-3 5,0 9,3" fill="${color}" opacity="0.85"/>
+          <rect x="-6" y="-4" width="12" height="8" rx="4" fill="${color}"/>
+          <line x1="-2" y1="-3" x2="2" y2="3" stroke="#fff" stroke-width="1.3" opacity="0.7"/>
+        </g>`;
+      }
+    }
+    g.innerHTML = html;
+  }
+  populateJarCandies('jackCandiesPattern', 82, ['#f4711f', '#ff9f43', '#f0a500', '#e8467c', '#ff6b6b']);
+  populateJarCandies('tomCandiesPattern', 332, ['#0aa5c9', '#38bdf8', '#33b26a', '#8d5bd6', '#f0a500']);
+
+  const strokeIds = ['ulJ0', 'ulT0', 'arr1', 'arr2', 'arr3', 'sumDivider', 'slashLine1', 'masterDoubleUl', 'ansD1', 'ansD2', 'ansD3', 'ansD4', 'ansCheck'];
+  const strokeLens = {};
+  strokeIds.forEach(id => {
+    const node = document.getElementById(id);
+    if (node && typeof node.getTotalLength === 'function') {
+      const len = Math.max(1, node.getTotalLength());
+      strokeLens[id] = len;
+      node.style.strokeDasharray = len;
+      node.style.strokeDashoffset = len;
+    }
+  });
+
+  function setStrokeProgress(id, prog) {
+    const node = document.getElementById(id);
+    if (!node || !strokeLens[id]) return;
+    const len = strokeLens[id];
+    node.style.strokeDashoffset = len * (1 - clamp01(prog));
+  }
+
+  function setJarVisual(side, val, visible) {
+    const isJack = side === 'jack';
+    const rect = document.getElementById(side + 'CandyRect');
+    const clipRect = document.getElementById(isJack ? 'clipJackRect' : 'clipTomRect');
+    const pat = document.getElementById(side + 'CandiesPattern');
+    const txt = document.getElementById(side + 'CountTxt');
+    const rim = document.getElementById(side + 'JarRim');
+
+    if (!visible) {
+      rect.setAttribute('y', 270);
+      rect.setAttribute('height', 0);
+      clipRect.setAttribute('y', 270);
+      clipRect.setAttribute('height', 0);
+      pat.setAttribute('opacity', 0);
+      txt.textContent = '—';
+      rim.setAttribute('opacity', 0.3);
+      return;
+    }
+
+    const numVal = typeof val === 'number' ? val : 100;
+    const norm = numVal <= 0 ? 0 : Math.pow(Math.min(numVal, 1600) / 1600, 0.44);
+    const h = Math.round(norm * 138);
+    const topY = 270 - h;
+    rect.setAttribute('y', topY);
+    rect.setAttribute('height', h);
+    clipRect.setAttribute('y', topY);
+    clipRect.setAttribute('height', h);
+    pat.setAttribute('opacity', h > 8 ? 0.92 : 0);
+    txt.textContent = val === '?' ? '?' : `${val}`;
+    rim.setAttribute('opacity', 0.85);
+  }
+
+  function setPen(which, x, y, show) {
+    const penA = document.getElementById('penA');
+    const penB = document.getElementById('penB');
+    const penAns = document.getElementById('penAns');
+    penA.setAttribute('opacity', 0);
+    penB.setAttribute('opacity', 0);
+    penAns.setAttribute('opacity', 0);
+    if (!show) return;
+    const target = which === 'A' ? penA : which === 'B' ? penB : penAns;
+    target.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+    target.setAttribute('opacity', 1);
+  }
+
+  function quadPt(x0, y0, cx, cy, x1, y1, t) {
+    const u = 1 - t;
+    return {
+      x: u * u * x0 + 2 * u * t * cx + t * t * x1,
+      y: u * u * y0 + 2 * u * t * cy + t * t * y1
+    };
+  }
+
+  function setFlyingCandy(fromSide, label, t, visible) {
+    const pack = document.getElementById('flyingPack');
+    const arc = document.getElementById('transferArc');
+    const txt = document.getElementById('flyingPackTxt');
+
+    if (!visible) {
+      pack.setAttribute('opacity', 0);
+      arc.setAttribute('opacity', 0);
+      return;
+    }
+
+    const fromJ = fromSide === 'J';
+    const x0 = fromJ ? 145 : 395;
+    const y0 = fromJ ? 168 : 186;
+    const cx = 270;
+    const cy = fromJ ? 42 : 76;
+    const x1 = fromJ ? 395 : 145;
+    const y1 = fromJ ? 168 : 186;
+
+    arc.setAttribute('d', `M ${x0} ${y0} Q ${cx} ${cy} ${x1} ${y1}`);
+    arc.setAttribute('opacity', 0.85);
+
+    const et = easeInOut(t);
+    const pt = quadPt(x0, y0, cx, cy, x1, y1, et);
+    const sc = t < 0.15 ? lerp(0.35, 1.05, t / 0.15)
+             : t > 0.85 ? lerp(1.05, 0.35, (t - 0.85) / 0.15)
+             : 1.0 + 0.12 * Math.sin(Math.PI * t);
+
+    pack.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) scale(${sc.toFixed(3)})`);
+    pack.setAttribute('opacity', t > 0.98 ? 0 : 1);
+    txt.textContent = label;
+  }
+
+  /* =========================================================
+     6. PURE FUNCTION RENDERER: render(stepIdx, p)
+     ========================================================= */
+  function render(stepIdx, p) {
+    const step = CONFIG.steps[stepIdx];
+
+    CONFIG.clauses.forEach(c => {
+      const node = document.getElementById(`clause-${c.id}`);
+      node.classList.toggle('active', step.clause === c.id);
+      node.classList.toggle('read', step.clause > c.id);
+    });
+    document.getElementById('supJ').classList.toggle('visible', stepIdx >= 1);
+    document.getElementById('supT').classList.toggle('visible', stepIdx >= 2);
+
+    document.querySelectorAll('.phase-pill').forEach(btn => {
+      const phId = Number(btn.dataset.phaseId);
+      btn.classList.toggle('active', phId === step.phase);
+      btn.classList.toggle('done', phId < step.phase);
+    });
+    el.stepCounter.textContent = `${stepIdx} / ${CONFIG.steps.length - 1}`;
+    el.btnPrev.disabled = stepIdx === 0;
+    el.btnNext.disabled = stepIdx === CONFIG.steps.length - 1 && !state.quizActive;
+
+    let subHtml = '';
+    if (step.quote) {
+      subHtml += `<span class="quote-badge">${step.quote}</span> `;
+    }
+    subHtml += `<span class="think-text">${step.think}</span>`;
+    el.subtitleBox.innerHTML = subHtml;
+
+    const hlJack = document.getElementById('hlJack');
+    const hlTom = document.getElementById('hlTom');
+    const badge1 = document.getElementById('badge1');
+    const badge2 = document.getElementById('badge2');
+    const combineBanner = document.getElementById('combineBanner');
+    const domeBack = document.getElementById('masterDomeBack');
+    const domeFront = document.getElementById('masterDomeFront');
+    const domeShields = document.getElementById('domeShields');
+    const domeCenter = document.getElementById('domeCenterBadge');
+
+    hlJack.setAttribute('opacity', 0);
+    hlTom.setAttribute('opacity', 0);
+    badge1.setAttribute('opacity', 0);
+    badge2.setAttribute('opacity', 0);
+    combineBanner.setAttribute('opacity', 0);
+    domeBack.setAttribute('opacity', 0);
+    domeFront.setAttribute('opacity', 0);
+    domeShields.setAttribute('opacity', 0);
+    domeCenter.setAttribute('opacity', 0);
+    setFlyingCandy('J', '', 0, false);
+    setPen('', 0, 0, false);
+
+    document.getElementById('jackTagA').setAttribute('opacity', stepIdx >= 1 ? 1 : 0);
+    document.getElementById('tomTagA').setAttribute('opacity', stepIdx >= 2 ? 1 : 0);
+
+    const legendJ = document.getElementById('legendJ');
+    const legendT = document.getElementById('legendT');
+    const scRow0J = document.getElementById('scRow0J');
+    const scRow0T = document.getElementById('scRow0T');
+    const scRow1 = document.getElementById('scRow1');
+    const scRow2 = document.getElementById('scRow2');
+    const scRow2TomQ = document.getElementById('scRow2TomQ');
+    const scRow2TomAns = document.getElementById('scRow2TomAns');
+    const scRow3 = document.getElementById('scRow3');
+    const scSumRegular = document.getElementById('scSumRegular');
+    const scSumMaster = document.getElementById('scSumMaster');
+    const masterBoxB = document.getElementById('masterBoxB');
+    const masterSlashGroup = document.getElementById('masterSlashGroup');
+    const middleGroup = document.getElementById('middleTransfersGroup');
+
+    legendJ.setAttribute('opacity', stepIdx >= 1 ? 1 : 0);
+    legendT.setAttribute('opacity', stepIdx >= 2 ? 1 : 0);
+    scRow0J.setAttribute('opacity', stepIdx > 1 ? 1 : 0);
+    scRow0T.setAttribute('opacity', stepIdx > 2 ? 1 : 0);
+    scRow1.setAttribute('opacity', stepIdx > 3 ? 1 : 0);
+    scRow2.setAttribute('opacity', stepIdx > 4 ? 1 : 0);
+    scRow2TomQ.setAttribute('opacity', 0);
+    scRow2TomAns.setAttribute('opacity', stepIdx > 4 ? 1 : 0);
+    scRow3.setAttribute('opacity', stepIdx > 5 ? 1 : 0);
+    scSumRegular.setAttribute('opacity', (stepIdx > 6 && stepIdx < 8) ? 1 : 0);
+    scSumMaster.setAttribute('opacity', 0);
+    masterBoxB.setAttribute('opacity', 0);
+    masterSlashGroup.setAttribute('opacity', 0);
+    middleGroup.setAttribute('opacity', 1);
+
+    setStrokeProgress('ulJ0', stepIdx > 1 ? 1 : 0);
+    setStrokeProgress('ulT0', stepIdx > 2 ? 1 : 0);
+    setStrokeProgress('arr1', stepIdx > 3 ? 1 : 0);
+    setStrokeProgress('arr2', stepIdx > 4 ? 1 : 0);
+    setStrokeProgress('arr3', stepIdx > 5 ? 1 : 0);
+    setStrokeProgress('sumDivider', (stepIdx > 6 && stepIdx < 8) ? 1 : 0);
+    setStrokeProgress('slashLine1', 0);
+    setStrokeProgress('masterDoubleUl', 0);
+
+    const ansDigits = document.getElementById('ansDigits');
+    const ansCheck = document.getElementById('ansCheck');
+    if (stepIdx < 7) {
+      ansDigits.setAttribute('opacity', 0);
+      ansCheck.setAttribute('opacity', 0);
+      ['ansD1','ansD2','ansD3','ansD4','ansCheck'].forEach(id => setStrokeProgress(id, 0));
+    } else if (stepIdx > 7) {
+      ansDigits.setAttribute('opacity', 1);
+      ansCheck.setAttribute('opacity', 1);
+      ['ansD1','ansD2','ansD3','ansD4','ansCheck'].forEach(id => setStrokeProgress(id, 1));
+    }
+
+    el.trackATag.textContent = stepIdx >= 8 ? '✨ 整體觀・拉馬努金式直覺' : '實物動畫睇清原理';
+
+    let eqHtml = '<span class="eq-chip neutral">✏️ 邊讀題、邊記數，算式會喺度同步更新</span>';
+
+    if (stepIdx === 0) {
+      setJarVisual('jack', 0, false);
+      setJarVisual('tom', 0, false);
+    }
+
+    else if (stepIdx === 1) {
+      const pA = subP(p, 0.0, 0.50);
+      const pB = subP(p, 0.52, 0.96);
+      const val = Math.round(1500 * easeOut(pA));
+      setJarVisual('jack', val, pA > 0.02);
+      setJarVisual('tom', 0, false);
+
+      hlJack.setAttribute('opacity', pA > 0 ? 1 : 0);
+      hlJack.setAttribute('fill-opacity', flash3Fill(pA));
+
+      if (p < 0.50) {
+        setPen('A', lerp(100, 145, pA), lerp(150, 290, pA), true);
+      } else {
+        scRow0J.setAttribute('opacity', easeOut(pB));
+        setStrokeProgress('ulJ0', pB);
+        setPen('B', lerp(44, 170, pB), 78, pB < 0.98);
+      }
+      eqHtml = `<span class="eq-chip jack">J 小佳：${val}</span>`;
+    }
+
+    else if (stepIdx === 2) {
+      const pA = subP(p, 0.0, 0.50);
+      const pB = subP(p, 0.52, 0.96);
+      const valT = Math.round(50 * easeOut(pA));
+      setJarVisual('jack', 1500, true);
+      setJarVisual('tom', valT, pA > 0.02);
+
+      hlTom.setAttribute('opacity', pA > 0 ? 1 : 0);
+      hlTom.setAttribute('fill-opacity', flash3Fill(pA));
+
+      if (p < 0.50) {
+        setPen('A', lerp(350, 395, pA), lerp(150, 290, pA), true);
+      } else {
+        scRow0T.setAttribute('opacity', easeOut(pB));
+        setStrokeProgress('ulT0', pB);
+        setPen('B', lerp(282, 372, pB), 78, pB < 0.98);
+      }
+      eqHtml = `<span class="eq-chip jack">J 小佳：1500</span><span class="eq-chip tom">T 小樂：${valT}</span>`;
+    }
+
+    else if (stepIdx === 3) {
+      const pFly = subP(p, 0.08, 0.54);
+      const pB = subP(p, 0.58, 0.96);
+      const curJ = Math.round(lerp(1500, 1300, easeInOut(pFly)));
+      const curT = Math.round(lerp(50, 250, easeInOut(pFly)));
+      setJarVisual('jack', curJ, true);
+      setJarVisual('tom', curT, true);
+
+      if (p < 0.56) {
+        setFlyingCandy('J', '200', pFly, pFly > 0 && pFly < 1);
+        const pt = quadPt(145, 168, 270, 42, 395, 168, easeInOut(pFly));
+        setPen('A', pt.x, pt.y + 34, pFly > 0 && pFly < 1);
+      } else {
+        scRow1.setAttribute('opacity', easeOut(pB));
+        setStrokeProgress('arr1', pB);
+        setPen('B', lerp(44, 410, pB), 122, pB < 0.98);
+        hlJack.setAttribute('opacity', 0.45); hlJack.setAttribute('fill-opacity', 0.15);
+        hlTom.setAttribute('opacity', 0.45);  hlTom.setAttribute('fill-opacity', 0.15);
+      }
+      eqHtml = `<span class="eq-chip jack">J：1500 − 200 = ${curJ}</span><span class="eq-chip tom">T：50 + 200 = ${curT}</span>`;
+    }
+
+    else if (stepIdx === 4) {
+      const pFly = subP(p, 0.08, 0.54);
+      const pB = subP(p, 0.58, 0.96);
+      const answered = !!state.quizAnswered[4];
+      const curJ = Math.round(lerp(1300, 1450, easeInOut(pFly)));
+      const curT = answered ? 100 : (pFly < 0.95 ? Math.round(lerp(250, 100, easeInOut(pFly))) : '?');
+
+      setJarVisual('jack', curJ, true);
+      setJarVisual('tom', curT, true);
+
+      if (p < 0.56) {
+        setFlyingCandy('T', '150', pFly, pFly > 0 && pFly < 1);
+        const pt = quadPt(395, 186, 270, 76, 145, 186, easeInOut(pFly));
+        setPen('A', pt.x, pt.y + 34, pFly > 0 && pFly < 1);
+      } else {
+        scRow2.setAttribute('opacity', easeOut(pB));
+        setStrokeProgress('arr2', pB);
+        scRow2TomQ.setAttribute('opacity', answered ? 0 : easeOut(pB));
+        scRow2TomAns.setAttribute('opacity', answered ? 1 : 0);
+        setPen('B', lerp(44, 390, pB), 164, pB < 0.98);
+        hlTom.setAttribute('opacity', 0.85);
+        hlTom.setAttribute('fill-opacity', 0.22);
+      }
+      eqHtml = `<span class="eq-chip jack">J：1300 + 150 = ${curJ}</span><span class="eq-chip tom">T：250 − 150 = ${answered ? '100' : '?'}</span>`;
+    }
+
+    else if (stepIdx === 5) {
+      const pFly = subP(p, 0.10, 0.55);
+      const pB = subP(p, 0.58, 0.96);
+      const curJ = Math.round(lerp(1450, 1440, easeInOut(pFly)));
+      const curT = Math.round(lerp(100, 110, easeInOut(pFly)));
+      setJarVisual('jack', curJ, true);
+      setJarVisual('tom', curT, true);
+
+      if (p < 0.56) {
+        setFlyingCandy('J', '10', pFly, pFly > 0 && pFly < 1);
+        const pt = quadPt(145, 168, 270, 42, 395, 168, easeInOut(pFly));
+        setPen('A', pt.x, pt.y + 34, pFly > 0 && pFly < 1);
+      } else {
+        scRow3.setAttribute('opacity', easeOut(pB));
+        setStrokeProgress('arr3', pB);
+        setPen('B', lerp(44, 410, pB), 206, pB < 0.98);
+        hlJack.setAttribute('opacity', 0.45); hlJack.setAttribute('fill-opacity', 0.15);
+        hlTom.setAttribute('opacity', 0.45);  hlTom.setAttribute('fill-opacity', 0.15);
+      }
+      eqHtml = `<span class="eq-chip jack">J：1450 − 10 = ${curJ}</span><span class="eq-chip tom">T：100 + 10 = ${curT}</span>`;
+    }
+
+    else if (stepIdx === 6) {
+      const pA = subP(p, 0.0, 0.56);
+      const pB = subP(p, 0.58, 0.96);
+      setJarVisual('jack', 1440, true);
+      setJarVisual('tom', 110, true);
+
+      hlJack.setAttribute('opacity', 1);
+      hlJack.setAttribute('fill-opacity', flash3Fill(pA));
+      hlTom.setAttribute('opacity', 1);
+      hlTom.setAttribute('fill-opacity', flash3Fill(pA));
+
+      const bScale = easeOut(subP(pA, 0.58, 0.92));
+      badge1.setAttribute('opacity', bScale);
+      badge1.setAttribute('transform', `translate(216, 56) scale(${0.5 + 0.5 * bScale})`);
+      badge2.setAttribute('opacity', bScale);
+      badge2.setAttribute('transform', `translate(466, 56) scale(${0.5 + 0.5 * bScale})`);
+
+      combineBanner.setAttribute('opacity', easeOut(subP(p, 0.36, 0.65)));
+
+      if (p < 0.56) {
+        setPen('A', lerp(145, 395, pA), 296, true);
+      } else {
+        scSumRegular.setAttribute('opacity', easeOut(pB));
+        setStrokeProgress('sumDivider', subP(pB, 0, 0.4));
+        setPen('B', lerp(50, 405, pB), 278, pB < 0.98);
+      }
+      eqHtml = `<span class="eq-chip total">共有：1440 + 110 = 1550（顆）</span>`;
+    }
+
+    else if (stepIdx === 7) {
+      setJarVisual('jack', 1440, true);
+      setJarVisual('tom', 110, true);
+      combineBanner.setAttribute('opacity', 1);
+      scSumRegular.setAttribute('opacity', 1);
+      setStrokeProgress('sumDivider', 1);
+
+      const fadeOut = 1 - easeOut(subP(p, 0, 0.35));
+      badge1.setAttribute('opacity', fadeOut);
+      badge2.setAttribute('opacity', fadeOut);
+
+      ansDigits.setAttribute('opacity', 1);
+      setStrokeProgress('ansD1', subP(p, 0.05, 0.24));
+      setStrokeProgress('ansD2', subP(p, 0.24, 0.48));
+      setStrokeProgress('ansD3', subP(p, 0.48, 0.72));
+      setStrokeProgress('ansD4', subP(p, 0.72, 0.92));
+      const ck = subP(p, 0.90, 1.00);
+      ansCheck.setAttribute('opacity', ck > 0 ? 1 : 0);
+      setStrokeProgress('ansCheck', ck);
+
+      setPen('ANS', lerp(22, 102, subP(p, 0.05, 0.92)), 20, p < 0.96);
+
+      eqHtml = `<span class="eq-chip total">✅ 作答完成：共有 1550 顆糖</span>`;
+    }
+
+    else if (stepIdx === 8) {
+      const pDome = easeOut(subP(p, 0.05, 0.65));
+      const pBox = easeOut(subP(p, 0.55, 0.95));
+      setJarVisual('jack', 1500, true);
+      setJarVisual('tom', 50, true);
+
+      domeBack.setAttribute('opacity', pDome);
+      domeFront.setAttribute('opacity', pDome);
+      document.getElementById('domeFill').setAttribute('fill-opacity', flash3Fill(subP(p, 0.05, 0.75)) * 0.85);
+
+      masterBoxB.setAttribute('opacity', pBox);
+      middleGroup.setAttribute('opacity', lerp(1, 0.45, pBox));
+
+      if (p < 0.55) {
+        setPen('A', lerp(60, 480, subP(p, 0.05, 0.55)), 24, true);
+      } else {
+        setPen('B', lerp(36, 434, pBox), 46, pBox < 0.96);
+      }
+      eqHtml = `<span class="eq-chip total">✨ 大玻璃罩原有總數：1500 + 50 = 1550</span>`;
+    }
+
+    else if (stepIdx === 9) {
+      domeBack.setAttribute('opacity', 1);
+      domeFront.setAttribute('opacity', 1);
+      domeCenter.setAttribute('opacity', easeOut(subP(p, 0.15, 0.40)));
+      masterBoxB.setAttribute('opacity', 1);
+      middleGroup.setAttribute('opacity', 0.85);
+
+      if (p < 0.34) {
+        const t = subP(p, 0.02, 0.33);
+        setJarVisual('jack', Math.round(lerp(1500, 1300, easeInOut(t))), true);
+        setJarVisual('tom', Math.round(lerp(50, 250, easeInOut(t))), true);
+        setFlyingCandy('J', '200', t, true);
+      } else if (p < 0.67) {
+        const t = subP(p, 0.35, 0.66);
+        setJarVisual('jack', Math.round(lerp(1300, 1450, easeInOut(t))), true);
+        setJarVisual('tom', Math.round(lerp(250, 100, easeInOut(t))), true);
+        setFlyingCandy('T', '150', t, true);
+      } else {
+        const t = subP(p, 0.68, 0.96);
+        setJarVisual('jack', Math.round(lerp(1450, 1440, easeInOut(t))), true);
+        setJarVisual('tom', Math.round(lerp(100, 110, easeInOut(t))), true);
+        setFlyingCandy('J', '10', t, t < 0.98);
+      }
+
+      const pulse = 0.78 + 0.22 * Math.sin(p * Math.PI * 6);
+      domeShields.setAttribute('opacity', pulse);
+
+      eqHtml = `<span class="eq-chip total">✨ 內部傳糖（200 →、← 150、10 →）｜冇出界、冇外來糖！</span>`;
+    }
+
+    else if (stepIdx === 10) {
+      const pSlash = subP(p, 0.05, 0.45);
+      const pMaster = subP(p, 0.45, 0.95);
+      setJarVisual('jack', 1440, true);
+      setJarVisual('tom', 110, true);
+      domeBack.setAttribute('opacity', 1);
+      domeFront.setAttribute('opacity', 1);
+      domeShields.setAttribute('opacity', 1);
+      domeCenter.setAttribute('opacity', 1);
+
+      masterBoxB.setAttribute('opacity', 1);
+      middleGroup.setAttribute('opacity', 0.35);
+      masterSlashGroup.setAttribute('opacity', easeOut(pSlash));
+      setStrokeProgress('slashLine1', pSlash);
+
+      scSumMaster.setAttribute('opacity', easeOut(pMaster));
+      setStrokeProgress('masterDoubleUl', subP(pMaster, 0.35, 1));
+
+      if (p < 0.45) {
+        setPen('B', lerp(46, 424, pSlash), lerp(210, 102, pSlash), true);
+      } else {
+        setPen('B', lerp(122, 350, pMaster), 303, pMaster < 0.96);
+      }
+
+      eqHtml = `<span class="eq-chip total">⚡ 高手秒殺算式：1500 + 50 = 1550（顆）</span>`;
+    }
+
+    el.eqBar.innerHTML = eqHtml;
+
+    const showCelebrate = (stepIdx === 10 && p >= 0.85);
+    el.celebrateBar.classList.toggle('show', showCelebrate);
+    if (showCelebrate && !state.confettiTriggered) {
+      state.confettiTriggered = true;
+      playSfx('celebrate');
+      launchConfetti();
+    }
+  }
+
+  /* =========================================================
+     7. STEP NAVIGATION & INLINE QUIZ LOGIC
+     ========================================================= */
+  function hideQuiz() {
+    state.quizActive = false;
+    el.inlineQuiz.classList.remove('show');
+    el.quizFeedback.textContent = '';
+    el.quizFeedback.className = 'quiz-feedback';
+  }
+
+  function showQuizForStep(stepIdx) {
+    const step = CONFIG.steps[stepIdx];
+    if (!step.quiz || state.quizAnswered[stepIdx]) return false;
+
+    state.quizActive = true;
+    state.playing = false;
+    updatePlayBtn();
+
+    el.quizPrompt.textContent = step.quiz.prompt;
+    el.quizFeedback.textContent = '';
+    el.quizFeedback.className = 'quiz-feedback';
+    el.quizOptions.innerHTML = '';
+
+    step.quiz.options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quiz-btn';
+      btn.textContent = opt.text;
+      btn.addEventListener('click', () => {
+        if (opt.correct) {
+          btn.classList.add('correct');
+          el.quizFeedback.textContent = opt.fb;
+          el.quizFeedback.className = 'quiz-feedback ok';
+          state.quizAnswered[stepIdx] = true;
+          playSfx('ding');
+          render(state.stepIdx, 1);
+          speakText(opt.fb, () => {
+            if (state.stepIdx === stepIdx) {
+              hideQuiz();
+              state.singleStepMode = false;
+              goToStep(stepIdx + 1, true, true);
+            }
+          });
+        } else {
+          btn.classList.add('wrong');
+          el.quizFeedback.textContent = opt.fb;
+          el.quizFeedback.className = 'quiz-feedback err';
+          playSfx('pop');
+          speakText(opt.fb, null);
+        }
+      });
+      el.quizOptions.appendChild(btn);
+    });
+
+    el.inlineQuiz.classList.add('show');
+    return true;
+  }
+
+  el.quizSkipBtn.addEventListener('click', () => {
+    const cur = state.stepIdx;
+    state.quizAnswered[cur] = true;
+    hideQuiz();
+    playSfx('pop');
+    if (cur < CONFIG.steps.length - 1) {
+      state.singleStepMode = false;
+      goToStep(cur + 1, true, true);
+    }
+  });
+
+  function updatePlayBtn() {
+    el.btnPlay.textContent = state.playing ? '⏸ 暫停' : '▶ 播放';
+  }
+
+  function goToStep(idx, autoPlay, speakNow) {
+    const clamped = Math.max(0, Math.min(CONFIG.steps.length - 1, idx));
+    stopTTS();
+    hideQuiz();
+    state.stepIdx = clamped;
+    state.p = (clamped === 0 && !autoPlay) ? 1 : 0;
+    state.playing = !!autoPlay;
+    state.stepAnimDone = (state.p >= 1);
+    state.stepSpeechDone = !speakNow;
+    state.lastFrameTs = performance.now();
+    if (clamped < 10) state.confettiTriggered = false;
+
+    updatePlayBtn();
+    render(state.stepIdx, state.p);
+
+    if (clamped === 3 || clamped === 4 || clamped === 5 || clamped === 9) {
+      playSfx('whoosh');
+    } else if (clamped > 0) {
+      playSfx('pop');
+    }
+
+    if (speakNow) {
+      const step = CONFIG.steps[clamped];
+      speakText(step.tts || (step.quote + step.think), () => {
+        state.stepSpeechDone = true;
+        if (!state.singleStepMode) checkAutoAdvance();
+      });
+    }
+  }
+
+  function checkAutoAdvance() {
+    if (!state.playing || state.quizActive) return;
+    if (!state.stepAnimDone || !state.stepSpeechDone) return;
+
+    const step = CONFIG.steps[state.stepIdx];
+    if (step.quiz && !state.quizAnswered[state.stepIdx]) {
+      showQuizForStep(state.stepIdx);
+      return;
+    }
+
+    if (state.stepIdx < CONFIG.steps.length - 1) {
+      goToStep(state.stepIdx + 1, true, true);
+    } else {
+      state.playing = false;
+      updatePlayBtn();
+    }
+  }
+
+  /* =========================================================
+     8. SIMILAR EXAM CHALLENGE (Zero Cartoons Until Solved!)
+     ========================================================= */
+  function renderPractice() {
+    const item = CONFIG.practiceBank[state.practiceIdx];
+    state.practiceSolved = false;
+    el.practiceQ.textContent = item.q;
+    el.practiceHint.classList.remove('show');
+    el.practiceHint.innerHTML = `
+      <div style="margin-bottom:4px;color:#6b5200;">✏️ 極簡考場草稿（${item.aCode} = ${item.aName}，${item.bCode} = ${item.bName}）：</div>
+      <div>[ ${item.aCode}: ${item.aVal}　｜　${item.bCode}: ${item.bVal} ]</div>
+      <div style="font-size:15px;color:#b82356;text-decoration:line-through;margin:3px 0;">${item.transfers}</div>
+      <div style="color:#673ab7;">⚡ 內部傳來傳去唔影響總數 → ${item.aVal} + ${item.bVal} = ？</div>
+    `;
+    el.practiceFeedback.textContent = '';
+    el.practiceFeedback.className = 'quiz-feedback';
+    el.practiceVerify.classList.remove('show');
+    el.practiceVerify.innerHTML = '';
+
+    el.practiceOptions.innerHTML = '';
+    item.options.forEach((optText, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quiz-btn';
+      btn.textContent = optText;
+      btn.addEventListener('click', () => {
+        if (idx === item.correctIdx) {
+          btn.classList.add('correct');
+          state.practiceSolved = true;
+          playSfx('celebrate');
+          launchConfetti();
+          el.practiceFeedback.textContent = `🎉 5 秒秒殺成功！${item.aVal} + ${item.bVal} = ${item.ans} ${item.unit}！`;
+          el.practiceFeedback.className = 'quiz-feedback ok';
+          speakText(`答啱晒！${item.aVal} 加 ${item.bVal} 等於 ${item.ans} ${item.unit}！`, null);
+          el.practiceVerify.innerHTML = `
+            <div style="font-weight:900;color:#176c3d;margin-bottom:6px;">🔍 實物圖解驗證（大玻璃罩總數不變）：</div>
+            <svg viewBox="0 0 460 112" style="width:100%;max-width:460px;height:auto;display:block;margin:0 auto;">
+              <rect x="6" y="10" width="448" height="94" rx="18" fill="#f3ecfc" stroke="#8d5bd6" stroke-width="3"/>
+              <rect x="135" y="2" width="190" height="22" rx="11" fill="#8d5bd6"/>
+              <text x="230" y="17" text-anchor="middle" font-size="12.5" font-weight="900" fill="#fff">總數不變：${item.aVal} + ${item.bVal} = ${item.ans}</text>
+              <rect x="30" y="34" width="120" height="56" rx="12" fill="#fff3ea" stroke="#f4711f" stroke-width="2.2"/>
+              <text x="90" y="57" text-anchor="middle" font-size="14" font-weight="800" fill="#c44f08">${item.aName} (${item.aCode})</text>
+              <text x="90" y="79" text-anchor="middle" font-size="19" font-weight="900" fill="#232a34">${item.aVal} ${item.unit}</text>
+              <path d="M 162 56 L 298 56 M 290 50 L 298 56 L 290 62" fill="none" stroke="#f0a500" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M 298 72 L 162 72 M 170 66 L 162 72 L 170 78" fill="none" stroke="#f0a500" stroke-width="2.5" stroke-linecap="round"/>
+              <text x="230" y="48" text-anchor="middle" font-size="12" font-weight="900" fill="#9a6700">全部喺內部傳來傳去</text>
+              <rect x="310" y="34" width="120" height="56" rx="12" fill="#eaf9fc" stroke="#0aa5c9" stroke-width="2.2"/>
+              <text x="370" y="57" text-anchor="middle" font-size="14" font-weight="800" fill="#057894">${item.bName} (${item.bCode})</text>
+              <text x="370" y="79" text-anchor="middle" font-size="19" font-weight="900" fill="#232a34">${item.bVal} ${item.unit}</text>
+            </svg>
+          `;
+          el.practiceVerify.classList.add('show');
+        } else {
+          btn.classList.add('wrong');
+          playSfx('pop');
+          el.practiceFeedback.textContent = '唔使理中間俾嚟俾去嘅數字呀～試下直接將最初兩個人原有嘅數加埋！';
+          el.practiceFeedback.className = 'quiz-feedback err';
+        }
+      });
+      el.practiceOptions.appendChild(btn);
+    });
+  }
+
+  function closePractice() {
+    el.practicePanel.classList.remove('show');
+  }
+
+  el.openPracticeBtn.addEventListener('click', () => {
+    playSfx('pop');
+    state.playing = false;
+    updatePlayBtn();
+    stopTTS();
+    renderPractice();
+    el.practicePanel.classList.add('show');
+    el.practicePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+
+  el.toggleHintBtn.addEventListener('click', () => {
+    playSfx('pop');
+    el.practiceHint.classList.toggle('show');
+  });
+
+  el.nextPracticeBtn.addEventListener('click', () => {
+    playSfx('pop');
+    state.practiceIdx = (state.practiceIdx + 1) % CONFIG.practiceBank.length;
+    renderPractice();
+  });
+
+  el.closePracticeBtn.addEventListener('click', () => {
+    playSfx('pop');
+    closePractice();
+  });
+
+  /* =========================================================
+     9. CONTROLS & KEYBOARD SHORTCUTS
+     ========================================================= */
+  el.btnPlay.addEventListener('click', () => {
+    if (state.quizActive) return;
+    state.singleStepMode = false;
+    if (state.playing) {
+      state.playing = false;
+      stopTTS();
+      updatePlayBtn();
+    } else {
+      if (state.stepIdx === 0 || (state.stepIdx === CONFIG.steps.length - 1 && state.p >= 1)) {
+        goToStep(state.stepIdx === CONFIG.steps.length - 1 ? 0 : 1, true, true);
+      } else {
+        goToStep(state.stepIdx, true, true);
+      }
+    }
+  });
+
+  el.btnNext.addEventListener('click', () => {
+    if (state.quizActive) {
+      state.quizAnswered[state.stepIdx] = true;
+      hideQuiz();
+    }
+    if (state.stepIdx < CONFIG.steps.length - 1) {
+      state.singleStepMode = true;
+      goToStep(state.stepIdx + 1, true, true);
+    }
+  });
+
+  el.btnPrev.addEventListener('click', () => {
+    if (state.stepIdx > 0) {
+      state.singleStepMode = true;
+      goToStep(state.stepIdx - 1, true, true);
+    }
+  });
+
+  el.btnReplay.addEventListener('click', () => {
+    closePractice();
+    state.quizAnswered = {};
+    state.confettiTriggered = false;
+    state.singleStepMode = false;
+    goToStep(0, true, true);
+  });
+
+  /* Instant-Effect Speed Toggle */
+  el.btnSpeed.addEventListener('click', () => {
+    state.speedIdx = (state.speedIdx + 1) % CONFIG.speeds.length;
+    const sp = CONFIG.speeds[state.speedIdx];
+    el.btnSpeed.textContent = sp.label;
+    playSfx('pop');
+
+    if (!state.muted && (state.playing || state.stepIdx > 0) && !state.quizActive) {
+      const step = CONFIG.steps[state.stepIdx];
+      state.stepSpeechDone = false;
+      speakText(step.tts || (step.quote + step.think), () => {
+        state.stepSpeechDone = true;
+        if (!state.singleStepMode) checkAutoAdvance();
+      });
+    }
+  });
+
+  el.btnMute.addEventListener('click', () => {
+    state.muted = !state.muted;
+    el.btnMute.textContent = state.muted ? '🔇' : '🔊';
+    el.btnMute.classList.toggle('muted', state.muted);
+    if (state.muted) {
+      stopTTS();
+      if (state.playing) {
+        state.stepSpeechDone = true;
+        if (!state.singleStepMode) checkAutoAdvance();
+      }
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); el.btnPlay.click(); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); el.btnNext.click(); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); el.btnPrev.click(); }
+    else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); el.btnReplay.click(); }
+  });
+
+  /* =========================================================
+     10. CONFETTI ENGINE (Pure RAF, Zero Occlusion)
+     ========================================================= */
+  const cCanvas = document.getElementById('confettiCanvas');
+  const cCtx = cCanvas.getContext('2d');
+  function resizeConfetti() {
+    cCanvas.width = window.innerWidth;
+    cCanvas.height = window.innerHeight;
+  }
+  resizeConfetti();
+  window.addEventListener('resize', resizeConfetti);
+
+  function launchConfetti() {
+    const colors = ['#f4711f', '#0aa5c9', '#8d5bd6', '#f0a500', '#33b26a', '#e8467c'];
+    for (let i = 0; i < 65; i++) {
+      state.confetti.push({
+        x: Math.random() * cCanvas.width,
+        y: -20 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 3.2,
+        vy: 2.5 + Math.random() * 3.8,
+        size: 6 + Math.random() * 6,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.2,
+        color: colors[i % colors.length],
+        alpha: 1
+      });
+    }
+  }
+
+  /* =========================================================
+     11. SINGLE MAIN RAF LOOP (Animation + TTS Breath + Confetti)
+     ========================================================= */
+  function tick(now) {
+    const dt = state.lastFrameTs ? Math.min(64, now - state.lastFrameTs) : 16;
+    state.lastFrameTs = now;
+
+    // 1. Step Animation Progress
+    if (state.playing && !state.quizActive && state.p < 1) {
+      const step = CONFIG.steps[state.stepIdx];
+      const speedVal = CONFIG.speeds[state.speedIdx].value;
+      const scaledDur = step.duration / speedVal;
+      state.p = Math.min(1, state.p + dt / scaledDur);
+      render(state.stepIdx, state.p);
+
+      if (state.p >= 1) {
+        state.stepAnimDone = true;
+        if (state.singleStepMode) {
+          state.singleStepMode = false;
+          state.playing = false;
+          updatePlayBtn();
+          if (step.quiz && !state.quizAnswered[state.stepIdx]) {
+            showQuizForStep(state.stepIdx);
+          }
+        } else {
+          checkAutoAdvance();
+        }
+      }
+    }
+
+    // 2. TTS Breath Pause & Watchdog (Pure RAF Timing)
+    if (state.ttsPauseUntil > 0 && now >= state.ttsPauseUntil) {
+      state.ttsPauseUntil = 0;
+      speakNextChunk(state.ttsRunToken);
+    }
+    if (state.ttsFallbackUntil > 0 && now >= state.ttsFallbackUntil) {
+      state.ttsFallbackUntil = 0;
+      if (state.ttsSpeaking) {
+        state.ttsSpeaking = false;
+        state.ttsChunkIdx++;
+        speakNextChunk(state.ttsRunToken);
+      } else if (state.ttsOnComplete) {
+        const cb = state.ttsOnComplete;
+        state.ttsOnComplete = null;
+        cb();
+      }
+    }
+
+    // 3. Confetti Particles
+    if (state.confetti.length > 0) {
+      cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+      for (let i = state.confetti.length - 1; i >= 0; i--) {
+        const p = state.confetti[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        if (p.y > cCanvas.height * 0.72) p.alpha -= 0.02;
+        if (p.alpha <= 0 || p.y > cCanvas.height + 20) {
+          state.confetti.splice(i, 1);
+          continue;
+        }
+        cCtx.save();
+        cCtx.globalAlpha = Math.max(0, p.alpha);
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate(p.rot);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+        cCtx.restore();
+      }
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  // Initial Faithful Step 0 Render
+  render(0, 1);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2353 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>視覺化數學實戰教練｜排成一排相距問題（拓展練習 2）</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --border: #dbe4f0;
+    --c-ming: #f4711f;
+    --c-ming-bg: #fff2e8;
+    --c-gong: #0aa5c9;
+    --c-gong-bg: #e6f8fc;
+    --c-keung: #8d5bd6;
+    --c-keung-bg: #f3ecff;
+    --c-total: #27a35e;
+    --c-total-bg: #e8f8ef;
+    --c-pen: #1a365d;
+    --c-hl: #fff3b0;
+    --c-hl-border: #eab308;
+    --paper: #fffdf4;
+    --paper-grid: #ece5ce;
+    --radius: 16px;
+    --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang TC", "Hiragino Sans CNS", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .app-shell {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 10px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 100vh;
+  }
+
+  /* 1. Top Phase Bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .phase-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+
+  .phase-pill {
+    border: 1.5px solid var(--border);
+    background: #f8fafc;
+    color: #475569;
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .phase-pill:hover {
+    border-color: #94a3b8;
+    background: #f1f5f9;
+  }
+
+  .phase-pill.active {
+    background: #1d4ed8;
+    color: #ffffff;
+    border-color: #1d4ed8;
+    box-shadow: 0 3px 10px rgba(29, 78, 216, 0.25);
+  }
+
+  .phase-pill.done {
+    background: var(--c-total-bg);
+    color: #166534;
+    border-color: #86efac;
+  }
+
+  .kbd-hint {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .kbd-hint kbd {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    color: #334155;
+  }
+  .is-touch .kbd-hint { display: none !important; }
+
+  /* 2. Question Card */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .q-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .q-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #eef2ff;
+    color: #3730a3;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .q-grade {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f766e;
+    background: #ccfbf1;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+
+  .q-zh {
+    font-size: 22px;
+    line-height: 1.95;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: 0.3px;
+  }
+
+  .q-en {
+    margin-top: 4px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #64748b;
+    font-weight: 500;
+  }
+
+  .clause {
+    display: inline;
+    padding: 2px 3px;
+    border-radius: 6px;
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    border-bottom: 3px solid transparent;
+  }
+
+  .clause.active {
+    background: var(--c-hl);
+    border-bottom: 3px solid var(--c-hl-border);
+    box-shadow: 0 2px 6px rgba(234, 179, 8, 0.22);
+  }
+
+  .clause.done {
+    background: #f8fafc;
+    border-bottom: 2px solid #cbd5e1;
+  }
+
+  .name-wrap {
+    position: relative;
+    display: inline-block;
+    padding: 0 1px;
+  }
+
+  .sym-tag {
+    position: absolute;
+    top: -17px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.4);
+    opacity: 0;
+    font-size: 13px;
+    line-height: 1;
+    font-weight: 900;
+    padding: 2px 5px;
+    border-radius: 6px;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .sym-tag.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+
+  .sym-ming { background: var(--c-ming-bg); color: var(--c-ming); border: 1.5px solid var(--c-ming); }
+  .sym-gong { background: var(--c-gong-bg); color: var(--c-gong); border: 1.5px solid var(--c-gong); }
+  .sym-keung { background: var(--c-keung-bg); color: var(--c-keung); border: 1.5px solid var(--c-keung); }
+
+  /* 3. Dual-Track Main Stage */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 800;
+    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+    color: #334155;
+  }
+
+  .panel-head.paper-head {
+    background: #fbf6e3;
+    border-bottom: 1px solid #e7dcb8;
+    color: #713f12;
+  }
+
+  .panel-sub {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .svg-wrap {
+    width: 100%;
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .svg-wrap svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  .paper-panel {
+    background: var(--paper);
+    border-color: #e6dbb8;
+  }
+
+  /* 4. Zero-Occlusion Inline Quiz Bar (Strictly between stage and controls, NEVER overlays!) */
+  .inline-quiz {
+    display: none;
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    border: 2px solid #f59e0b;
+    border-radius: 14px;
+    padding: 12px 16px;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.16);
+    animation: slideDown 0.25s ease;
+  }
+
+  .inline-quiz.show { display: block; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .quiz-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .quiz-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #92400e;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .quiz-skip {
+    background: #ffffff;
+    border: 1.5px solid #d97706;
+    color: #92400e;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .quiz-skip:hover { background: #fef9c3; }
+
+  .quiz-options {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .quiz-btn {
+    flex: 1 1 170px;
+    background: #ffffff;
+    border: 2px solid #fbbf24;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 16px;
+    font-weight: 800;
+    color: #1e293b;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    text-align: center;
+  }
+
+  .quiz-btn:hover { background: #fffbeb; transform: translateY(-1px); }
+  .quiz-btn.correct { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .quiz-btn.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+
+  .quiz-feedback {
+    margin-top: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    min-height: 22px;
+    color: #92400e;
+  }
+  .quiz-feedback.ok { color: #15803d; }
+  .quiz-feedback.err { color: #b91c1c; }
+
+  /* 5. Celebration + Mantra + Practice Trigger Banner (Inline, Zero-Occlusion) */
+  .celebrate-bar {
+    display: none;
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+    border: 2px solid #34d399;
+    border-radius: 14px;
+    padding: 12px 16px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.14);
+  }
+  .celebrate-bar.show { display: flex; }
+
+  .mantra-box {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .mantra-label {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #047857;
+    letter-spacing: 0.5px;
+  }
+  .mantra-text {
+    font-size: 18px;
+    font-weight: 900;
+    color: #064e3b;
+  }
+
+  .challenge-btn {
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 11px 20px;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+    transition: transform 0.16s ease;
+  }
+  .challenge-btn:hover { transform: scale(1.04); }
+
+  /* 6. Bottom Dock: Subtitle + Equation Strip + Touch Controls */
+  .bottom-dock {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .sub-and-eq {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .subtitle-box {
+    flex: 1 1 380px;
+    font-size: 18px;
+    line-height: 1.65;
+    font-weight: 600;
+    color: #1e293b;
+    min-height: 30px;
+  }
+
+  .q-lead {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 800;
+    background: #fef08a;
+    color: #854d0e;
+    padding: 1px 8px;
+    border-radius: 6px;
+    margin-right: 4px;
+    vertical-align: 1px;
+  }
+
+  .q-quote {
+    background: #fffbeb;
+    border-bottom: 2px solid #f59e0b;
+    color: #78350f;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 5px;
+    margin-right: 6px;
+  }
+
+  .eq-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #f8fafc;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 14px;
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+
+  .eq-ming { color: var(--c-ming); }
+  .eq-gong { color: var(--c-gong); }
+  .eq-keung { color: var(--c-keung); }
+  .eq-total { color: var(--c-total); }
+  .eq-dim { color: #94a3b8; font-size: 16px; font-weight: 700; }
+
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 6px;
+    border-top: 1px dashed #e2e8f0;
+  }
+
+  .nav-btns {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .ctrl-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    border-radius: 999px;
+    height: 46px;
+    padding: 0 18px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+
+  .ctrl-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
+  .ctrl-btn:active:not(:disabled) { transform: scale(0.96); }
+  .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .ctrl-btn.primary {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
+    min-width: 124px;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.28);
+  }
+  .ctrl-btn.primary:hover:not(:disabled) { background: #1e40af; }
+
+  .util-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .step-counter {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #475569;
+    background: #f1f5f9;
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+
+  /* 7. Practice Similar Question Section (Clean Dedicated View) */
+  .practice-card {
+    display: none;
+    background: var(--card);
+    border: 2px solid #f97316;
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .practice-card.show { display: block; }
+
+  .prac-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .prac-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: #c2410c;
+  }
+
+  .prac-q {
+    font-size: 21px;
+    line-height: 1.75;
+    font-weight: 800;
+    color: #0f172a;
+    background: #fff7ed;
+    border-left: 5px solid #f97316;
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+  }
+
+  .prac-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .hint-btn {
+    background: #fef9c3;
+    border: 1.5px solid #eab308;
+    color: #854d0e;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .prac-draft-box {
+    display: none;
+    background: var(--paper);
+    border: 1.5px dashed #d6c596;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+  }
+  .prac-draft-box.show { display: block; }
+
+  .prac-opts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .prac-opt {
+    background: #ffffff;
+    border: 2px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 14px 10px;
+    font-size: 20px;
+    font-weight: 900;
+    color: #1e293b;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .prac-opt:hover { border-color: #f97316; background: #fff7ed; }
+  .prac-opt.correct { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .prac-opt.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+
+  .prac-feedback {
+    font-size: 16px;
+    font-weight: 800;
+    min-height: 24px;
+    margin-bottom: 10px;
+  }
+
+  .prac-verify-box {
+    display: none;
+    background: #f0fdf4;
+    border: 1.5px solid #86efac;
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 8px;
+  }
+  .prac-verify-box.show { display: block; }
+
+  /* Confetti Canvas (pointer-events none, never blocks interaction) */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* Responsive */
+  @media (max-width: 860px) {
+    .stage-grid {
+      grid-template-columns: 1fr;
+    }
+    .q-zh { font-size: 20px; }
+    .subtitle-box { font-size: 17px; }
+    .eq-strip { font-size: 22px; }
+    .prac-opts { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 520px) {
+    .app-shell { padding: 8px 8px 14px; gap: 8px; }
+    .question-card { padding: 12px 12px 10px; }
+    .q-zh { font-size: 19px; line-height: 1.9; }
+    .ctrl-btn { height: 42px; padding: 0 13px; font-size: 14.5px; }
+    .ctrl-btn.primary { min-width: 102px; }
+    .phase-pill { padding: 5px 10px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app-shell" id="appShell">
+  <!-- 1. Top Clickable Phase Pills -->
+  <header class="top-bar">
+    <nav class="phase-pills" id="phasePills" aria-label="解題階段"></nav>
+    <div class="kbd-hint" id="kbdHint">
+      <kbd>Space</kbd> 播放/暫停
+      <kbd>←</kbd><kbd>→</kbd> 上/下一步
+      <kbd>R</kbd> 重播
+    </div>
+  </header>
+
+  <!-- 2. Original Question Card with Dynamic Sentence Highlight + Symbol Tags -->
+  <section class="question-card" id="questionCard">
+    <div class="q-header">
+      <span class="q-badge">📐 拓展練習 2</span>
+      <span class="q-grade">小一至小二程度｜排隊距離加法</span>
+    </div>
+    <div class="q-zh" id="questionZh"></div>
+    <div class="q-en" id="questionEn"></div>
+  </section>
+
+  <!-- 3. Dual-Track Visual Stage (Track A Concrete <-> Track B Pencil Scratchpad) -->
+  <main class="stage-grid" id="mainStage">
+    <!-- Track A: Concrete Visual Animation Stage -->
+    <section class="panel" aria-label="具象動畫舞台">
+      <div class="panel-head">
+        <span>🎬 具象理解舞台（睇圖明原理）</span>
+        <span class="panel-sub">左邊 ← 基準中間 → 右邊</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgConcrete" viewBox="0 0 600 330" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </section>
+
+    <!-- Track B: Exam Pencil Scratchpad -->
+    <section class="panel paper-panel" aria-label="實戰鉛筆算草紙">
+      <div class="panel-head paper-head">
+        <span>✏️ 實戰鉛筆算草紙（考試快狠準）</span>
+        <span class="panel-sub">只用鉛筆・極簡無混淆記號</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgDraft" viewBox="0 0 520 330" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </section>
+  </main>
+
+  <!-- 4. Zero-Occlusion Inline Interactive Quiz Bar -->
+  <section class="inline-quiz" id="inlineQuiz" aria-live="polite">
+    <div class="quiz-top">
+      <div class="quiz-title" id="quizQuestion">🤔 停一停，估一估</div>
+      <button type="button" class="quiz-skip" id="quizSkipBtn">跳過 ⏭</button>
+    </div>
+    <div class="quiz-options" id="quizOptions"></div>
+    <div class="quiz-feedback" id="quizFeedback"></div>
+  </section>
+
+  <!-- 5. Celebration + Exam Mantra + Challenge Trigger -->
+  <section class="celebrate-bar" id="celebrateBar">
+    <div class="mantra-box">
+      <span class="mantra-label">🏆 考場實戰口訣</span>
+      <span class="mantra-text" id="mantraText"></span>
+    </div>
+    <button type="button" class="challenge-btn" id="openPracticeBtn">🎯 挑戰類似題</button>
+  </section>
+
+  <!-- 6. Dedicated Practice Similar Question Card -->
+  <section class="practice-card" id="practiceCard">
+    <div class="prac-head">
+      <div class="prac-title">🎯 實戰類似題（試吓自己落筆計！）</div>
+      <button type="button" class="ctrl-btn" id="backToLessonBtn">↩ 返回動畫重溫</button>
+    </div>
+    <div class="prac-q" id="pracQuestionText"></div>
+    <div class="prac-actions">
+      <button type="button" class="hint-btn" id="toggleDraftHintBtn">✏️ 睇草稿提示</button>
+      <span style="font-size:13.5px;color:#64748b;font-weight:600;">先試吓用「中間人定點」心算或睇極簡草稿！</span>
+    </div>
+    <div class="prac-draft-box" id="pracDraftBox">
+      <svg id="svgPracDraft" viewBox="0 0 520 155" width="100%" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <div class="prac-opts" id="pracOptions"></div>
+    <div class="prac-feedback" id="pracFeedback"></div>
+    <div class="prac-verify-box" id="pracVerifyBox">
+      <div style="font-size:15px;font-weight:800;color:#15803d;margin-bottom:6px;">✅ 實物圖解驗證：左邊 18 米 ＋ 右邊 40 米 ＝ 58 米</div>
+      <svg id="svgPracVerify" viewBox="0 0 600 185" width="100%" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </section>
+
+  <!-- 7. Bottom Dock: Cantonese Subtitle + Equation Strip + Touch Controls -->
+  <footer class="bottom-dock" id="bottomDock">
+    <div class="sub-and-eq">
+      <div class="subtitle-box" id="subtitleBox"></div>
+      <div class="eq-strip" id="eqStrip"></div>
+    </div>
+    <div class="controls-row">
+      <div class="nav-btns">
+        <button type="button" class="ctrl-btn" id="prevBtn" aria-label="上一步">⏮ 上一步</button>
+        <button type="button" class="ctrl-btn primary" id="playBtn" aria-label="播放或暫停">▶ 播放</button>
+        <button type="button" class="ctrl-btn" id="nextBtn" aria-label="下一步">⏭ 下一步</button>
+        <button type="button" class="ctrl-btn" id="replayBtn" aria-label="重播">🔄 重播</button>
+      </div>
+      <div class="util-btns">
+        <span class="step-counter" id="stepCounter">第 0 / 6 步</span>
+        <button type="button" class="ctrl-btn" id="speedBtn" aria-label="切換語速">🐢 0.75x 適中</button>
+        <button type="button" class="ctrl-btn" id="muteBtn" aria-label="靜音切換">🔊 有聲</button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     CENTRALIZED CONFIG
+     ========================================================= */
+  const CONFIG = {
+    defaultSpeed: 0.75,
+    speeds: [
+      { val: 0.6,  label: '🐌 0.6x 超慢', iosRate: 0.45, deskRate: 0.60, pauseMs: 450 },
+      { val: 0.75, label: '🐢 0.75x 適中', iosRate: 0.62, deskRate: 0.75, pauseMs: 250 },
+      { val: 1.0,  label: '🚶 1.0x 正常', iosRate: 0.92, deskRate: 1.00, pauseMs: 0 },
+      { val: 1.2,  label: '🏃 1.2x 較快', iosRate: 1.15, deskRate: 1.20, pauseMs: 0 }
+    ],
+    colors: {
+      ming:  '#f4711f',
+      mingBg:'#fff2e8',
+      gong:  '#0aa5c9',
+      gongBg:'#e6f8fc',
+      keung: '#8d5bd6',
+      keungBg:'#f3ecff',
+      total: '#27a35e',
+      totalBg:'#e8f8ef',
+      pen:   '#1a365d',
+      ink:   '#1e293b'
+    },
+    mantra: '先企中間人，左右標距離，一左一右駁埋就相加！',
+    questionEn: 'Jack, Tom, and Andy are standing in a line. Jack is 30 meters to the left of Tom, and Andy is 25 meters to the right of Tom. What is the distance between the person on the far left and the person on the far right?',
+    clauses: [
+      { id: 0, text: '小明、小剛、小強三人排成一排，' },
+      { id: 1, text: '小明在小剛左邊 30 米，' },
+      { id: 2, text: '小強在小剛右邊 25 米，' },
+      { id: 3, text: '那麼最左邊的人和最右邊的人之間相距多少米？' }
+    ],
+    phases: [
+      { id: 0, label: '0. 審題',     firstStep: 0 },
+      { id: 1, label: '1. 讀題定線', firstStep: 1 },
+      { id: 2, label: '2. 逐句定位', firstStep: 2 },
+      { id: 3, label: '3. 搵出兩端', firstStep: 4 },
+      { id: 4, label: '4. 列式作答', firstStep: 5 }
+    ],
+    HETERO_MAP: [
+      ['第一名', '第一明'],
+      ['第二名', '第二明'],
+      ['第幾名', '第幾明'],
+      ['最後一名', '最後一明'],
+      ['頭三名', '頭三明'],
+      ['一排', '一牌'],
+      ['直排', '直牌'],
+      ['畫條', '劃條'],
+      ['畫線', '劃線'],
+      ['畫出', '劃出'],
+      ['畫底線', '劃底線'],
+      ['畫個', '劃個'],
+      ['畫返', '劃返'],
+      ['唔畫', '唔劃'],
+      ['數吓', '嫂吓'],
+      ['由左數', '由左嫂'],
+      ['從左數', '從左嫂'],
+      ['從右數', '從右嫂']
+    ],
+    steps: [
+      {
+        id: 0,
+        phase: 0,
+        clause: -1,
+        duration: 1800,
+        lead: '',
+        quote: '',
+        thought: '先睇清楚原題同空白算草紙。準備好就按「播放」或者「下一步」，一邊讀題一邊落筆！',
+        tts: '先睇清楚原題同空白算草紙。準備好就按播放或者下一步，一邊讀題一邊落筆！'
+      },
+      {
+        id: 1,
+        phase: 1,
+        clause: 0,
+        duration: 2800,
+        lead: '題目寫住：',
+        quote: '小明、小剛、小強三人排成一排，',
+        thought: '三個人企成一條直排，未講左右次序。先喺算草紙畫條橫線做排隊路線，幫三個人定好極簡記號慳時間。',
+        tts: '題目寫住：小明、小剛、小強三人排成一排，三個人企成一條直排，未講左右次序。先喺算草紙畫條橫線做排隊路線，幫三個人定好極簡記號慳時間。'
+      },
+      {
+        id: 2,
+        phase: 2,
+        clause: 1,
+        duration: 3400,
+        lead: '題目話：',
+        quote: '小明在小剛左邊 30 米，',
+        thought: '以小剛做中間基準點！小明企喺小剛左邊，即刻標低佢哋之間相距 30 米。',
+        tts: '題目話：小明在小剛左邊 30 米，以小剛做中間基準點！小明企喺小剛左邊，即刻標低佢哋之間相距 30 米。',
+        quizAfter: {
+          question: '🤔 停一停，估一估：下一句話「小強在小剛右邊 25 米」，小強應該企喺邊度？',
+          options: [
+            { label: 'A. 小明嘅左邊', ok: false, fb: '再睇清楚啲！題目話小強喺「小剛」右邊，唔係小明左邊呀，再試吓！' },
+            { label: 'B. 小剛嘅右邊', ok: true,  fb: '答啱喇！小剛企喺中間，小強企喺小剛嘅右邊！' },
+            { label: 'C. 小明同小剛中間', ok: false, fb: '唔係喎，小明喺小剛左邊，右邊係小剛嘅另一邊先啱，再估吓！' }
+          ]
+        }
+      },
+      {
+        id: 3,
+        phase: 2,
+        clause: 2,
+        duration: 3400,
+        lead: '題目指明：',
+        quote: '小強在小剛右邊 25 米，',
+        thought: '繼續由小剛出發，向右邊放好小強，即刻標低呢段距離係 25 米。三個人企位排好晒！',
+        tts: '題目指明：小強在小剛右邊 25 米，繼續由小剛出發，向右邊放好小強，即刻標低呢段距離係 25 米。三個人企位排好晒！'
+      },
+      {
+        id: 4,
+        phase: 3,
+        clause: 3,
+        duration: 3000,
+        lead: '題目問：',
+        quote: '那麼最左邊的人和最右邊的人之間相距多少米？',
+        thought: '一望就見：最左係小明，最右係小強。要計由頭到尾嘅總距離，用大括弧框住晒兩邊。',
+        tts: '題目問：那麼最左邊的人和最右邊的人之間相距多少米？一望就見：最左係小明，最右係小強。要計由頭到尾嘅總距離，用大括弧框住晒兩邊。',
+        quizAfter: {
+          question: '🤔 停一停，估一估：要計最左嘅小明去到最右嘅小強相距幾遠，應該點計？',
+          options: [
+            { label: 'A. 加法：30 + 25', ok: true,  fb: '好叻呀！左邊 30 米同右邊 25 米駁埋一齊，要相加先係總距離！' },
+            { label: 'B. 減法：30 − 25', ok: false, fb: '小心中伏呀！睇吓條圖：30 米喺左、25 米喺右，兩段接埋變長咗，唔係重疊，再試一次！' }
+          ]
+        }
+      },
+      {
+        id: 5,
+        phase: 4,
+        clause: 3,
+        duration: 3600,
+        lead: '',
+        quote: '',
+        thought: '左段 30 米加右段 25 米：先計 30 加 20 等於 50，再加 5，合起來等於 55 米！',
+        tts: '左段 30 米加右段 25 米：先計 30 加 20 等於 50，再加 5，合起來等於 55 米！'
+      },
+      {
+        id: 6,
+        phase: 4,
+        clause: 3,
+        duration: 3200,
+        lead: '',
+        quote: '',
+        thought: '驗算一次：小剛喺中間，左 30 米、右 25 米，頭尾共 55 米。寫低完整答句：相距 55 米！',
+        tts: '驗算一次：小剛喺中間，左 30 米、右 25 米，頭尾共 55 米。寫低完整答句：相距 55 米！'
+      }
+    ],
+    practice: {
+      question: '小美、小樂、小晴三人排成一排，小美在小樂右邊 40 米，小晴在小樂左邊 18 米，那麼最左邊的人和最右邊的人之間相距多少米？',
+      options: [
+        { val: 22, label: '22 米', ok: false, fb: '小心呀！22 米係 40 − 18，但兩個人喺小樂一左一右，兩段路駁埋要用加法喎！' },
+        { val: 58, label: '58 米', ok: true,  fb: '太棒喇！小晴喺左邊 18 米，小美喺右邊 40 米，18 + 40 = 58 米，完全正確！' },
+        { val: 48, label: '48 米', ok: false, fb: '差少少！十位 10 + 40 = 50，再加個位 8，再計一次！' },
+        { val: 68, label: '68 米', ok: false, fb: '計大咗 10 米喎！18 + 40 唔使進位，再數一數！' }
+      ]
+    }
+  };
+
+  /* =========================================================
+     PLATFORM & AUDIO / TTS ENGINE (iPad Triple Safeguard)
+     ========================================================= */
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  if (isTouch) document.documentElement.classList.add('is-touch');
+
+  let audioCtx = null;
+  function ensureAudioCtx() {
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playSFX(type) {
+    if (state.muted) return;
+    try {
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const g = audioCtx.createGain();
+      g.connect(audioCtx.destination);
+
+      if (type === 'pop') {
+        const o = audioCtx.createOscillator();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(520, now);
+        o.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        o.connect(g); o.start(now); o.stop(now + 0.12);
+      } else if (type === 'whoosh') {
+        const o = audioCtx.createOscillator();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(310, now);
+        o.frequency.exponentialRampToValueAtTime(540, now + 0.16);
+        g.gain.setValueAtTime(0.05, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        o.connect(g); o.start(now); o.stop(now + 0.19);
+      } else if (type === 'ding') {
+        [659.25, 880].forEach((freq, i) => {
+          const o = audioCtx.createOscillator();
+          const gi = audioCtx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(freq, now + i * 0.09);
+          gi.gain.setValueAtTime(0.1, now + i * 0.09);
+          gi.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.25);
+          o.connect(gi); gi.connect(audioCtx.destination);
+          o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.26);
+        });
+      } else if (type === 'wrong') {
+        const o = audioCtx.createOscillator();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(260, now);
+        o.frequency.linearRampToValueAtTime(200, now + 0.18);
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        o.connect(g); o.start(now); o.stop(now + 0.21);
+      } else if (type === 'celebrate') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const o = audioCtx.createOscillator();
+          const gi = audioCtx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now + i * 0.085);
+          gi.gain.setValueAtTime(0.11, now + i * 0.085);
+          gi.gain.exponentialRampToValueAtTime(0.001, now + i * 0.085 + 0.45);
+          o.connect(gi); gi.connect(audioCtx.destination);
+          o.start(now + i * 0.085); o.stop(now + i * 0.085 + 0.46);
+        });
+      }
+    } catch (e) {}
+  }
+
+  function cleanForTTS(raw) {
+    if (!raw) return '';
+    let s = String(raw);
+    // Strip emojis & drawing symbols
+    s = s.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF△□◇☆✓✔✕✖←→↑↓|]/gu, '');
+    // Math symbols
+    s = s.replace(/−/g, '減').replace(/\+/g, '加').replace(/×/g, '乘').replace(/÷/g, '除').replace(/=/g, '等於');
+    // Step 1: Lock ordinals (第 2 -> 第二) and standalone 2 + classifier -> 兩 + classifier (Safari-safe regex)
+    s = s.replace(/第\s*2/g, '第二');
+    s = s.replace(/(^|[^\d第])2\s*(個|隻|位|支|粒|罐|塊|把|條|根|顆|份|組|邊|排|段|米|箱|瓶|杯|張|本|件|架|輛|棵|朵|次|倍)/g, '$1兩$2');
+    // Step 2: Apply Cantonese heteronym / tone map
+    for (const [src, dst] of CONFIG.HETERO_MAP) {
+      s = s.split(src).join(dst);
+    }
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  let hkVoice = null;
+  function pickHKVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    hkVoice =
+      voices.find(v => /^zh[-_]HK$/i.test(v.lang) && /sin|mei|hiu|tracy|ting|canton/i.test(v.name)) ||
+      voices.find(v => /^zh[-_]HK$/i.test(v.lang)) ||
+      voices.find(v => /HK|Cantonese|粵|廣東/i.test(v.name + ' ' + v.lang)) ||
+      voices.find(v => /^zh/i.test(v.lang)) ||
+      null;
+    return hkVoice;
+  }
+  if ('speechSynthesis' in window) {
+    pickHKVoice();
+    window.speechSynthesis.onvoiceschanged = pickHKVoice;
+  }
+
+  let speechToken = 0;
+  let speechQueue = [];
+  let speechPauseUntil = 0;
+  let speechSafetyDeadline = 0;
+  let speechFallbackEnd = 0;
+  let speechDone = true;
+  let speechSpeakingChunk = false;
+
+  function cancelSpeech() {
+    speechToken++;
+    speechQueue = [];
+    speechPauseUntil = 0;
+    speechSafetyDeadline = 0;
+    speechFallbackEnd = 0;
+    speechDone = true;
+    speechSpeakingChunk = false;
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+
+  function getSpeedObj() {
+    return CONFIG.speeds[state.speedIdx];
+  }
+
+  function speakText(rawText) {
+    cancelSpeech();
+    const cleaned = cleanForTTS(rawText);
+    if (!cleaned) {
+      speechDone = true;
+      return;
+    }
+    const sp = getSpeedObj();
+    const myToken = speechToken;
+    const now = performance.now();
+
+    if (state.muted || !('speechSynthesis' in window)) {
+      speechDone = false;
+      const estMs = Math.max(1800, (cleaned.length * 190) / sp.val);
+      speechFallbackEnd = now + estMs;
+      speechSafetyDeadline = speechFallbackEnd + 1500;
+      return;
+    }
+
+    // Safeguard 2: Chunk by Chinese punctuation when speed <= 0.75x
+    if (sp.val <= 0.75) {
+      const parts = cleaned.split(/([，。、：；！？])/);
+      const chunks = [];
+      for (let i = 0; i < parts.length; i += 2) {
+        const piece = ((parts[i] || '') + (parts[i + 1] || '')).trim();
+        if (piece) chunks.push(piece);
+      }
+      speechQueue = chunks.length ? chunks : [cleaned];
+    } else {
+      speechQueue = [cleaned];
+    }
+
+    speechDone = false;
+    speechSpeakingChunk = false;
+    speechPauseUntil = 0;
+    const maxBudget = Math.max(6000, (cleaned.length * 460) / sp.val + speechQueue.length * sp.pauseMs + 4000);
+    speechSafetyDeadline = now + maxBudget;
+    pumpNextSpeechChunk(myToken);
+  }
+
+  function pumpNextSpeechChunk(myToken) {
+    if (myToken !== speechToken) return;
+    if (speechQueue.length === 0) {
+      speechDone = true;
+      speechSpeakingChunk = false;
+      return;
+    }
+    const chunk = speechQueue.shift();
+    const sp = getSpeedObj();
+    const u = new SpeechSynthesisUtterance(chunk);
+    // Safeguard 1: Set lang & voice BEFORE rate, with iPadOS calibrated rate
+    u.lang = 'zh-HK';
+    const v = pickHKVoice();
+    if (v) u.voice = v;
+    u.rate = isIOS ? sp.iosRate : sp.deskRate;
+    u.pitch = 1.02;
+
+    speechSpeakingChunk = true;
+    const finishChunk = () => {
+      if (myToken !== speechToken) return;
+      speechSpeakingChunk = false;
+      if (speechQueue.length === 0) {
+        speechDone = true;
+      } else if (sp.pauseMs > 0) {
+        // Pure rAF pause timer (no setTimeout)
+        speechPauseUntil = performance.now() + sp.pauseMs;
+      } else {
+        pumpNextSpeechChunk(myToken);
+      }
+    };
+    u.onend = finishChunk;
+    u.onerror = finishChunk;
+
+    try {
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      speechDone = true;
+      speechSpeakingChunk = false;
+    }
+  }
+
+  /* =========================================================
+     PURE MATH HELPERS FOR ANIMATIONS
+     ========================================================= */
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const seg = (p, a, b) => clamp((p - a) / (b - a), 0, 1);
+  const easeOut = t => 1 - Math.pow(1 - clamp(t), 3);
+  const easeOutBack = t => {
+    const c1 = 1.70158, c3 = c1 + 1;
+    const x = clamp(t) - 1;
+    return 1 + c3 * x * x * x + c1 * x * x;
+  };
+  const easeInOut = t => {
+    const x = clamp(t);
+    return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  };
+  const lerp = (a, b, t) => a + (b - a) * clamp(t);
+
+  // Region Highlight Trilogy: 3 clean blinks during t in [0..0.72], then steady tinted state
+  function blink3Intensity(t) {
+    const x = clamp(t);
+    if (x <= 0) return 0;
+    if (x < 0.72) {
+      // 3 smooth sine pulses
+      const pulse = Math.sin((x / 0.72) * Math.PI * 3);
+      return 0.28 + 0.72 * Math.abs(pulse);
+    }
+    return 0.32;
+  }
+
+  function svgEl(tag, attrs = {}, parent = null) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, String(v));
+    }
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+
+  /* =========================================================
+     BUILD STATIC SVG LAYERS (CONTROLLED BY PURE RENDER FUNCTION)
+     ========================================================= */
+  // Coordinates (Proportional 30:25 => 216:180 on Stage A; 186:155 on Stage B)
+  const A = {
+    xMing: 102, xGong: 318, xKeung: 498,
+    yTrack: 224, yKid: 196,
+    waitMing: { x: 185, y: 66 },
+    waitGong: { x: 300, y: 66 },
+    waitKeung:{ x: 415, y: 66 }
+  };
+
+  const B = {
+    xMing: 92, xGong: 278, xKeung: 433,
+    yLine: 152
+  };
+
+  function createKidGroup(id, label, sym, color, shirtLight, parent) {
+    const g = svgEl('g', { id, opacity: 0 }, parent);
+    // Shadow
+    svgEl('ellipse', { cx: 0, cy: 26, rx: 20, ry: 5, fill: 'rgba(15,23,42,0.12)', class: 'kid-shadow' }, g);
+    // Glow ring (for dual-track sync pulse)
+    svgEl('circle', { cx: 0, cy: -8, r: 34, fill: 'none', stroke: color, 'stroke-width': 3.5, opacity: 0, class: 'kid-glow' }, g);
+    // Legs
+    svgEl('line', { x1: -6, y1: 12, x2: -8, y2: 24, stroke: '#334155', 'stroke-width': 4.5, 'stroke-linecap': 'round' }, g);
+    svgEl('line', { x1: 6, y1: 12, x2: 8, y2: 24, stroke: '#334155', 'stroke-width': 4.5, 'stroke-linecap': 'round' }, g);
+    // Body / Shirt
+    svgEl('rect', { x: -16, y: -12, width: 32, height: 26, rx: 10, fill: color, stroke: '#ffffff', 'stroke-width': 2 }, g);
+    // Arms
+    svgEl('line', { x1: -15, y1: -4, x2: -23, y2: 6, stroke: color, 'stroke-width': 5, 'stroke-linecap': 'round' }, g);
+    svgEl('line', { x1: 15, y1: -4, x2: 23, y2: 6, stroke: color, 'stroke-width': 5, 'stroke-linecap': 'round' }, g);
+    // Head
+    svgEl('circle', { cx: 0, cy: -25, r: 14, fill: '#fde2c4', stroke: '#d4a373', 'stroke-width': 1.5 }, g);
+    // Hair cap
+    svgEl('path', { d: 'M-14,-27 C-14,-41 14,-41 14,-27 C8,-32 -8,-32 -14,-27 Z', fill: '#334155' }, g);
+    // Eyes & Smile
+    svgEl('circle', { cx: -4.5, cy: -25, r: 1.8, fill: '#1e293b' }, g);
+    svgEl('circle', { cx: 4.5, cy: -25, r: 1.8, fill: '#1e293b' }, g);
+    svgEl('path', { d: 'M-4,-19 Q0,-16 4,-19', fill: 'none', stroke: '#9a3412', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, g);
+    // Symbol badge on shirt
+    const st = svgEl('text', {
+      x: 0, y: 6, 'text-anchor': 'middle', fill: '#ffffff',
+      'font-size': 15, 'font-weight': 900
+    }, g);
+    st.textContent = sym;
+    // Name pill below/above
+    const pill = svgEl('g', { transform: 'translate(0, -52)' }, g);
+    svgEl('rect', { x: -28, y: -12, width: 56, height: 22, rx: 11, fill: shirtLight, stroke: color, 'stroke-width': 1.8 }, pill);
+    const nt = svgEl('text', {
+      x: 0, y: 4, 'text-anchor': 'middle', fill: color,
+      'font-size': 13.5, 'font-weight': 900
+    }, pill);
+    nt.textContent = label;
+    return g;
+  }
+
+  let domA = {};
+  let domB = {};
+
+  function buildStageA() {
+    const svg = document.getElementById('svgConcrete');
+    svg.innerHTML = '';
+
+    const defs = svgEl('defs', {}, svg);
+    const sky = svgEl('linearGradient', { id: 'skyGrad', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, defs);
+    svgEl('stop', { offset: '0%', 'stop-color': '#eef7ff' }, sky);
+    svgEl('stop', { offset: '100%', 'stop-color': '#ffffff' }, sky);
+
+    // Background sky & ground
+    svgEl('rect', { x: 0, y: 0, width: 600, height: 228, fill: 'url(#skyGrad)' }, svg);
+    svgEl('rect', { x: 0, y: 226, width: 600, height: 104, fill: '#f3f9f2' }, svg);
+    svgEl('line', { x1: 0, y1: 226, x2: 600, y2: 226, stroke: '#cde3cb', 'stroke-width': 2 }, svg);
+
+    // Subtle clouds
+    svgEl('path', { d: 'M65,42 Q75,28 92,34 Q104,24 118,36 Q130,36 128,48 L64,48 Z', fill: '#ffffff', opacity: 0.85 }, svg);
+    svgEl('path', { d: 'M480,36 Q490,22 508,28 Q522,19 536,31 Q548,32 545,44 L478,44 Z', fill: '#ffffff', opacity: 0.85 }, svg);
+
+    // Empty Step 0 cue (only shown at Step 0)
+    domA.step0Cue = svgEl('g', { opacity: 1 }, svg);
+    svgEl('rect', { x: 165, y: 120, width: 270, height: 54, rx: 14, fill: '#ffffff', stroke: '#cbd5e1', 'stroke-dasharray': '6 5', 'stroke-width': 2 }, domA.step0Cue);
+    const cueT = svgEl('text', { x: 300, y: 153, 'text-anchor': 'middle', fill: '#64748b', 'font-size': 16, 'font-weight': 800 }, domA.step0Cue);
+    cueT.textContent = '準備好！跟住題目一齊排隊';
+
+    // Track road & Left/Right signs (appear at Step 1)
+    domA.trackGroup = svgEl('g', { opacity: 0 }, svg);
+    svgEl('rect', { x: 42, y: 214, width: 516, height: 16, rx: 8, fill: '#e2e8f0', stroke: '#cbd5e1', 'stroke-width': 1.5 }, domA.trackGroup);
+    // Left sign
+    svgEl('rect', { x: 18, y: 182, width: 66, height: 24, rx: 12, fill: '#fff7ed', stroke: '#fb923c', 'stroke-width': 1.5 }, domA.trackGroup);
+    const lt = svgEl('text', { x: 51, y: 198, 'text-anchor': 'middle', fill: '#c2410c', 'font-size': 12.5, 'font-weight': 900 }, domA.trackGroup);
+    lt.textContent = '← 左邊';
+    // Right sign
+    svgEl('rect', { x: 516, y: 182, width: 66, height: 24, rx: 12, fill: '#f5f3ff', stroke: '#a78bfa', 'stroke-width': 1.5 }, domA.trackGroup);
+    const rt = svgEl('text', { x: 549, y: 198, 'text-anchor': 'middle', fill: '#6d28d9', 'font-size': 12.5, 'font-weight': 900 }, domA.trackGroup);
+    rt.textContent = '右邊 →';
+
+    // Waiting zone box at top (visible in Step 1..2 until everyone lands)
+    domA.waitBox = svgEl('g', { opacity: 0 }, svg);
+    svgEl('rect', { x: 125, y: 10, width: 350, height: 96, rx: 14, fill: 'rgba(255,255,255,0.82)', stroke: '#cbd5e1', 'stroke-dasharray': '5 4', 'stroke-width': 1.6 }, domA.waitBox);
+    const wt = svgEl('text', { x: 300, y: 27, 'text-anchor': 'middle', fill: '#64748b', 'font-size': 12.5, 'font-weight': 800 }, domA.waitBox);
+    wt.textContent = '未確定企位（等待題目指示）';
+
+    // Track position ticks
+    domA.tickMing = svgEl('circle', { cx: A.xMing, cy: 222, r: 5, fill: CONFIG.colors.ming, opacity: 0 }, svg);
+    domA.tickGong = svgEl('circle', { cx: A.xGong, cy: 222, r: 6, fill: CONFIG.colors.gong, opacity: 0 }, svg);
+    domA.tickKeung = svgEl('circle', { cx: A.xKeung, cy: 222, r: 5, fill: CONFIG.colors.keung, opacity: 0 }, svg);
+
+    // Distance Zone 1 (30m Orange: Ming <-> Gong) — Highlight Trilogy
+    domA.zone30 = svgEl('g', { opacity: 0 }, svg);
+    domA.zone30Fill = svgEl('rect', { x: A.xMing, y: 234, width: A.xGong - A.xMing, height: 34, rx: 8, fill: CONFIG.colors.ming, opacity: 0.2 }, domA.zone30);
+    domA.zone30Outline = svgEl('rect', { x: A.xMing, y: 234, width: A.xGong - A.xMing, height: 34, rx: 8, fill: 'none', stroke: CONFIG.colors.ming, 'stroke-width': 2.8 }, domA.zone30);
+    domA.zone30Line = svgEl('line', { x1: A.xMing + 6, y1: 251, x2: A.xGong - 6, y2: 251, stroke: CONFIG.colors.ming, 'stroke-width': 3, 'stroke-linecap': 'round' }, domA.zone30);
+    domA.badge30 = svgEl('g', { transform: `translate(${(A.xMing + A.xGong) / 2}, 251)`, opacity: 0 }, svg);
+    svgEl('rect', { x: -34, y: -14, width: 68, height: 28, rx: 14, fill: CONFIG.colors.ming, stroke: '#ffffff', 'stroke-width': 2 }, domA.badge30);
+    const b30t = svgEl('text', { x: 0, y: 6, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': 16, 'font-weight': 900 }, domA.badge30);
+    b30t.textContent = '30 米';
+
+    // Distance Zone 2 (25m Purple: Gong <-> Keung) — Highlight Trilogy
+    domA.zone25 = svgEl('g', { opacity: 0 }, svg);
+    domA.zone25Fill = svgEl('rect', { x: A.xGong, y: 234, width: A.xKeung - A.xGong, height: 34, rx: 8, fill: CONFIG.colors.keung, opacity: 0.2 }, domA.zone25);
+    domA.zone25Outline = svgEl('rect', { x: A.xGong, y: 234, width: A.xKeung - A.xGong, height: 34, rx: 8, fill: 'none', stroke: CONFIG.colors.keung, 'stroke-width': 2.8 }, domA.zone25);
+    domA.zone25Line = svgEl('line', { x1: A.xGong + 6, y1: 251, x2: A.xKeung - 6, y2: 251, stroke: CONFIG.colors.keung, 'stroke-width': 3, 'stroke-linecap': 'round' }, domA.zone25);
+    domA.badge25 = svgEl('g', { transform: `translate(${(A.xGong + A.xKeung) / 2}, 251)`, opacity: 0 }, svg);
+    svgEl('rect', { x: -34, y: -14, width: 68, height: 28, rx: 14, fill: CONFIG.colors.keung, stroke: '#ffffff', 'stroke-width': 2 }, domA.badge25);
+    const b25t = svgEl('text', { x: 0, y: 6, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': 16, 'font-weight': 900 }, domA.badge25);
+    b25t.textContent = '25 米';
+
+    // Total Spanning Green Bracket (Ming <-> Keung)
+    domA.totalGroup = svgEl('g', { opacity: 0 }, svg);
+    domA.totalBrace = svgEl('path', {
+      d: `M ${A.xMing} 274 L ${A.xMing} 292 L ${A.xKeung} 292 L ${A.xKeung} 274`,
+      fill: 'none', stroke: CONFIG.colors.total, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+    }, domA.totalGroup);
+    domA.totalBadge = svgEl('g', { transform: `translate(${(A.xMing + A.xKeung) / 2}, 296)`, opacity: 0 }, svg);
+    domA.totalBadgeRect = svgEl('rect', { x: -58, y: -15, width: 116, height: 30, rx: 15, fill: CONFIG.colors.total, stroke: '#ffffff', 'stroke-width': 2 }, domA.totalBadge);
+    domA.totalBadgeText = svgEl('text', { x: 0, y: 6, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': 16.5, 'font-weight': 900 }, domA.totalBadge);
+    domA.totalBadgeText.textContent = '共 ? 米';
+
+    // Anchor badge above Gong ("中間基準")
+    domA.anchorBadge = svgEl('g', { transform: `translate(${A.xGong}, 118)`, opacity: 0 }, svg);
+    svgEl('rect', { x: -40, y: -12, width: 80, height: 22, rx: 11, fill: CONFIG.colors.gong, stroke: '#ffffff', 'stroke-width': 1.5 }, domA.anchorBadge);
+    const abt = svgEl('text', { x: 0, y: 3.5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': 12, 'font-weight': 900 }, domA.anchorBadge);
+    abt.textContent = '★ 中間基準';
+
+    // Far-Left & Far-Right spotlight tags (Step 4+)
+    domA.farLeftTag = svgEl('g', { transform: `translate(${A.xMing}, 115)`, opacity: 0 }, svg);
+    svgEl('rect', { x: -34, y: -13, width: 68, height: 24, rx: 12, fill: '#ea580c', stroke: '#ffffff', 'stroke-width': 1.8 }, domA.farLeftTag);
+    const flt = svgEl('text', { x: 0, y: 4, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': 13, 'font-weight': 900 }, domA.farLeftTag);
+    flt.textContent = '⬇ 最左邊';
+
+    domA.farRightTag = svgEl('g', { transform: `translate(${A.xKeung}, 115)`, opacity: 0 }, svg);
+    svgEl('rect', { x: -34, y: -13, width: 68, height: 24, rx: 12, fill: '#7c3aed', stroke: '#ffffff', 'stroke-width': 1.8 }, domA.farRightTag);
+    const frt = svgEl('text', { x: 0, y: 4, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': 13, 'font-weight': 900 }, domA.farRightTag);
+    frt.textContent = '⬇ 最右邊';
+
+    // P1-P2 Mental Addition Helper Bubble (Step 5)
+    domA.mentalBox = svgEl('g', { transform: 'translate(300, 48)', opacity: 0 }, svg);
+    svgEl('rect', { x: -175, y: -26, width: 350, height: 52, rx: 14, fill: '#ffffff', stroke: '#34d399', 'stroke-width': 2.2 }, domA.mentalBox);
+    const mt1 = svgEl('text', { x: 0, y: -5, 'text-anchor': 'middle', fill: '#047857', 'font-size': 13.5, 'font-weight': 800 }, domA.mentalBox);
+    mt1.textContent = '💡 小一二拆數心算：把 25 拆做 20 同 5';
+    const mt2 = svgEl('text', { x: 0, y: 17, 'text-anchor': 'middle', fill: '#0f172a', 'font-size': 17, 'font-weight': 900 }, domA.mentalBox);
+    mt2.textContent = '30 + 20 = 50  →  50 + 5 = 55（米）';
+
+    // Formal Exam Answer Card (Step 6)
+    domA.answerCard = svgEl('g', { transform: 'translate(300, 50)', opacity: 0 }, svg);
+    svgEl('rect', { x: -242, y: -30, width: 484, height: 60, rx: 14, fill: '#ecfdf5', stroke: '#16a34a', 'stroke-width': 2.5 }, domA.answerCard);
+    const ansT = svgEl('text', { x: 0, y: 6, 'text-anchor': 'middle', fill: '#064e3b', 'font-size': 18, 'font-weight': 900 }, domA.answerCard);
+    ansT.textContent = '答：最左邊的人和最右邊的人之間相距 55 米。';
+    domA.answerUnderline = svgEl('line', { x1: 112, y1: 15, x2: 174, y2: 15, stroke: '#16a34a', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, domA.answerCard);
+
+    // Three Kids
+    domA.kidMing = createKidGroup('kidMing', '小明', '△', CONFIG.colors.ming, CONFIG.colors.mingBg, svg);
+    domA.kidGong = createKidGroup('kidGong', '小剛', '□', CONFIG.colors.gong, CONFIG.colors.gongBg, svg);
+    domA.kidKeung = createKidGroup('kidKeung', '小強', '◇', CONFIG.colors.keung, CONFIG.colors.keungBg, svg);
+
+    // Single Pen-Tip Pointer on Stage A
+    domA.penDot = svgEl('g', { opacity: 0 }, svg);
+    svgEl('circle', { cx: 0, cy: 0, r: 10, fill: '#ffffff', opacity: 0.9 }, domA.penDot);
+    svgEl('circle', { cx: 0, cy: 0, r: 6.5, fill: CONFIG.colors.pen }, domA.penDot);
+  }
+
+  function buildStageB() {
+    const svg = document.getElementById('svgDraft');
+    svg.innerHTML = '';
+
+    // Grid background
+    const defs = svgEl('defs', {}, svg);
+    const pat = svgEl('pattern', { id: 'paperGrid', width: 22, height: 22, patternUnits: 'userSpaceOnUse' }, defs);
+    svgEl('path', { d: 'M 22 0 L 0 0 0 22', fill: 'none', stroke: '#ece5ce', 'stroke-width': 1 }, pat);
+    svgEl('rect', { x: 0, y: 0, width: 520, height: 330, fill: '#fffdf4' }, svg);
+    svgEl('rect', { x: 0, y: 0, width: 520, height: 330, fill: 'url(#paperGrid)' }, svg);
+    // Margin line
+    svgEl('line', { x1: 30, y1: 0, x2: 30, y2: 330, stroke: '#f3d1d1', 'stroke-width': 1.5 }, svg);
+
+    // Step 0 Blank Scratchpad Note
+    domB.blankHint = svgEl('text', { x: 260, y: 170, 'text-anchor': 'middle', fill: '#a89f85', 'font-size': 16, 'font-weight': 700, opacity: 1 }, svg);
+    domB.blankHint.textContent = '（空白算草紙：讀一句，落一筆）';
+
+    // Top-left minimal symbol legend (zero-lost helper, appears at Step 1)
+    domB.legend = svgEl('g', { opacity: 0 }, svg);
+    svgEl('rect', { x: 40, y: 12, width: 312, height: 30, rx: 8, fill: 'rgba(255,255,255,0.88)', stroke: '#e2d8ba', 'stroke-width': 1.2 }, domB.legend);
+    const legItems = [
+      { x: 54, sym: '△', name: '小明', col: CONFIG.colors.ming },
+      { x: 156, sym: '□', name: '小剛', col: CONFIG.colors.gong },
+      { x: 258, sym: '◇', name: '小強', col: CONFIG.colors.keung }
+    ];
+    legItems.forEach(it => {
+      const t1 = svgEl('text', { x: it.x, y: 32, fill: it.col, 'font-size': 16, 'font-weight': 900 }, domB.legend);
+      t1.textContent = it.sym;
+      const t2 = svgEl('text', { x: it.x + 20, y: 32, fill: '#475569', 'font-size': 13.5, 'font-weight': 800 }, domB.legend);
+      t2.textContent = `= ${it.name}`;
+    });
+
+    // Main horizontal pencil line (Step 1)
+    domB.mainLine = svgEl('line', {
+      x1: 58, y1: B.yLine, x2: 468, y2: B.yLine,
+      stroke: '#334155', 'stroke-width': 3.2, 'stroke-linecap': 'round'
+    }, svg);
+    // Tiny L / R pencil ticks at line ends
+    domB.lrMarks = svgEl('g', { opacity: 0 }, svg);
+    const lm = svgEl('text', { x: 44, y: B.yLine + 5, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': 14, 'font-weight': 800 }, domB.lrMarks);
+    lm.textContent = '左';
+    const rm = svgEl('text', { x: 484, y: B.yLine + 5, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': 14, 'font-weight': 800 }, domB.lrMarks);
+    rm.textContent = '右';
+
+    // Gong □ (Anchor, Step 2a)
+    domB.gongGroup = svgEl('g', { opacity: 0 }, svg);
+    svgEl('line', { x1: B.xGong, y1: B.yLine - 9, x2: B.xGong, y2: B.yLine + 9, stroke: CONFIG.colors.gong, 'stroke-width': 3, 'stroke-linecap': 'round' }, domB.gongGroup);
+    svgEl('rect', { x: B.xGong - 15, y: B.yLine - 46, width: 30, height: 30, rx: 4, fill: CONFIG.colors.gongBg, stroke: CONFIG.colors.gong, 'stroke-width': 3 }, domB.gongGroup);
+    // Square stroke path for stroke-dashoffset
+    domB.gongStroke = svgEl('path', {
+      d: `M ${B.xGong - 11} ${B.yLine - 42} L ${B.xGong + 11} ${B.yLine - 42} L ${B.xGong + 11} ${B.yLine - 20} L ${B.xGong - 11} ${B.yLine - 20} Z`,
+      fill: 'none', stroke: CONFIG.colors.gong, 'stroke-width': 3.2, 'stroke-linejoin': 'round'
+    }, domB.gongGroup);
+
+    // Ming △ (Left of Gong, Step 2b)
+    domB.mingGroup = svgEl('g', { opacity: 0 }, svg);
+    svgEl('line', { x1: B.xMing, y1: B.yLine - 9, x2: B.xMing, y2: B.yLine + 9, stroke: CONFIG.colors.ming, 'stroke-width': 3, 'stroke-linecap': 'round' }, domB.mingGroup);
+    svgEl('polygon', {
+      points: `${B.xMing},${B.yLine - 46} ${B.xMing - 15},${B.yLine - 18} ${B.xMing + 15},${B.yLine - 18}`,
+      fill: CONFIG.colors.mingBg, stroke: 'none'
+    }, domB.mingGroup);
+    domB.mingStroke = svgEl('path', {
+      d: `M ${B.xMing} ${B.yLine - 45} L ${B.xMing - 14} ${B.yLine - 19} L ${B.xMing + 14} ${B.yLine - 19} Z`,
+      fill: 'none', stroke: CONFIG.colors.ming, 'stroke-width': 3.2, 'stroke-linejoin': 'round'
+    }, domB.mingGroup);
+
+    // Orange 30 segment (Step 2c)
+    domB.seg30Group = svgEl('g', { opacity: 0 }, svg);
+    domB.seg30Arc = svgEl('path', {
+      d: `M ${B.xMing + 4} ${B.yLine - 10} Q ${(B.xMing + B.xGong) / 2} ${B.yLine - 52} ${B.xGong - 4} ${B.yLine - 10}`,
+      fill: 'none', stroke: CONFIG.colors.ming, 'stroke-width': 3.2, 'stroke-linecap': 'round'
+    }, domB.seg30Group);
+    domB.txt30 = svgEl('text', {
+      x: (B.xMing + B.xGong) / 2, y: B.yLine - 44,
+      'text-anchor': 'middle', fill: CONFIG.colors.ming,
+      'font-size': 28, 'font-weight': 900, opacity: 0
+    }, domB.seg30Group);
+    domB.txt30.textContent = '30';
+
+    // Keung ◇ (Right of Gong, Step 3a)
+    domB.keungGroup = svgEl('g', { opacity: 0 }, svg);
+    svgEl('line', { x1: B.xKeung, y1: B.yLine - 9, x2: B.xKeung, y2: B.yLine + 9, stroke: CONFIG.colors.keung, 'stroke-width': 3, 'stroke-linecap': 'round' }, domB.keungGroup);
+    svgEl('polygon', {
+      points: `${B.xKeung},${B.yLine - 47} ${B.xKeung + 15},${B.yLine - 32} ${B.xKeung},${B.yLine - 17} ${B.xKeung - 15},${B.yLine - 32}`,
+      fill: CONFIG.colors.keungBg, stroke: 'none'
+    }, domB.keungGroup);
+    domB.keungStroke = svgEl('path', {
+      d: `M ${B.xKeung} ${B.yLine - 46} L ${B.xKeung + 14} ${B.yLine - 32} L ${B.xKeung} ${B.yLine - 18} L ${B.xKeung - 14} ${B.yLine - 32} Z`,
+      fill: 'none', stroke: CONFIG.colors.keung, 'stroke-width': 3.2, 'stroke-linejoin': 'round'
+    }, domB.keungGroup);
+
+    // Purple 25 segment (Step 3b)
+    domB.seg25Group = svgEl('g', { opacity: 0 }, svg);
+    domB.seg25Arc = svgEl('path', {
+      d: `M ${B.xGong + 4} ${B.yLine - 10} Q ${(B.xGong + B.xKeung) / 2} ${B.yLine - 52} ${B.xKeung - 4} ${B.yLine - 10}`,
+      fill: 'none', stroke: CONFIG.colors.keung, 'stroke-width': 3.2, 'stroke-linecap': 'round'
+    }, domB.seg25Group);
+    domB.txt25 = svgEl('text', {
+      x: (B.xGong + B.xKeung) / 2, y: B.yLine - 44,
+      'text-anchor': 'middle', fill: CONFIG.colors.keung,
+      'font-size': 28, 'font-weight': 900, opacity: 0
+    }, domB.seg25Group);
+    domB.txt25.textContent = '25';
+
+    // Bottom Total Green Bracket (Step 4)
+    domB.totalBracket = svgEl('path', {
+      d: `M ${B.xMing} ${B.yLine + 16} L ${B.xMing} ${B.yLine + 40} L ${B.xKeung} ${B.yLine + 40} L ${B.xKeung} ${B.yLine + 16}`,
+      fill: 'none', stroke: CONFIG.colors.total, 'stroke-width': 3.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+    }, svg);
+    domB.qMark = svgEl('text', {
+      x: (B.xMing + B.xKeung) / 2, y: B.yLine + 70,
+      'text-anchor': 'middle', fill: CONFIG.colors.total,
+      'font-size': 28, 'font-weight': 900, opacity: 0
+    }, svg);
+    domB.qMark.textContent = '?';
+
+    // Pencil Equation at Bottom (Step 5)
+    domB.eqGroup = svgEl('g', { transform: 'translate(260, 274)', opacity: 0 }, svg);
+    svgEl('rect', { x: -165, y: -26, width: 330, height: 42, rx: 10, fill: 'rgba(255,255,255,0.85)', stroke: '#e2d8ba', 'stroke-width': 1.4 }, domB.eqGroup);
+    domB.eq30 = svgEl('text', { x: -110, y: 5, 'text-anchor': 'middle', fill: CONFIG.colors.ming, 'font-size': 28, 'font-weight': 900, opacity: 0 }, domB.eqGroup);
+    domB.eq30.textContent = '30';
+    domB.eqPlus = svgEl('text', { x: -64, y: 5, 'text-anchor': 'middle', fill: '#334155', 'font-size': 28, 'font-weight': 900, opacity: 0 }, domB.eqGroup);
+    domB.eqPlus.textContent = '+';
+    domB.eq25 = svgEl('text', { x: -18, y: 5, 'text-anchor': 'middle', fill: CONFIG.colors.keung, 'font-size': 28, 'font-weight': 900, opacity: 0 }, domB.eqGroup);
+    domB.eq25.textContent = '25';
+    domB.eqEq = svgEl('text', { x: 28, y: 5, 'text-anchor': 'middle', fill: '#334155', 'font-size': 28, 'font-weight': 900, opacity: 0 }, domB.eqGroup);
+    domB.eqEq.textContent = '=';
+    domB.eq55 = svgEl('text', { x: 88, y: 5, 'text-anchor': 'middle', fill: CONFIG.colors.total, 'font-size': 30, 'font-weight': 900, opacity: 0 }, domB.eqGroup);
+    domB.eq55.textContent = '55';
+
+    // Final Check Answer Stamp (Step 6)
+    domB.finalAns = svgEl('g', { transform: 'translate(260, 314)', opacity: 0 }, svg);
+    const faT = svgEl('text', { x: 0, y: 0, 'text-anchor': 'middle', fill: '#15803d', 'font-size': 22, 'font-weight': 900 }, domB.finalAns);
+    faT.textContent = '答：55 米  ✓';
+
+    // Single Pen-Tip Pointer on Stage B
+    domB.penDot = svgEl('g', { opacity: 0 }, svg);
+    svgEl('circle', { cx: 0, cy: 0, r: 10, fill: '#ffffff', opacity: 0.92 }, domB.penDot);
+    svgEl('circle', { cx: 0, cy: 0, r: 6.5, fill: CONFIG.colors.pen }, domB.penDot);
+  }
+
+  function setStrokeProgress(el, prog) {
+    if (!el) return;
+    const len = el.getTotalLength ? el.getTotalLength() : 400;
+    const p = clamp(prog);
+    el.setAttribute('stroke-dasharray', `${len}`);
+    el.setAttribute('stroke-dashoffset', `${len * (1 - p)}`);
+    el.setAttribute('opacity', p > 0.001 ? '1' : '0');
+  }
+
+  function setKidTransform(el, x, y, scale = 1, opacity = 1, glow = 0) {
+    el.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${scale.toFixed(3)})`);
+    el.setAttribute('opacity', opacity.toFixed(3));
+    const glowEl = el.querySelector('.kid-glow');
+    if (glowEl) glowEl.setAttribute('opacity', clamp(glow).toFixed(3));
+  }
+
+  function setPen(track, x, y, visible = true) {
+    // Mutually exclusive single pen tip across Track A and Track B
+    if (!visible) {
+      domA.penDot.setAttribute('opacity', '0');
+      domB.penDot.setAttribute('opacity', '0');
+      return;
+    }
+    if (track === 'A') {
+      domA.penDot.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+      domA.penDot.setAttribute('opacity', '1');
+      domB.penDot.setAttribute('opacity', '0');
+    } else {
+      domB.penDot.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+      domB.penDot.setAttribute('opacity', '1');
+      domA.penDot.setAttribute('opacity', '0');
+    }
+  }
+
+  /* =========================================================
+     PURE FUNCTION RENDERER: (stepIdx, p in [0..1]) -> Full Visual State
+     ========================================================= */
+  function renderFrame(stepIdx, p) {
+    const P = clamp(p);
+
+    // 0. Question Card Clause Highlighting & Symbol Superscripts
+    const activeClause = CONFIG.steps[stepIdx].clause;
+    document.querySelectorAll('.clause').forEach((el, idx) => {
+      el.classList.remove('active', 'done');
+      if (idx === activeClause) el.classList.add('active');
+      else if (activeClause >= 0 && idx < activeClause) el.classList.add('done');
+    });
+    const showSymTags = stepIdx >= 1 && (stepIdx > 1 || P > 0.25);
+    document.querySelectorAll('.sym-tag').forEach(tag => {
+      tag.classList.toggle('show', showSymTags);
+    });
+
+    // 1. Reset everything deterministically to clean base state
+    domA.step0Cue.setAttribute('opacity', stepIdx === 0 ? '1' : '0');
+    domB.blankHint.setAttribute('opacity', stepIdx === 0 ? '1' : '0');
+
+    // Track & Waiting Bay
+    const trackOp = stepIdx === 0 ? 0 : (stepIdx === 1 ? easeOut(seg(P, 0, 0.35)) : 1);
+    domA.trackGroup.setAttribute('opacity', trackOp.toFixed(3));
+    const waitOp = stepIdx === 1 ? easeOut(seg(P, 0.15, 0.45)) : (stepIdx === 2 ? 1 : (stepIdx === 3 ? 1 - easeOut(seg(P, 0.45, 0.7)) : 0));
+    domA.waitBox.setAttribute('opacity', waitOp.toFixed(3));
+
+    // Scratchpad Legend & Main Line
+    const legOp = stepIdx === 0 ? 0 : (stepIdx === 1 ? easeOut(seg(P, 0.2, 0.5)) : 1);
+    domB.legend.setAttribute('opacity', legOp.toFixed(3));
+    domB.lrMarks.setAttribute('opacity', (stepIdx === 0 ? 0 : (stepIdx === 1 ? easeOut(seg(P, 0.65, 0.9)) : 1)).toFixed(3));
+    const lineProg = stepIdx === 0 ? 0 : (stepIdx === 1 ? easeInOut(seg(P, 0.45, 0.92)) : 1);
+    setStrokeProgress(domB.mainLine, lineProg);
+
+    // Kid positions (purely derived from stepIdx & P)
+    let mingX = A.waitMing.x, mingY = A.waitMing.y, mingSc = 0.72, mingOp = 0, mingGlow = 0;
+    let gongX = A.waitGong.x, gongY = A.waitGong.y, gongSc = 0.72, gongOp = 0, gongGlow = 0;
+    let keungX = A.waitKeung.x, keungY = A.waitKeung.y, keungSc = 0.72, keungOp = 0, keungGlow = 0;
+
+    if (stepIdx === 1) {
+      const kPop = easeOut(seg(P, 0.18, 0.52));
+      mingOp = kPop; gongOp = kPop; keungOp = kPop;
+      mingSc = lerp(0.4, 0.72, kPop);
+      gongSc = lerp(0.4, 0.72, kPop);
+      keungSc = lerp(0.4, 0.72, kPop);
+    } else if (stepIdx >= 2) {
+      // Gong lands on center in Step 2 (0.0 -> 0.30)
+      const tG = stepIdx === 2 ? easeInOut(seg(P, 0.02, 0.28)) : 1;
+      gongX = lerp(A.waitGong.x, A.xGong, tG);
+      gongY = lerp(A.waitGong.y, A.yKid, tG) - Math.sin(tG * Math.PI) * 32;
+      gongSc = lerp(0.72, 1.0, tG);
+      gongOp = 1;
+
+      // Ming flies along arc to LEFT in Step 2 (0.30 -> 0.58)
+      const tM = stepIdx === 2 ? easeInOut(seg(P, 0.30, 0.58)) : 1;
+      mingX = lerp(A.waitMing.x, A.xMing, tM);
+      mingY = lerp(A.waitMing.y, A.yKid, tM) - Math.sin(tM * Math.PI) * 44;
+      mingSc = lerp(0.72, 1.0, tM);
+      mingOp = 1;
+
+      // Keung waits until Step 3 (0.12 -> 0.44), then flies along arc to RIGHT
+      const tK = stepIdx === 2 ? 0 : (stepIdx === 3 ? easeInOut(seg(P, 0.12, 0.45)) : 1);
+      keungX = lerp(A.waitKeung.x, A.xKeung, tK);
+      keungY = lerp(A.waitKeung.y, A.yKid, tK) - Math.sin(tK * Math.PI) * 44;
+      keungSc = lerp(0.72, 1.0, tK);
+      keungOp = 1;
+    }
+
+    // Track ticks
+    domA.tickGong.setAttribute('opacity', stepIdx > 2 || (stepIdx === 2 && P > 0.25) ? '1' : '0');
+    domA.tickMing.setAttribute('opacity', stepIdx > 2 || (stepIdx === 2 && P > 0.55) ? '1' : '0');
+    domA.tickKeung.setAttribute('opacity', stepIdx > 3 || (stepIdx === 3 && P > 0.42) ? '1' : '0');
+
+    // Anchor badge above Gong
+    const ancOp = stepIdx < 2 ? 0 : (stepIdx === 2 ? easeOut(seg(P, 0.24, 0.4)) : (stepIdx <= 4 ? 1 : 0.85));
+    domA.anchorBadge.setAttribute('opacity', ancOp.toFixed(3));
+
+    // Scratchpad Gong □, Ming △, 30 segment (Step 2)
+    const bGongP = stepIdx < 2 ? 0 : (stepIdx === 2 ? seg(P, 0.14, 0.34) : 1);
+    domB.gongGroup.setAttribute('opacity', bGongP > 0 ? '1' : '0');
+    setStrokeProgress(domB.gongStroke, bGongP);
+    if (stepIdx === 2 && bGongP > 0 && bGongP < 1) gongGlow = 0.85;
+
+    const bMingP = stepIdx < 2 ? 0 : (stepIdx === 2 ? seg(P, 0.42, 0.64) : 1);
+    domB.mingGroup.setAttribute('opacity', bMingP > 0 ? '1' : '0');
+    setStrokeProgress(domB.mingStroke, bMingP);
+    if (stepIdx === 2 && bMingP > 0 && bMingP < 1) mingGlow = 0.85;
+
+    const z30P = stepIdx < 2 ? 0 : (stepIdx === 2 ? seg(P, 0.62, 1.0) : 1);
+    domA.zone30.setAttribute('opacity', z30P > 0 ? '1' : '0');
+    const z30Blink = stepIdx === 2 ? blink3Intensity(z30P) : (stepIdx === 5 ? blink3Intensity(seg(P, 0.0, 0.42)) : 0.24);
+    domA.zone30Fill.setAttribute('opacity', (z30P > 0 ? z30Blink * 0.42 : 0).toFixed(3));
+    domA.zone30Outline.setAttribute('stroke-width', (stepIdx === 2 && z30P < 0.72) || (stepIdx === 5 && P < 0.35) ? '3.8' : '2.4');
+    // Badge pops ONLY after 3 blinks finish!
+    const b30Pop = stepIdx < 2 ? 0 : (stepIdx === 2 ? easeOutBack(seg(z30P, 0.72, 0.96)) : 1);
+    domA.badge30.setAttribute('opacity', clamp(b30Pop).toFixed(3));
+    domA.badge30.setAttribute('transform', `translate(${(A.xMing + A.xGong) / 2}, 251) scale(${lerp(0.5, 1, clamp(b30Pop)).toFixed(3)})`);
+
+    domB.seg30Group.setAttribute('opacity', z30P > 0 ? '1' : '0');
+    setStrokeProgress(domB.seg30Arc, seg(z30P, 0, 0.65));
+    domB.txt30.setAttribute('opacity', easeOut(seg(z30P, 0.62, 0.92)).toFixed(3));
+
+    // Scratchpad Keung ◇ & 25 segment (Step 3)
+    if (stepIdx === 3 && P < 0.2) gongGlow = 0.85 * Math.sin(seg(P, 0, 0.2) * Math.PI);
+    const bKeungP = stepIdx < 3 ? 0 : (stepIdx === 3 ? seg(P, 0.30, 0.56) : 1);
+    domB.keungGroup.setAttribute('opacity', bKeungP > 0 ? '1' : '0');
+    setStrokeProgress(domB.keungStroke, bKeungP);
+    if (stepIdx === 3 && bKeungP > 0 && bKeungP < 1) keungGlow = 0.85;
+
+    const z25P = stepIdx < 3 ? 0 : (stepIdx === 3 ? seg(P, 0.54, 1.0) : 1);
+    domA.zone25.setAttribute('opacity', z25P > 0 ? '1' : '0');
+    const z25Blink = stepIdx === 3 ? blink3Intensity(z25P) : (stepIdx === 5 ? blink3Intensity(seg(P, 0.25, 0.65)) : 0.24);
+    domA.zone25Fill.setAttribute('opacity', (z25P > 0 ? z25Blink * 0.42 : 0).toFixed(3));
+    domA.zone25Outline.setAttribute('stroke-width', (stepIdx === 3 && z25P < 0.72) || (stepIdx === 5 && P >= 0.25 && P < 0.62) ? '3.8' : '2.4');
+    const b25Pop = stepIdx < 3 ? 0 : (stepIdx === 3 ? easeOutBack(seg(z25P, 0.72, 0.96)) : 1);
+    domA.badge25.setAttribute('opacity', clamp(b25Pop).toFixed(3));
+    domA.badge25.setAttribute('transform', `translate(${(A.xGong + A.xKeung) / 2}, 251) scale(${lerp(0.5, 1, clamp(b25Pop)).toFixed(3)})`);
+
+    domB.seg25Group.setAttribute('opacity', z25P > 0 ? '1' : '0');
+    setStrokeProgress(domB.seg25Arc, seg(z25P, 0, 0.65));
+    domB.txt25.setAttribute('opacity', easeOut(seg(z25P, 0.62, 0.92)).toFixed(3));
+
+    // Step 4: Far Left / Far Right tags + Total Spanning Bracket
+    const flP = stepIdx < 4 ? 0 : (stepIdx === 4 ? easeOutBack(seg(P, 0.05, 0.28)) : 1);
+    const frP = stepIdx < 4 ? 0 : (stepIdx === 4 ? easeOutBack(seg(P, 0.24, 0.46)) : 1);
+    domA.farLeftTag.setAttribute('opacity', clamp(flP).toFixed(3));
+    domA.farRightTag.setAttribute('opacity', clamp(frP).toFixed(3));
+    if (stepIdx === 4 && P < 0.35) mingGlow = 0.85;
+    if (stepIdx === 4 && P >= 0.2 && P < 0.55) keungGlow = 0.85;
+
+    const totLineP = stepIdx < 4 ? 0 : (stepIdx === 4 ? easeInOut(seg(P, 0.45, 0.85)) : 1);
+    domA.totalGroup.setAttribute('opacity', totLineP > 0 ? '1' : '0');
+    setStrokeProgress(domA.totalBrace, totLineP);
+    setStrokeProgress(domB.totalBracket, totLineP);
+
+    const totBadgeOp = stepIdx < 4 ? 0 : (stepIdx === 4 ? easeOut(seg(P, 0.78, 0.98)) : 1);
+    domA.totalBadge.setAttribute('opacity', totBadgeOp.toFixed(3));
+    domB.qMark.setAttribute('opacity', totBadgeOp.toFixed(3));
+
+    // Step 5: Compute 30 + 25 = 55
+    if (stepIdx >= 5) {
+      const done55 = stepIdx > 5 || P > 0.72;
+      domA.totalBadgeText.textContent = done55 ? '共 55 米' : '共 ? 米';
+      domB.qMark.textContent = done55 ? '55' : '?';
+      domA.mentalBox.setAttribute('opacity', (stepIdx === 5 ? easeOut(seg(P, 0.35, 0.68)) : 0).toFixed(3));
+      domB.eqGroup.setAttribute('opacity', (stepIdx === 5 ? easeOut(seg(P, 0.08, 0.22)) : 1).toFixed(3));
+      domB.eq30.setAttribute('opacity', (stepIdx === 5 ? easeOut(seg(P, 0.15, 0.32)) : 1).toFixed(3));
+      domB.eqPlus.setAttribute('opacity', (stepIdx === 5 ? easeOut(seg(P, 0.32, 0.44)) : 1).toFixed(3));
+      domB.eq25.setAttribute('opacity', (stepIdx === 5 ? easeOut(seg(P, 0.42, 0.58)) : 1).toFixed(3));
+      domB.eqEq.setAttribute('opacity', (stepIdx === 5 ? easeOut(seg(P, 0.58, 0.70)) : 1).toFixed(3));
+      domB.eq55.setAttribute('opacity', (stepIdx === 5 ? easeOutBack(seg(P, 0.70, 0.92)) : 1).toFixed(3));
+    } else {
+      domA.totalBadgeText.textContent = '共 ? 米';
+      domB.qMark.textContent = '?';
+      domA.mentalBox.setAttribute('opacity', '0');
+      domB.eqGroup.setAttribute('opacity', '0');
+    }
+
+    // Step 6: Faithful Answer Action
+    if (stepIdx === 6) {
+      domA.answerCard.setAttribute('opacity', easeOut(seg(P, 0.1, 0.45)).toFixed(3));
+      setStrokeProgress(domA.answerUnderline, seg(P, 0.48, 0.85));
+      domB.finalAns.setAttribute('opacity', easeOut(seg(P, 0.55, 0.9)).toFixed(3));
+    } else {
+      domA.answerCard.setAttribute('opacity', '0');
+      setStrokeProgress(domA.answerUnderline, 0);
+      domB.finalAns.setAttribute('opacity', '0');
+    }
+
+    // Apply Kid Transforms
+    setKidTransform(domA.kidMing, mingX, mingY, mingSc, mingOp, mingGlow);
+    setKidTransform(domA.kidGong, gongX, gongY, gongSc, gongOp, gongGlow);
+    setKidTransform(domA.kidKeung, keungX, keungY, keungSc, keungOp, keungGlow);
+
+    // Single Mutually Exclusive Pen Tip Guide across Track A & Track B
+    if (stepIdx === 0) {
+      setPen('A', 0, 0, false);
+    } else if (stepIdx === 1) {
+      if (P < 0.45) {
+        setPen('A', lerp(120, 480, seg(P, 0, 0.45)), 222, true);
+      } else {
+        setPen('B', lerp(58, 468, easeInOut(seg(P, 0.45, 0.92))), B.yLine, P < 0.96);
+      }
+    } else if (stepIdx === 2) {
+      if (P < 0.34) {
+        setPen('B', B.xGong, B.yLine - 30, true);
+      } else if (P < 0.64) {
+        setPen('B', lerp(B.xGong, B.xMing, seg(P, 0.34, 0.64)), B.yLine - 28, true);
+      } else {
+        setPen('B', lerp(B.xMing, B.xGong, seg(P, 0.64, 0.95)), B.yLine - 36, P < 0.97);
+      }
+    } else if (stepIdx === 3) {
+      if (P < 0.30) {
+        setPen('A', lerp(A.xGong, A.xKeung, seg(P, 0.08, 0.30)), A.yKid, true);
+      } else if (P < 0.56) {
+        setPen('B', lerp(B.xGong, B.xKeung, seg(P, 0.30, 0.56)), B.yLine - 30, true);
+      } else {
+        setPen('B', lerp(B.xGong, B.xKeung, seg(P, 0.56, 0.95)), B.yLine - 36, P < 0.97);
+      }
+    } else if (stepIdx === 4) {
+      if (P < 0.45) {
+        setPen('A', P < 0.24 ? A.xMing : A.xKeung, 130, true);
+      } else {
+        setPen('B', lerp(B.xMing, B.xKeung, easeInOut(seg(P, 0.45, 0.85))), B.yLine + 40, P < 0.95);
+      }
+    } else if (stepIdx === 5) {
+      setPen('B', lerp(150, 360, easeInOut(seg(P, 0.12, 0.90))), 276, P < 0.95);
+    } else if (stepIdx === 6) {
+      if (P < 0.55) {
+        setPen('A', lerp(100, 480, seg(P, 0.12, 0.55)), 64, true);
+      } else {
+        setPen('B', lerp(200, 325, seg(P, 0.55, 0.90)), 314, P < 0.95);
+      }
+    }
+
+    // Update Equation Strip (edge-by-edge as we count!)
+    renderEquationStrip(stepIdx, P);
+  }
+
+  function renderEquationStrip(stepIdx, P) {
+    const el = document.getElementById('eqStrip');
+    if (stepIdx <= 1) {
+      el.innerHTML = `<span class="eq-dim">算式進度：等待定位…</span>`;
+    } else if (stepIdx === 2) {
+      el.innerHTML = P > 0.65
+        ? `<span class="eq-ming">30</span> <span class="eq-dim">（左段）</span>`
+        : `<span class="eq-dim">定位小明同小剛…</span>`;
+    } else if (stepIdx === 3) {
+      el.innerHTML = P > 0.65
+        ? `<span class="eq-ming">30</span> <span class="eq-dim">｜</span> <span class="eq-keung">25</span>`
+        : `<span class="eq-ming">30</span> <span class="eq-dim">（等待右段）</span>`;
+    } else if (stepIdx === 4) {
+      el.innerHTML = `<span class="eq-ming">30</span> <span class="eq-dim">?</span> <span class="eq-keung">25</span> <span class="eq-dim">=</span> <span class="eq-total">?</span>`;
+    } else if (stepIdx === 5) {
+      const showAns = P > 0.70;
+      el.innerHTML = `<span class="eq-ming">30</span> + <span class="eq-keung">25</span> = <span class="eq-total">${showAns ? '55 米' : '?'}</span>`;
+    } else {
+      el.innerHTML = `<span class="eq-ming">30</span> + <span class="eq-keung">25</span> = <span class="eq-total">55 米 ✓</span>`;
+    }
+  }
+
+  /* =========================================================
+     APPLICATION STATE MACHINE (PURE rAF LOOP, ZERO setTimeout ANIM)
+     ========================================================= */
+  const state = {
+    stepIdx: 0,
+    p: 1,
+    playing: false,
+    muted: false,
+    speedIdx: 1, // Default 0.75x
+    stepStartTime: 0,
+    quizActive: false,
+    quizAnswered: {},
+    celebrated: false,
+    inPractice: false
+  };
+
+  function buildQuestionCard() {
+    const zh = document.getElementById('questionZh');
+    const en = document.getElementById('questionEn');
+    en.textContent = CONFIG.questionEn;
+
+    // Annotate exact names with hidden superscript symbol tags
+    function decorateNames(txt) {
+      return txt
+        .replace(/小明/g, '<span class="name-wrap">小明<span class="sym-tag sym-ming">△</span></span>')
+        .replace(/小剛/g, '<span class="name-wrap">小剛<span class="sym-tag sym-gong">□</span></span>')
+        .replace(/小強/g, '<span class="name-wrap">小強<span class="sym-tag sym-keung">◇</span></span>');
+    }
+
+    zh.innerHTML = CONFIG.clauses.map(c =>
+      `<span class="clause" data-clause="${c.id}">${decorateNames(c.text)}</span>`
+    ).join('');
+  }
+
+  function buildPhasePills() {
+    const nav = document.getElementById('phasePills');
+    nav.innerHTML = '';
+    CONFIG.phases.forEach(ph => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'phase-pill';
+      btn.dataset.phase = ph.id;
+      btn.textContent = ph.label;
+      btn.addEventListener('click', () => {
+        ensureAudioCtx();
+        if (state.inPractice) exitPracticeMode();
+        jumpToStep(ph.firstStep, true);
+      });
+      nav.appendChild(btn);
+    });
+  }
+
+  function updateUI() {
+    const step = CONFIG.steps[state.stepIdx];
+
+    // Phase pills
+    document.querySelectorAll('.phase-pill').forEach(btn => {
+      const pid = Number(btn.dataset.phase);
+      btn.classList.toggle('active', pid === step.phase);
+      btn.classList.toggle('done', pid < step.phase);
+    });
+
+    // Subtitle with distinct Quote vs Thought visual styling
+    const sub = document.getElementById('subtitleBox');
+    let html = '';
+    if (step.lead && step.quote) {
+      html += `<span class="q-lead">${step.lead}</span><span class="q-quote">「${step.quote}」</span>`;
+    }
+    html += `<span>${step.thought}</span>`;
+    sub.innerHTML = html;
+
+    // Controls
+    document.getElementById('stepCounter').textContent = `第 ${state.stepIdx} / ${CONFIG.steps.length - 1} 步`;
+    document.getElementById('prevBtn').disabled = state.stepIdx === 0;
+    document.getElementById('nextBtn').disabled = state.stepIdx === CONFIG.steps.length - 1;
+    document.getElementById('playBtn').textContent = state.playing ? '⏸ 暫停' : '▶ 播放';
+    document.getElementById('speedBtn').textContent = getSpeedObj().label;
+    document.getElementById('muteBtn').textContent = state.muted ? '🔇 靜音' : '🔊 有聲';
+
+    // Celebrate bar on final step completion
+    const cel = document.getElementById('celebrateBar');
+    const showCel = (state.stepIdx === CONFIG.steps.length - 1 && state.p >= 0.95 && !state.inPractice);
+    cel.classList.toggle('show', showCel);
+    document.getElementById('mantraText').textContent = CONFIG.mantra;
+  }
+
+  function hideQuiz() {
+    state.quizActive = false;
+    document.getElementById('inlineQuiz').classList.remove('show');
+  }
+
+  function showQuizForStep(stepIdx) {
+    const q = CONFIG.steps[stepIdx].quizAfter;
+    if (!q) return;
+    state.quizActive = true;
+    state.playing = false;
+    cancelSpeech();
+
+    const box = document.getElementById('inlineQuiz');
+    document.getElementById('quizQuestion').textContent = q.question;
+    const opts = document.getElementById('quizOptions');
+    const fb = document.getElementById('quizFeedback');
+    opts.innerHTML = '';
+    fb.textContent = '睇住上面幅圖同算草紙，揀一個答案試吓！';
+    fb.className = 'quiz-feedback';
+
+    q.options.forEach(opt => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'quiz-btn';
+      b.textContent = opt.label;
+      b.addEventListener('click', () => {
+        ensureAudioCtx();
+        if (opt.ok) {
+          b.classList.add('correct');
+          fb.textContent = '✅ ' + opt.fb;
+          fb.className = 'quiz-feedback ok';
+          playSFX('ding');
+          state.quizAnswered[stepIdx] = true;
+          speakText(opt.fb);
+          // Smoothly disable buttons and resume after short reading beat via rAF queue
+          opts.querySelectorAll('button').forEach(x => x.disabled = true);
+          pendingAutoResumeAt = performance.now() + 1400;
+        } else {
+          b.classList.add('wrong');
+          fb.textContent = '💡 ' + opt.fb;
+          fb.className = 'quiz-feedback err';
+          playSFX('wrong');
+          speakText(opt.fb);
+        }
+      });
+      opts.appendChild(b);
+    });
+
+    box.classList.add('show');
+    updateUI();
+  }
+
+  let pendingAutoResumeAt = 0;
+
+  function jumpToStep(idx, autoPlay = false, speakNow = true) {
+    const target = clamp(idx, 0, CONFIG.steps.length - 1);
+    hideQuiz();
+    pendingAutoResumeAt = 0;
+    state.stepIdx = target;
+    state.p = (target === 0) ? 1 : 0;
+    state.playing = autoPlay;
+    state.stepStartTime = performance.now();
+    if (target < CONFIG.steps.length - 1) state.celebrated = false;
+
+    if (target === 2 || target === 3) playSFX('whoosh');
+    else if (target > 0) playSFX('pop');
+
+    renderFrame(state.stepIdx, state.p);
+    updateUI();
+
+    if (speakNow) {
+      speakText(CONFIG.steps[target].tts);
+    } else {
+      cancelSpeech();
+    }
+  }
+
+  /* =========================================================
+     CONFETTI ENGINE (PURE rAF)
+     ========================================================= */
+  const confCanvas = document.getElementById('confettiCanvas');
+  const confCtx = confCanvas.getContext('2d');
+  let confetti = [];
+
+  function resizeConfetti() {
+    confCanvas.width = window.innerWidth;
+    confCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeConfetti);
+  resizeConfetti();
+
+  function launchConfetti() {
+    const palette = ['#f4711f', '#0aa5c9', '#8d5bd6', '#27a35e', '#facc15', '#ec4899'];
+    confetti = [];
+    for (let i = 0; i < 85; i++) {
+      confetti.push({
+        x: Math.random() * confCanvas.width,
+        y: -20 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 3.6,
+        vy: 2.2 + Math.random() * 3.8,
+        size: 6 + Math.random() * 6,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.16,
+        col: palette[i % palette.length],
+        life: 1
+      });
+    }
+  }
+
+  function stepConfetti() {
+    if (!confetti.length) return;
+    confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+    let alive = 0;
+    for (const c of confetti) {
+      c.x += c.vx;
+      c.y += c.vy;
+      c.vy += 0.04;
+      c.rot += c.vrot;
+      if (c.y > confCanvas.height + 20) c.life = 0;
+      if (c.life > 0) {
+        alive++;
+        confCtx.save();
+        confCtx.translate(c.x, c.y);
+        confCtx.rotate(c.rot);
+        confCtx.fillStyle = c.col;
+        confCtx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.65);
+        confCtx.restore();
+      }
+    }
+    if (!alive) {
+      confetti = [];
+      confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+    }
+  }
+
+  /* =========================================================
+     MAIN PURE rAF LOOP
+     ========================================================= */
+  function mainLoop(now) {
+    // 1. Speech chunk breathing pause & fallback timer
+    if (!speechDone) {
+      if (speechFallbackEnd > 0 && now >= speechFallbackEnd) {
+        speechDone = true;
+      } else if (speechSafetyDeadline > 0 && now >= speechSafetyDeadline) {
+        speechDone = true;
+      } else if (speechPauseUntil > 0 && now >= speechPauseUntil && !speechSpeakingChunk) {
+        speechPauseUntil = 0;
+        pumpNextSpeechChunk(speechToken);
+      }
+    }
+
+    // 2. Quiz auto-resume after correct answer
+    if (pendingAutoResumeAt > 0 && now >= pendingAutoResumeAt && speechDone) {
+      pendingAutoResumeAt = 0;
+      hideQuiz();
+      if (state.stepIdx < CONFIG.steps.length - 1) {
+        jumpToStep(state.stepIdx + 1, true, true);
+      }
+    }
+
+    // 3. Step animation progress (scales with speed)
+    if (!state.inPractice && !state.quizActive) {
+      const step = CONFIG.steps[state.stepIdx];
+      const sp = getSpeedObj().val;
+      const effDur = step.duration / sp;
+      if (state.p < 1) {
+        state.p = clamp((now - state.stepStartTime) / effDur, 0, 1);
+        renderFrame(state.stepIdx, state.p);
+
+        if (state.p >= 1) {
+          // Final step celebration trigger
+          if (state.stepIdx === CONFIG.steps.length - 1 && !state.celebrated) {
+            state.celebrated = true;
+            playSFX('celebrate');
+            launchConfetti();
+            updateUI();
+          }
+        }
+      }
+
+      // Auto-advance when playing & both animation and TTS finished
+      if (state.playing && state.p >= 1 && speechDone) {
+        const hasQuiz = step.quizAfter && !state.quizAnswered[state.stepIdx];
+        if (hasQuiz) {
+          showQuizForStep(state.stepIdx);
+        } else if (state.stepIdx < CONFIG.steps.length - 1) {
+          jumpToStep(state.stepIdx + 1, true, true);
+        } else {
+          state.playing = false;
+          updateUI();
+        }
+      }
+    }
+
+    stepConfetti();
+    requestAnimationFrame(mainLoop);
+  }
+
+  /* =========================================================
+     PRACTICE SIMILAR QUESTION (No Colorful Characters by Default!)
+     ========================================================= */
+  function buildPracticeSVGs() {
+    // 1. Minimal Safe-Symbol Draft Hint (No characters!)
+    const dSvg = document.getElementById('svgPracDraft');
+    dSvg.innerHTML = `
+      <rect x="0" y="0" width="520" height="155" rx="10" fill="#fffdf4"/>
+      <text x="16" y="24" fill="#64748b" font-size="13" font-weight="800">極簡安全符號草圖：◇=小晴（左）  □=小樂（中間）  △=小美（右）</text>
+      <line x1="48" y1="86" x2="472" y2="86" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+      <text x="30" y="91" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="800">左</text>
+      <text x="490" y="91" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="800">右</text>
+      <!-- ◇ Keung/Ching left (18) -->
+      <line x1="88" y1="78" x2="88" y2="94" stroke="#8d5bd6" stroke-width="3"/>
+      <polygon points="88,46 100,58 88,70 76,58" fill="#f3ecff" stroke="#8d5bd6" stroke-width="2.8"/>
+      <!-- □ Lok anchor -->
+      <line x1="205" y1="78" x2="205" y2="94" stroke="#0aa5c9" stroke-width="3"/>
+      <rect x="193" y="46" width="24" height="24" rx="3" fill="#e6f8fc" stroke="#0aa5c9" stroke-width="2.8"/>
+      <!-- △ Mei right (40) -->
+      <line x1="440" y1="78" x2="440" y2="94" stroke="#f4711f" stroke-width="3"/>
+      <polygon points="440,45 427,70 453,70" fill="#fff2e8" stroke="#f4711f" stroke-width="2.8"/>
+      <!-- Arcs -->
+      <path d="M 92 76 Q 146 42 201 76" fill="none" stroke="#8d5bd6" stroke-width="2.8"/>
+      <text x="146" y="48" text-anchor="middle" fill="#8d5bd6" font-size="22" font-weight="900">18</text>
+      <path d="M 209 76 Q 322 36 436 76" fill="none" stroke="#f4711f" stroke-width="2.8"/>
+      <text x="322" y="44" text-anchor="middle" fill="#f4711f" font-size="22" font-weight="900">40</text>
+      <!-- Total bracket -->
+      <path d="M 88 99 L 88 118 L 440 118 L 440 99" fill="none" stroke="#27a35e" stroke-width="3.2" stroke-linejoin="round"/>
+      <text x="264" y="143" text-anchor="middle" fill="#27a35e" font-size="22" font-weight="900">?</text>
+    `;
+
+    // 2. Concrete Verification Diagram (Revealed ONLY after correct answer!)
+    const vSvg = document.getElementById('svgPracVerify');
+    vSvg.innerHTML = `
+      <rect x="0" y="0" width="600" height="185" rx="12" fill="#ffffff"/>
+      <rect x="35" y="100" width="530" height="12" rx="6" fill="#e2e8f0"/>
+      <!-- Left: 小晴 x=90, Middle: 小樂 x=220 (130px ~ 18), Right: 小美 x=510 (290px ~ 40) -->
+      <g transform="translate(90, 74)">
+        <circle cx="0" cy="-22" r="12" fill="#fde2c4" stroke="#d4a373"/>
+        <rect x="-13" y="-10" width="26" height="24" rx="8" fill="#8d5bd6"/>
+        <text x="0" y="6" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">◇</text>
+        <text x="0" y="-40" text-anchor="middle" fill="#7c3aed" font-size="14" font-weight="900">小晴（最左）</text>
+      </g>
+      <g transform="translate(220, 74)">
+        <circle cx="0" cy="-22" r="12" fill="#fde2c4" stroke="#d4a373"/>
+        <rect x="-13" y="-10" width="26" height="24" rx="8" fill="#0aa5c9"/>
+        <text x="0" y="6" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">□</text>
+        <text x="0" y="-40" text-anchor="middle" fill="#0284c7" font-size="14" font-weight="900">小樂（中間）</text>
+      </g>
+      <g transform="translate(510, 74)">
+        <circle cx="0" cy="-22" r="12" fill="#fde2c4" stroke="#d4a373"/>
+        <rect x="-13" y="-10" width="26" height="24" rx="8" fill="#f4711f"/>
+        <text x="0" y="6" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">△</text>
+        <text x="0" y="-40" text-anchor="middle" fill="#ea580c" font-size="14" font-weight="900">小美（最右）</text>
+      </g>
+      <!-- Segments -->
+      <rect x="90" y="116" width="130" height="24" rx="6" fill="#f3ecff" stroke="#8d5bd6" stroke-width="2"/>
+      <text x="155" y="133" text-anchor="middle" fill="#6d28d9" font-size="14.5" font-weight="900">18 米</text>
+      <rect x="220" y="116" width="290" height="24" rx="6" fill="#fff2e8" stroke="#f4711f" stroke-width="2"/>
+      <text x="365" y="133" text-anchor="middle" fill="#c2410c" font-size="14.5" font-weight="900">40 米</text>
+      <!-- Total -->
+      <path d="M 90 144 L 90 160 L 510 160 L 510 144" fill="none" stroke="#16a34a" stroke-width="3.2"/>
+      <rect x="215" y="148" width="170" height="26" rx="13" fill="#16a34a"/>
+      <text x="300" y="166" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="900">18 + 40 = 58 米</text>
+    `;
+  }
+
+  function enterPracticeMode() {
+    state.inPractice = true;
+    state.playing = false;
+    cancelSpeech();
+    hideQuiz();
+
+    document.getElementById('questionCard').style.display = 'none';
+    document.getElementById('mainStage').style.display = 'none';
+    document.getElementById('celebrateBar').classList.remove('show');
+    document.getElementById('bottomDock').style.display = 'none';
+
+    const card = document.getElementById('practiceCard');
+    card.classList.add('show');
+    document.getElementById('pracQuestionText').textContent = CONFIG.practice.question;
+    document.getElementById('pracDraftBox').classList.remove('show');
+    document.getElementById('pracVerifyBox').classList.remove('show');
+    document.getElementById('toggleDraftHintBtn').textContent = '✏️ 睇草稿提示';
+
+    const opts = document.getElementById('pracOptions');
+    const fb = document.getElementById('pracFeedback');
+    opts.innerHTML = '';
+    fb.textContent = '';
+
+    CONFIG.practice.options.forEach(opt => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'prac-opt';
+      b.textContent = opt.label;
+      b.addEventListener('click', () => {
+        ensureAudioCtx();
+        if (opt.ok) {
+          b.classList.add('correct');
+          fb.style.color = '#15803d';
+          fb.textContent = '🎉 ' + opt.fb;
+          document.getElementById('pracVerifyBox').classList.add('show');
+          playSFX('celebrate');
+          launchConfetti();
+          speakText(opt.fb);
+          opts.querySelectorAll('button').forEach(x => x.disabled = true);
+        } else {
+          b.classList.add('wrong');
+          fb.style.color = '#b91c1c';
+          fb.textContent = '💡 ' + opt.fb;
+          playSFX('wrong');
+          speakText(opt.fb);
+        }
+      });
+      opts.appendChild(b);
+    });
+
+    speakText('挑戰類似題！' + CONFIG.practice.question);
+  }
+
+  function exitPracticeMode() {
+    state.inPractice = false;
+    cancelSpeech();
+    document.getElementById('practiceCard').classList.remove('show');
+    document.getElementById('questionCard').style.display = '';
+    document.getElementById('mainStage').style.display = '';
+    document.getElementById('bottomDock').style.display = '';
+    updateUI();
+  }
+
+  /* =========================================================
+     EVENT BINDINGS
+     ========================================================= */
+  function bindEvents() {
+    document.getElementById('playBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      if (state.quizActive) return;
+      if (state.playing) {
+        state.playing = false;
+        cancelSpeech();
+        updateUI();
+      } else {
+        if (state.stepIdx === 0) {
+          jumpToStep(1, true, true);
+        } else if (state.stepIdx === CONFIG.steps.length - 1 && state.p >= 1) {
+          jumpToStep(1, true, true);
+        } else {
+          state.playing = true;
+          state.stepStartTime = performance.now() - state.p * (CONFIG.steps[state.stepIdx].duration / getSpeedObj().val);
+          if (speechDone) speakText(CONFIG.steps[state.stepIdx].tts);
+          updateUI();
+        }
+      }
+    });
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      if (state.stepIdx > 0) jumpToStep(state.stepIdx - 1, false, true);
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      if (state.stepIdx < CONFIG.steps.length - 1) jumpToStep(state.stepIdx + 1, false, true);
+    });
+
+    document.getElementById('replayBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      state.quizAnswered = {};
+      jumpToStep(state.stepIdx === 0 ? 1 : state.stepIdx, true, true);
+    });
+
+    // Safeguard 3: Speed toggle takes effect IMMEDIATELY by re-speaking current step
+    document.getElementById('speedBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      state.speedIdx = (state.speedIdx + 1) % CONFIG.speeds.length;
+      updateUI();
+      if (!state.inPractice && !state.quizActive) {
+        speakText(CONFIG.steps[state.stepIdx].tts);
+      }
+    });
+
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      state.muted = !state.muted;
+      if (state.muted) cancelSpeech();
+      updateUI();
+    });
+
+    document.getElementById('quizSkipBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      state.quizAnswered[state.stepIdx] = true;
+      hideQuiz();
+      if (state.stepIdx < CONFIG.steps.length - 1) {
+        jumpToStep(state.stepIdx + 1, true, true);
+      }
+    });
+
+    document.getElementById('openPracticeBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      enterPracticeMode();
+    });
+
+    document.getElementById('backToLessonBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      exitPracticeMode();
+    });
+
+    document.getElementById('toggleDraftHintBtn').addEventListener('click', () => {
+      const box = document.getElementById('pracDraftBox');
+      const showing = box.classList.toggle('show');
+      document.getElementById('toggleDraftHintBtn').textContent = showing ? '✏️ 隱藏草稿提示' : '✏️ 睇草稿提示';
+      playSFX('pop');
+    });
+
+    // Desktop keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (state.inPractice) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        document.getElementById('playBtn').click();
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        document.getElementById('nextBtn').click();
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        document.getElementById('prevBtn').click();
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        document.getElementById('replayBtn').click();
+      }
+    });
+  }
+
+  /* =========================================================
+     INIT
+     ========================================================= */
+  buildQuestionCard();
+  buildPhasePills();
+  buildStageA();
+  buildStageB();
+  buildPracticeSVGs();
+  bindEvents();
+  renderFrame(0, 1);
+  updateUI();
+  requestAnimationFrame(mainLoop);
+})();
+</script>
+</body>
+</html>

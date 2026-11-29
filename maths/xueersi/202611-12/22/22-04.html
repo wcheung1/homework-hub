@@ -1,0 +1,2562 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>拓展練習 4｜直路排位距離・視覺化互動教學</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --c-a: #f4711f;
+    --c-b: #33b26a;
+    --c-c: #0aa5c9;
+    --c-d: #8d5bd6;
+    --c-dc: #f0a500;
+    --c-ans: #e8467c;
+    --c-pen: #1d4ed8;
+    --c-master: #6366f1;
+    --paper: #fffdf4;
+    --shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang TC", "Hiragino Sans GB", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 10px 12px 12px;
+    gap: 10px;
+  }
+
+  /* 頂部可點擊階段傳送門 */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 12px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 15px;
+    color: #0f172a;
+    white-space: nowrap;
+  }
+
+  .grade-pill {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .phase-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex: 1;
+    justify-content: center;
+  }
+
+  .phase-pill {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .phase-pill:hover { border-color: #94a3b8; background: #f1f5f9; }
+  .phase-pill.done {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #047857;
+  }
+  .phase-pill.active {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(29, 78, 216, 0.28);
+  }
+  .phase-pill.master-pill.active {
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    border-color: #6366f1;
+    box-shadow: 0 3px 12px rgba(99, 102, 241, 0.35);
+  }
+
+  .step-counter {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* 題目卡片 */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .q-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .q-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 800;
+    font-size: 14px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    border-left: 4px solid #64748b;
+  }
+
+  .q-answer-slot {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    background: #fff1f5;
+    border: 1.5px solid #fbcfe8;
+    padding: 4px 12px;
+    border-radius: 10px;
+  }
+
+  .ans-line-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 66px;
+    height: 30px;
+    border-bottom: 2.5px solid #334155;
+  }
+
+  .q-zh {
+    font-size: 21px;
+    line-height: 1.9;
+    font-weight: 600;
+    color: #0f172a;
+    letter-spacing: 0.2px;
+  }
+
+  .q-en {
+    margin-top: 4px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #64748b;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+
+  .clause {
+    display: inline;
+    padding: 2px 3px;
+    border-radius: 6px;
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    position: relative;
+  }
+
+  .clause.active {
+    background: #fef08a;
+    box-shadow: inset 0 -3px 0 #ea580c;
+    color: #0f172a;
+  }
+
+  .clause.visited {
+    background: #f1f5f9;
+  }
+
+  .char-tag-wrap {
+    position: relative;
+    display: inline-block;
+  }
+
+  .char-sup {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.8);
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 5px;
+    color: #fff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    white-space: nowrap;
+  }
+
+  .char-sup.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+
+  /* 雙軌視覺主舞台 */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 12px;
+    flex: 1;
+    min-height: 295px;
+  }
+
+  .track-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .track-card.draft-card {
+    background: var(--paper);
+    border-color: #e6dec3;
+  }
+
+  .track-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    font-size: 14px;
+    font-weight: 800;
+    background: rgba(248, 250, 252, 0.85);
+  }
+
+  .draft-card .track-head {
+    background: rgba(254, 249, 231, 0.9);
+    color: #78350f;
+  }
+
+  .track-badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+
+  .draft-card .track-badge {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .svg-wrap {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    position: relative;
+  }
+
+  .svg-wrap svg {
+    width: 100%;
+    height: auto;
+    max-height: 330px;
+    display: block;
+    user-select: none;
+  }
+
+  /* 零遮擋內嵌互動條 */
+  .quiz-bar {
+    display: none;
+    background: linear-gradient(135deg, #fffbeb, #fef3c7);
+    border: 2px solid #f59e0b;
+    border-radius: 14px;
+    padding: 12px 16px;
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.16);
+    gap: 10px;
+    flex-direction: column;
+  }
+
+  .quiz-bar.visible {
+    display: flex;
+    animation: slideIn 0.25s ease-out;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .quiz-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .quiz-q {
+    font-size: 17px;
+    font-weight: 800;
+    color: #78350f;
+  }
+
+  .quiz-skip {
+    background: #ffffff;
+    border: 1.5px solid #d97706;
+    color: #b45309;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .quiz-options {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .quiz-btn {
+    flex: 1;
+    min-width: 150px;
+    background: #ffffff;
+    border: 2px solid #fbbf24;
+    color: #1e293b;
+    font-size: 16px;
+    font-weight: 800;
+    padding: 10px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+
+  .quiz-btn:hover { background: #fff7ed; border-color: #f59e0b; transform: translateY(-1px); }
+  .quiz-btn.wrong { background: #fef2f2; border-color: #ef4444; color: #b91c1c; }
+  .quiz-btn.right { background: #ecfdf5; border-color: #10b981; color: #047857; }
+
+  .quiz-fb {
+    font-size: 15px;
+    font-weight: 700;
+    min-height: 20px;
+    color: #9a3412;
+  }
+  .quiz-fb.ok { color: #047857; }
+
+  /* 口訣與類似題橫幅（最後一步出現，零遮擋） */
+  .summary-bar {
+    display: none;
+    background: linear-gradient(135deg, #eef2ff, #fdf2f8);
+    border: 2px solid #818cf8;
+    border-radius: 16px;
+    padding: 14px 16px;
+    gap: 12px;
+    flex-direction: column;
+    box-shadow: var(--shadow);
+  }
+  .summary-bar.visible { display: flex; }
+
+  .summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .mantra-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mantra-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #4f46e5;
+  }
+
+  .mantra-text {
+    font-size: 19px;
+    font-weight: 900;
+    color: #1e1b4b;
+  }
+
+  .challenge-launch-btn {
+    background: linear-gradient(135deg, #f97316, #ec4899);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 800;
+    padding: 11px 20px;
+    cursor: pointer;
+    box-shadow: 0 5px 14px rgba(236, 72, 153, 0.3);
+    transition: transform 0.15s ease;
+  }
+  .challenge-launch-btn:hover { transform: translateY(-2px); }
+
+  /* 類似題實戰區 */
+  .practice-panel {
+    display: none;
+    background: #ffffff;
+    border: 2px solid #f97316;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    flex-direction: column;
+    gap: 12px;
+  }
+  .practice-panel.visible { display: flex; }
+
+  .practice-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .practice-title {
+    font-size: 18px;
+    font-weight: 900;
+    color: #c2410c;
+  }
+
+  .practice-actions-top {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mini-btn {
+    background: #fff7ed;
+    border: 1.5px solid #fb923c;
+    color: #9a3412;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .mini-btn.secondary {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #334155;
+  }
+
+  .practice-q {
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.65;
+    color: #0f172a;
+    background: #f8fafc;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border-left: 4px solid #f97316;
+  }
+
+  .practice-hint-box, .practice-verify-box {
+    display: none;
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .practice-hint-box {
+    background: var(--paper);
+    border: 1.5px dashed #d97706;
+  }
+  .practice-verify-box {
+    background: #ecfdf5;
+    border: 1.5px solid #10b981;
+  }
+  .practice-hint-box.show, .practice-verify-box.show { display: block; }
+
+  .practice-choices {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .practice-choice-btn {
+    background: #ffffff;
+    border: 2px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 12px 8px;
+    font-size: 20px;
+    font-weight: 800;
+    color: #0f172a;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .practice-choice-btn:hover { border-color: #f97316; background: #fff7ed; }
+  .practice-choice-btn.wrong { background: #fef2f2; border-color: #ef4444; color: #b91c1c; }
+  .practice-choice-btn.right { background: #ecfdf5; border-color: #10b981; color: #047857; }
+
+  .practice-fb {
+    font-size: 16px;
+    font-weight: 800;
+    min-height: 22px;
+  }
+
+  /* 底部固定停靠列 */
+  .dock {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: 0 -2px 16px rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .subtitle-box {
+    font-size: 18px;
+    line-height: 1.6;
+    font-weight: 600;
+    color: #0f172a;
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 9px 13px;
+    border-left: 5px solid #1d4ed8;
+  }
+
+  .sub-quote-lead {
+    display: inline-block;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+
+  .sub-quote {
+    display: inline;
+    background: #fef9c3;
+    color: #713f12;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 6px;
+  }
+
+  .sub-think {
+    color: #0f172a;
+  }
+
+  .eq-and-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .eq-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 36px;
+  }
+
+  .eq-chip {
+    font-size: 22px;
+    font-weight: 900;
+    padding: 4px 12px;
+    border-radius: 10px;
+    background: #f1f5f9;
+    color: #0f172a;
+    border: 1.5px solid #cbd5e1;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .eq-chip.master {
+    background: #eef2ff;
+    border-color: #818cf8;
+    color: #3730a3;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+
+  .ctrl-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    box-shadow: 0 2px 6px rgba(15,23,42,0.06);
+  }
+
+  .ctrl-btn:hover { background: #f8fafc; border-color: #94a3b8; }
+  .ctrl-btn:active { transform: scale(0.94); }
+  .ctrl-btn.primary {
+    width: 56px;
+    height: 56px;
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
+    font-size: 22px;
+    box-shadow: 0 4px 14px rgba(29, 78, 216, 0.32);
+  }
+  .ctrl-btn.primary:hover { background: #1e40af; }
+
+  .pill-ctrl {
+    height: 44px;
+    border-radius: 999px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 0 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+  }
+  .pill-ctrl:hover { background: #f8fafc; border-color: #94a3b8; }
+  .pill-ctrl.muted { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+
+  .kbd-hint {
+    font-size: 12px;
+    color: #94a3b8;
+    text-align: right;
+  }
+
+  /* 觸控裝置自動隱藏鍵盤快捷鍵列 */
+  @media (hover: none) and (pointer: coarse) {
+    .kbd-hint { display: none; }
+  }
+
+  /* 彩紙層（不阻擋互動） */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* 手機直屏排版 */
+  @media (max-width: 820px) {
+    .app { padding: 8px; gap: 8px; }
+    .stage-grid { grid-template-columns: 1fr; }
+    .q-zh { font-size: 19px; line-height: 1.85; }
+    .subtitle-box { font-size: 17px; }
+    .eq-chip { font-size: 20px; }
+    .practice-choices { grid-template-columns: repeat(2, 1fr); }
+    .controls { width: 100%; justify-content: center; margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app">
+  <!-- 頂部進度傳送門 -->
+  <header class="topbar">
+    <div class="brand">
+      <span>📐 數學視覺教練</span>
+      <span class="grade-pill">小一至小二</span>
+    </div>
+    <nav class="phase-pills" id="phasePills" aria-label="教學階段"></nav>
+    <div class="step-counter" id="stepCounter">第 1 / 14 步</div>
+  </header>
+
+  <!-- 題目卡片 -->
+  <section class="question-card">
+    <div class="q-header">
+      <div class="q-badge">
+        <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
+          <polygon points="2,18 18,2 18,18" fill="#94a3b8"/>
+          <polygon points="9,15 15,9 15,15" fill="#ffffff"/>
+        </svg>
+        <span>拓展練習 4</span>
+      </div>
+      <div class="q-answer-slot" id="answerSlot">
+        <span>答：</span>
+        <span class="ans-line-wrap">
+          <svg id="ansWriteSvg" width="66" height="30" viewBox="0 0 66 30" aria-label="答案填寫區">
+            <text id="ansWriteText" x="33" y="23" text-anchor="middle" font-size="23" font-weight="900" fill="#e8467c" opacity="0">22</text>
+            <path id="ansStroke1" d="M 16,10 C 16,5 28,5 28,11 C 28,16 16,20 15,24 L 29,24" fill="none" stroke="#e8467c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60" stroke-dashoffset="60"/>
+            <path id="ansStroke2" d="M 36,10 C 36,5 48,5 48,11 C 48,16 36,20 35,24 L 49,24" fill="none" stroke="#e8467c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60" stroke-dashoffset="60"/>
+            <circle id="ansPenDot" cx="16" cy="10" r="4.5" fill="#1d4ed8" stroke="#fff" stroke-width="1.5" opacity="0"/>
+          </svg>
+        </span>
+        <span>米</span>
+      </div>
+    </div>
+
+    <div class="q-zh" id="qZhContainer"></div>
+    <div class="q-en">Four people, A, B, C, and D, are standing on a straight road. C is 15 meters to the left of A, D is 25 meters to the left of A, and D is 12 meters to the right of B. What is the distance between B and C?</div>
+  </section>
+
+  <!-- 雙軌視覺主舞台 -->
+  <main class="stage-grid" id="mainStage">
+    <!-- 軌道 A：具象動畫舞台 -->
+    <section class="track-card">
+      <div class="track-head">
+        <span>🛣️ 實物理解舞台（直路排位）</span>
+        <span class="track-badge" id="stageABadge">準備讀題</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="stageASvg" viewBox="0 0 600 305" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </section>
+
+    <!-- 軌道 B：✏️ 實戰鉛筆算草紙 -->
+    <section class="track-card draft-card">
+      <div class="track-head">
+        <span>✏️ 實戰鉛筆算草紙（極簡無混淆）</span>
+        <span class="track-badge" id="stageBBadge">空白算草</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="stageBSvg" viewBox="0 0 520 305" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </section>
+  </main>
+
+  <!-- 零遮擋內嵌互動條 -->
+  <section class="quiz-bar" id="quizBar" aria-live="polite">
+    <div class="quiz-top">
+      <div class="quiz-q" id="quizQuestion"></div>
+      <button class="quiz-skip" id="quizSkipBtn" type="button">跳過 ⏭</button>
+    </div>
+    <div class="quiz-options" id="quizOptions"></div>
+    <div class="quiz-fb" id="quizFeedback"></div>
+  </section>
+
+  <!-- 口訣與挑戰類似題入口 -->
+  <section class="summary-bar" id="summaryBar">
+    <div class="summary-row">
+      <div class="mantra-box">
+        <div class="mantra-title">🏆 考場實戰口訣</div>
+        <div class="mantra-text">直路先畫線，代號寫英文；反句掉轉睇，大減小唔暈！</div>
+      </div>
+      <button class="challenge-launch-btn" id="openPracticeBtn" type="button">🎯 挑戰類似題</button>
+    </div>
+  </section>
+
+  <!-- 🎯 類似題實戰練習區 -->
+  <section class="practice-panel" id="practicePanel">
+    <div class="practice-head">
+      <div class="practice-title" id="practiceTitle">🎯 考場實戰類似題（第 1 題）</div>
+      <div class="practice-actions-top">
+        <button class="mini-btn" id="toggleHintBtn" type="button">✏️ 睇草稿提示</button>
+        <button class="mini-btn secondary" id="nextPracticeBtn" type="button">🔄 換一題</button>
+        <button class="mini-btn secondary" id="closePracticeBtn" type="button">✕ 返回動畫</button>
+      </div>
+    </div>
+    <div class="practice-q" id="practiceQ"></div>
+    <div class="practice-hint-box" id="practiceHintBox"></div>
+    <div class="practice-choices" id="practiceChoices"></div>
+    <div class="practice-fb" id="practiceFb"></div>
+    <div class="practice-verify-box" id="practiceVerifyBox"></div>
+  </section>
+
+  <!-- 底部固定停靠：字幕 ＋ 算式 ＋ 觸控掣 -->
+  <footer class="dock">
+    <div class="subtitle-box" id="subtitleBox"></div>
+    <div class="eq-and-controls">
+      <div class="eq-strip" id="eqStrip"></div>
+      <div class="controls">
+        <button class="ctrl-btn" id="prevBtn" type="button" title="上一步" aria-label="上一步">⏮</button>
+        <button class="ctrl-btn primary" id="playBtn" type="button" title="播放或暫停" aria-label="播放或暫停">▶</button>
+        <button class="ctrl-btn" id="nextBtn" type="button" title="下一步" aria-label="下一步">⏭</button>
+        <button class="ctrl-btn" id="replayBtn" type="button" title="重播本步" aria-label="重播本步">🔄</button>
+        <button class="pill-ctrl" id="speedBtn" type="button" title="切換語速">🐢 0.75x 適中</button>
+        <button class="pill-ctrl" id="muteBtn" type="button" title="開關聲音">🔊 有聲</button>
+      </div>
+    </div>
+    <div class="kbd-hint">快捷鍵：空白鍵 播放／暫停 ・ ← / → 上一步／下一步 ・ R 重播</div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+   * 集中 CONFIG 區：題目、配色、代號、異讀校準、語速與全流程步驟
+   * ========================================================================= */
+  const CONFIG = {
+    defaultSpeed: 0.75,
+    speeds: [
+      { value: 0.6,  iosRate: 0.45, pauseMs: 450, label: '🐌 0.6x 超慢' },
+      { value: 0.75, iosRate: 0.62, pauseMs: 250, label: '🐢 0.75x 適中' },
+      { value: 1.0,  iosRate: 0.92, pauseMs: 0,   label: '🚶 1.0x 正常' },
+      { value: 1.2,  iosRate: 1.15, pauseMs: 0,   label: '🏃 1.2x 較快' }
+    ],
+    colors: {
+      A: '#f4711f', // 甲 橘橙
+      B: '#33b26a', // 乙 翠綠
+      C: '#0aa5c9', // 丙 天藍
+      D: '#8d5bd6', // 丁 紫羅蘭
+      DC: '#f0a500', // 丁到丙 琥珀黃
+      ANS: '#e8467c', // 乙到丙 桃紅
+      MASTER: '#6366f1', // 高手整體 靛藍
+      PEN: '#1d4ed8' // 唯一深藍筆尖
+    },
+    // 題目分句（原字一字不漏）
+    clauses: [
+      { id: 0, text: '甲、乙、丙、丁四人站在一條直路上，' },
+      { id: 1, text: '丙站在甲左邊 15 米，' },
+      { id: 2, text: '丁站在甲左邊 25 米，' },
+      { id: 3, text: '丁在乙右邊 12 米，' },
+      { id: 4, text: '那麼乙和丙兩人之間的距離是多少米？' }
+    ],
+    // 廣東話異讀字與聲調精準映射表（字幕維持標準字，僅語音分軌套用）
+    HETERO_MAP: [
+      ['第一名', '第一明'],
+      ['第二名', '第二明'],
+      ['第幾名', '第幾明'],
+      ['最後一名', '最後一明'],
+      ['頭三名', '頭三明'],
+      ['一排', '一牌'],
+      ['調轉', '掉轉'],
+      ['畫條', '劃條'],
+      ['畫線', '劃線'],
+      ['畫底線', '劃底線'],
+      ['畫直路', '劃直路'],
+      ['畫出', '劃出'],
+      ['畫低', '劃低'],
+      ['畫落', '劃落'],
+      ['畫喺', '劃喺'],
+      ['畫好', '劃好'],
+      ['畫去', '劃去'],
+      ['畫個', '劃個'],
+      ['唔畫', '唔劃'],
+      ['從左數', '從左嫂'],
+      ['從右數', '從右嫂'],
+      ['數一數', '嫂一嫂']
+    ],
+    phases: [
+      { id: 0, label: '0 審題', startStep: 0 },
+      { id: 1, label: '1 順讀畫圖', startStep: 1 },
+      { id: 2, label: '2 步步計數', startStep: 7 },
+      { id: 3, label: '✨ 高手思維', startStep: 11, master: true }
+    ],
+    // 具象舞台與草稿紙基準座標
+    posA: { B: 90, D: 228, C: 343, A: 515, roadY: 194 },
+    posB: { B: 82, D: 200, C: 300, A: 445, lineY: 132 },
+
+    steps: [
+      {
+        id: 0, phase: 0, clause: -1, duration: 1100,
+        badgeA: '原題開場', badgeB: '空白算草',
+        quoteLead: '', quoteText: '',
+        think: '準備好未？一齊睇下點用簡單畫線，一眼搵出四個人嘅距離！按播放開始。',
+        sfx: 'pop'
+      },
+      {
+        id: 1, phase: 1, clause: 0, duration: 2200,
+        badgeA: '建立直路方向', badgeB: '畫直路＋記代號',
+        quoteLead: '題目寫住：', quoteText: '甲、乙、丙、丁四人站在一條直路上，',
+        think: '即刻畫條直路標明左右！中文字筆劃多，借題目英文 A、B、C、D 代表佢哋。',
+        sfx: 'whoosh'
+      },
+      {
+        id: 2, phase: 1, clause: 1, duration: 2400,
+        badgeA: '甲同丙企好位', badgeB: '先定 A，向左 15 米畫 C',
+        quoteLead: '題目話：', quoteText: '丙站在甲左邊 15 米，',
+        think: '先放甲喺右邊，向左行 15 米放丙，草稿紙即刻標低 15。',
+        sfx: 'whoosh'
+      },
+      {
+        id: 3, phase: 1, clause: 2, duration: 1900,
+        badgeA: '丁要企邊度？', badgeB: '諗一諗 D 企邊邊',
+        quoteLead: '題目話：', quoteText: '丁站在甲左邊 25 米，',
+        think: '丙喺甲左邊 15 米，丁喺甲左邊 25 米。停一停，估下丁企喺丙嘅邊一邊？',
+        sfx: 'pop',
+        quiz: {
+          question: '🤔 停一停，估一估：丙喺甲左邊 15 米，丁喺甲左邊 25 米。丁應該企喺丙嘅邊一邊？',
+          options: [
+            { text: '⬅️ 丙嘅左邊（離甲更遠）', correct: true },
+            { text: '↔️ 丙同甲中間', correct: false, hint: '唔啱呀！25 米比 15 米長，要行過丙、離甲再遠啲先夠 25 米！再試下！' },
+            { text: '➡️ 甲嘅右邊', correct: false, hint: '睇真啲題目，丁係企喺甲嘅「左邊」呀，唔係右邊！再揀過！' }
+          ],
+          praise: '答啱晒！25 大過 15，丁要行過丙，企喺丙嘅左邊！'
+        }
+      },
+      {
+        id: 4, phase: 1, clause: 2, duration: 2500,
+        badgeA: '丁越過丙落位', badgeB: '標出 D，畫大弧 25',
+        quoteLead: '', quoteText: '',
+        think: '啱晒！25 比 15 大，丁離甲遠啲，所以越過丙企左邊，上面畫大弧寫 25。',
+        sfx: 'whoosh'
+      },
+      {
+        id: 5, phase: 1, clause: 3, duration: 1900,
+        badgeA: '小心反句陷阱！', badgeB: '諗一諗 B 企邊邊',
+        quoteLead: '題目指明：', quoteText: '丁在乙右邊 12 米，',
+        think: '睇清楚邊個喺右！丁喺乙右邊，咁乙應該企喺丁嘅邊一邊呢？',
+        sfx: 'pop',
+        quiz: {
+          question: '🤔 停一停，估一估：「丁在乙右邊 12 米」，調轉講即係乙企喺丁嘅邊一邊？',
+          options: [
+            { text: '⬅️ 丁嘅左邊 12 米', correct: true },
+            { text: '➡️ 丁嘅右邊 12 米', correct: false, hint: '小心睇錯呀！如果乙企丁右邊，丁咪變咗喺乙左邊囉？再睇真邊個喺右！' }
+          ],
+          praise: '好叻！無中陷阱！丁喺乙右邊，掉轉即係乙企喺丁嘅左邊！'
+        }
+      },
+      {
+        id: 6, phase: 1, clause: 3, duration: 2500,
+        badgeA: '乙落位，四人齊晒！', badgeB: '向左畫 B，標低 12',
+        quoteLead: '', quoteText: '',
+        think: '丁喺乙右邊，即係乙喺丁左邊 12 米！向左放好乙，草稿紙記低 12。',
+        sfx: 'whoosh'
+      },
+      {
+        id: 7, phase: 2, clause: 4, duration: 2200,
+        badgeA: '鎖定目標：乙到丙', badgeB: '標出問號搵距離',
+        quoteLead: '題目問：', quoteText: '那麼乙和丙兩人之間的距離是多少米？',
+        think: '望住條路，乙去丙分開兩段：乙到丁係 12 米，仲差中間丁到丙未計！',
+        sfx: 'pop'
+      },
+      {
+        id: 8, phase: 2, clause: 4, duration: 2700,
+        badgeA: '先計中間丁到丙', badgeB: '落筆算：25 − 15 = 10',
+        quoteLead: '', quoteText: '',
+        think: '先搵丁到丙！丁到甲係 25 米，減去右邊丙到甲 15 米，25 − 15 = 10 米。',
+        sfx: 'ding'
+      },
+      {
+        id: 9, phase: 2, clause: 4, duration: 2700,
+        badgeA: '兩段合併計總距', badgeB: '落筆算：12 + 10 = 22',
+        quoteLead: '', quoteText: '',
+        think: '依家兩段都有齊！乙到丁 12 米，加丁到丙 10 米，12 + 10 = 22 米！',
+        sfx: 'ding'
+      },
+      {
+        id: 10, phase: 2, clause: 4, duration: 2100,
+        badgeA: '核對完成', badgeB: '正式填寫答案 22 米',
+        quoteLead: '', quoteText: '',
+        think: '搵到答案啦！喺答題線工整填上 22 米。睇埋下一招，仲有更快嘅高手方法！',
+        sfx: 'ding'
+      },
+      {
+        id: 11, phase: 3, clause: -1, duration: 2600,
+        badgeA: '✨ 整體視角：乙去到甲', badgeB: '✨ 先加全長：12 + 25 = 37',
+        quoteLead: '', quoteText: '',
+        think: '高手思維！唔使先計中間細格，一眼睇乙到甲全長：12 + 25 = 37 米！',
+        sfx: 'whoosh'
+      },
+      {
+        id: 12, phase: 3, clause: -1, duration: 2700,
+        badgeA: '✨ 剪走右邊丙到甲', badgeB: '✨ 大段減小段：37 − 15 = 22',
+        quoteLead: '', quoteText: '',
+        think: '再一刀剪走右邊唔要嘅丙到甲 15 米，37 − 15 = 22 米，一樣快狠準！',
+        sfx: 'ding'
+      },
+      {
+        id: 13, phase: 3, clause: -1, duration: 1800,
+        badgeA: '🎉 雙方法完美過關', badgeB: '記住口訣・挑戰類似題',
+        quoteLead: '', quoteText: '',
+        think: '太棒啦！記住口訣：直路先畫線，代號寫英文，反句掉轉睇，大減小唔暈！試下挑戰類似題啦！',
+        sfx: 'fanfare'
+      }
+    ],
+
+    // 類似題實戰題庫（新數字、小一至小二兩位數加減）
+    practiceSets: [
+      {
+        ca: 12, da: 20, bd: 15, ans: 23,
+        choices: [17, 23, 27, 32]
+      },
+      {
+        ca: 14, da: 30, bd: 10, ans: 26,
+        choices: [20, 24, 26, 36]
+      },
+      {
+        ca: 18, da: 28, bd: 11, ans: 21,
+        choices: [19, 21, 29, 39]
+      }
+    ]
+  };
+
+  /* =========================================================================
+   * 工具函數（純數學補間、閃爍、iOS 偵測、TTS 校準、輕音效）
+   * ========================================================================= */
+  const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOutCubic = t => 1 - Math.pow(1 - clamp(t), 3);
+  const easeOutBack = t => {
+    const c1 = 1.70158, c3 = c1 + 1;
+    const x = clamp(t);
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  };
+  const segT = (p, start, end) => clamp((p - start) / (end - start));
+
+  // 三部曲：純函數進度控制閃 3 次後定住淡色（0..0.78 閃 3 次，0.78..1 定住）
+  function flashThreeAlpha(t) {
+    const u = clamp(t);
+    if (u <= 0) return 0;
+    if (u < 0.78) {
+      const wave = Math.sin((u / 0.78) * Math.PI * 3);
+      return 0.14 + 0.76 * Math.abs(wave);
+    }
+    return 0.28;
+  }
+
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  // 廣東話 TTS 清理與異讀／量詞分軌校準
+  function cleanForTTS(raw) {
+    if (!raw) return '';
+    let s = String(raw);
+    // 剝走 Emoji、方框與豎線
+    s = s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '');
+    s = s.replace(/[│|┃□△◇☆■◆●○\[\]【】「」『』]/g, '');
+    // 數學符號轉自然讀音
+    s = s.replace(/−/g, ' 減 ');
+    s = s.replace(/(\d)\s*-\s*(\d)/g, '$1 減 $2');
+    s = s.replace(/\+/g, ' 加 ');
+    s = s.replace(/×/g, ' 乘 ');
+    s = s.replace(/÷/g, ' 除 ');
+    s = s.replace(/=/g, ' 等於 ');
+    // 先鎖定序數「第 2」→「第二」，再將單獨 2 + 量詞轉為「兩 + 量詞」
+    s = s.replace(/第\s*2/g, '第二');
+    s = s.replace(/(^|[^\d第])2\s*(個|隻|位|支|粒|罐|塊|把|條|根|顆|份|組|邊|排|箱|瓶|杯|張|本|件|架|輛|棵|朵|次|倍|段|截|人)/g, '$1兩$2');
+    // 套用情境異讀與變調映射表
+    for (const [from, to] of CONFIG.HETERO_MAP) {
+      s = s.split(from).join(to);
+    }
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  // Web Audio 柔和合成音效
+  const SFX = (() => {
+    let ctx = null;
+    function getCtx() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+    function play(type) {
+      if (state.muted) return;
+      const c = getCtx();
+      if (!c) return;
+      const now = c.currentTime;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain);
+      gain.connect(c.destination);
+
+      if (type === 'pop') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.09, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.start(now); osc.stop(now + 0.12);
+      } else if (type === 'whoosh') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(480, now + 0.14);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.06, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now); osc.stop(now + 0.18);
+      } else if (type === 'ding') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(784, now);
+        osc.frequency.setValueAtTime(1046.5, now + 0.09);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.start(now); osc.stop(now + 0.36);
+      } else if (type === 'wrong') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(310, now);
+        osc.frequency.linearRampToValueAtTime(240, now + 0.16);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.start(now); osc.stop(now + 0.2);
+      } else if (type === 'fanfare') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          const o = c.createOscillator();
+          const g = c.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now + idx * 0.09);
+          g.gain.setValueAtTime(0.001, now + idx * 0.09);
+          g.gain.linearRampToValueAtTime(0.09, now + idx * 0.09 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.36);
+          o.connect(g); g.connect(c.destination);
+          o.start(now + idx * 0.09); o.stop(now + idx * 0.09 + 0.38);
+        });
+      }
+    }
+    return { play };
+  })();
+
+  /* =========================================================================
+   * 廣東話語音引擎（預設 0.75x ＋ iPad Safari 慢速防失效三重保險）
+   * ========================================================================= */
+  const Speech = (() => {
+    let hkVoice = null;
+    let speakToken = 0;
+    let rafPauseId = 0;
+    let fallbackRafId = 0;
+
+    function pickVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      hkVoice =
+        voices.find(v => /zh[-_]HK/i.test(v.lang) && /sin|tracy|h[km]/i.test(v.name)) ||
+        voices.find(v => /zh[-_]HK/i.test(v.lang)) ||
+        voices.find(v => /cantonese|yue|香港|粵/i.test(v.name)) ||
+        voices.find(v => /zh/i.test(v.lang)) ||
+        null;
+      return hkVoice;
+    }
+
+    if ('speechSynthesis' in window) {
+      pickVoice();
+      window.speechSynthesis.onvoiceschanged = pickVoice;
+    }
+
+    function cancel() {
+      speakToken++;
+      if (rafPauseId) { cancelAnimationFrame(rafPauseId); rafPauseId = 0; }
+      if (fallbackRafId) { cancelAnimationFrame(fallbackRafId); fallbackRafId = 0; }
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+    }
+
+    // 純 rAF 幀驅動計時器
+    function waitRaf(ms, token, cb) {
+      const start = performance.now();
+      function tick(now) {
+        if (token !== speakToken) return;
+        if (now - start >= ms) {
+          rafPauseId = 0;
+          cb();
+        } else {
+          rafPauseId = requestAnimationFrame(tick);
+        }
+      }
+      rafPauseId = requestAnimationFrame(tick);
+    }
+
+    function speak(rawText, onAllDone) {
+      cancel();
+      const token = speakToken;
+      const text = cleanForTTS(rawText);
+      const speedObj = CONFIG.speeds[state.speedIdx];
+
+      if (!text || state.muted || !('speechSynthesis' in window)) {
+        const estMs = Math.max(1200, (text.length * 160) / speedObj.value);
+        waitRaf(estMs, token, () => {
+          if (token === speakToken && onAllDone) onAllDone();
+        });
+        return;
+      }
+
+      // 保險 2：語速 <= 0.75x 時按標點分句，句間以 rAF 插入呼吸停頓
+      let chunks = [text];
+      if (speedObj.value <= 0.75) {
+        const parts = text.match(/[^，。、：；！？]+[，。、：；！？]?/g);
+        if (parts && parts.length > 0) {
+          chunks = parts.map(p => p.trim()).filter(Boolean);
+        }
+      }
+
+      let idx = 0;
+      const voice = hkVoice || pickVoice();
+
+      function speakNextChunk() {
+        if (token !== speakToken) return;
+        if (idx >= chunks.length) {
+          if (onAllDone) onAllDone();
+          return;
+        }
+        const part = chunks[idx++];
+        const u = new SpeechSynthesisUtterance(part);
+        // 保險 1：先設 lang 與 voice，再設校準後的 rate（iPadOS 專屬映射）
+        u.lang = 'zh-HK';
+        if (voice) u.voice = voice;
+        u.rate = isIOS ? speedObj.iosRate : speedObj.value;
+        u.pitch = 1.02;
+
+        let finished = false;
+        const finishChunk = () => {
+          if (finished || token !== speakToken) return;
+          finished = true;
+          if (fallbackRafId) { cancelAnimationFrame(fallbackRafId); fallbackRafId = 0; }
+          if (idx < chunks.length && speedObj.pauseMs > 0) {
+            waitRaf(speedObj.pauseMs, token, speakNextChunk);
+          } else {
+            speakNextChunk();
+          }
+        };
+
+        u.onend = finishChunk;
+        u.onerror = finishChunk;
+
+        // 安全超時（純 rAF），防個別 Safari 靜默卡死
+        const maxWait = Math.max(4500, (part.length * 460) / speedObj.value);
+        const startT = performance.now();
+        function guard(now) {
+          if (finished || token !== speakToken) return;
+          if (now - startT >= maxWait) {
+            finishChunk();
+          } else {
+            fallbackRafId = requestAnimationFrame(guard);
+          }
+        }
+        fallbackRafId = requestAnimationFrame(guard);
+
+        try {
+          window.speechSynthesis.speak(u);
+        } catch (_) {
+          finishChunk();
+        }
+      }
+
+      speakNextChunk();
+    }
+
+    return { speak, cancel };
+  })();
+
+  /* =========================================================================
+   * 狀態管理
+   * ========================================================================= */
+  const state = {
+    stepIdx: 0,
+    p: 1,              // 當前步驟動畫進度 0..1
+    playing: false,
+    speedIdx: 1,       // 預設 0.75x 適中
+    muted: false,
+    animRafId: 0,
+    animStartTs: 0,
+    speechDone: false,
+    animDone: false,
+    quizSolved: new Set(),
+    waitingQuiz: false,
+    practiceIdx: 0,
+    practiceSolved: false,
+    confettiParticles: [],
+    confettiRafId: 0
+  };
+
+  /* =========================================================================
+   * DOM 建構：頂部進度列、題目分句（含動態代號上標）
+   * ========================================================================= */
+  const dom = {
+    phasePills: document.getElementById('phasePills'),
+    stepCounter: document.getElementById('stepCounter'),
+    qZh: document.getElementById('qZhContainer'),
+    stageASvg: document.getElementById('stageASvg'),
+    stageBSvg: document.getElementById('stageBSvg'),
+    stageABadge: document.getElementById('stageABadge'),
+    stageBBadge: document.getElementById('stageBBadge'),
+    subtitleBox: document.getElementById('subtitleBox'),
+    eqStrip: document.getElementById('eqStrip'),
+    quizBar: document.getElementById('quizBar'),
+    quizQuestion: document.getElementById('quizQuestion'),
+    quizOptions: document.getElementById('quizOptions'),
+    quizFeedback: document.getElementById('quizFeedback'),
+    quizSkipBtn: document.getElementById('quizSkipBtn'),
+    summaryBar: document.getElementById('summaryBar'),
+    openPracticeBtn: document.getElementById('openPracticeBtn'),
+    practicePanel: document.getElementById('practicePanel'),
+    practiceTitle: document.getElementById('practiceTitle'),
+    practiceQ: document.getElementById('practiceQ'),
+    practiceHintBox: document.getElementById('practiceHintBox'),
+    practiceChoices: document.getElementById('practiceChoices'),
+    practiceFb: document.getElementById('practiceFb'),
+    practiceVerifyBox: document.getElementById('practiceVerifyBox'),
+    toggleHintBtn: document.getElementById('toggleHintBtn'),
+    nextPracticeBtn: document.getElementById('nextPracticeBtn'),
+    closePracticeBtn: document.getElementById('closePracticeBtn'),
+    prevBtn: document.getElementById('prevBtn'),
+    playBtn: document.getElementById('playBtn'),
+    nextBtn: document.getElementById('nextBtn'),
+    replayBtn: document.getElementById('replayBtn'),
+    speedBtn: document.getElementById('speedBtn'),
+    muteBtn: document.getElementById('muteBtn'),
+    ansStroke1: document.getElementById('ansStroke1'),
+    ansStroke2: document.getElementById('ansStroke2'),
+    ansWriteText: document.getElementById('ansWriteText'),
+    ansPenDot: document.getElementById('ansPenDot'),
+    confettiCanvas: document.getElementById('confettiCanvas')
+  };
+
+  function buildPhasePills() {
+    dom.phasePills.innerHTML = '';
+    CONFIG.phases.forEach(ph => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'phase-pill' + (ph.master ? ' master-pill' : '');
+      btn.dataset.phase = ph.id;
+      btn.textContent = ph.label;
+      btn.addEventListener('click', () => {
+        closePractice();
+        jumpToStep(ph.startStep, true);
+      });
+      dom.phasePills.appendChild(btn);
+    });
+  }
+
+  function decorateCharsWithTags(text) {
+    // 僅在第一次出現甲、乙、丙、丁（句 0）加零迷失代號上標，並保持原文字完全不變
+    const map = {
+      '甲': { code: 'A', color: CONFIG.colors.A },
+      '乙': { code: 'B', color: CONFIG.colors.B },
+      '丙': { code: 'C', color: CONFIG.colors.C },
+      '丁': { code: 'D', color: CONFIG.colors.D }
+    };
+    let html = '';
+    for (const ch of text) {
+      if (map[ch]) {
+        const m = map[ch];
+        html += `<span class="char-tag-wrap">${ch}<span class="char-sup" data-char="${m.code}" style="background:${m.color}">${m.code}</span></span>`;
+      } else {
+        html += ch;
+      }
+    }
+    return html;
+  }
+
+  function buildQuestionClauses() {
+    dom.qZh.innerHTML = '';
+    CONFIG.clauses.forEach(c => {
+      const span = document.createElement('span');
+      span.className = 'clause';
+      span.dataset.clause = c.id;
+      span.innerHTML = c.id === 0 ? decorateCharsWithTags(c.text) : c.text;
+      dom.qZh.appendChild(span);
+    });
+  }
+
+  /* =========================================================================
+   * 軌道 A（具象動畫舞台）靜態骨架建構
+   * ========================================================================= */
+  function buildStageA() {
+    const P = CONFIG.posA;
+    const C = CONFIG.colors;
+    const personSvg = (id, zh, en, color) => `
+      <g id="char_${id}" opacity="0" transform="translate(${P[id]}, 185)">
+        <!-- 腳底陰影 -->
+        <ellipse cx="0" cy="4" rx="18" ry="5" fill="rgba(15,23,42,0.16)"/>
+        <!-- 雙腳 -->
+        <line x1="-7" y1="-12" x2="-9" y2="3" stroke="#334155" stroke-width="4.5" stroke-linecap="round"/>
+        <line x1="7" y1="-12" x2="9" y2="3" stroke="#334155" stroke-width="4.5" stroke-linecap="round"/>
+        <!-- 身體（專屬色） -->
+        <rect x="-15" y="-42" width="30" height="32" rx="11" fill="${color}" stroke="#ffffff" stroke-width="2"/>
+        <!-- 頭部 -->
+        <circle cx="0" cy="-55" r="15" fill="#fde68a" stroke="#f59e0b" stroke-width="2"/>
+        <!-- 微笑臉 -->
+        <circle cx="-5" cy="-57" r="2" fill="#1e293b"/>
+        <circle cx="5" cy="-57" r="2" fill="#1e293b"/>
+        <path d="M -5,-51 Q 0,-47 5,-51" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round"/>
+        <!-- 身上清晰大代號 -->
+        <text x="0" y="-21" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff">${zh}(${en})</text>
+        <!-- 位置標記點 -->
+        <circle cx="0" cy="9" r="5" fill="${color}" stroke="#ffffff" stroke-width="2"/>
+      </g>
+    `;
+
+    dom.stageASvg.innerHTML = `
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f0f9ff"/>
+          <stop offset="100%" stop-color="#ffffff"/>
+        </linearGradient>
+        <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#f59e0b" flood-opacity="0.7"/>
+        </filter>
+      </defs>
+
+      <!-- 天空與地面 -->
+      <rect x="0" y="0" width="600" height="305" fill="url(#skyGrad)" rx="10"/>
+      <rect x="0" y="182" width="600" height="123" fill="#f8fafc"/>
+
+      <!-- 直路（第 1 步開始繪出） -->
+      <g id="roadGroup" opacity="0">
+        <rect x="26" y="184" width="548" height="22" rx="11" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.5"/>
+        <line id="roadDash" x1="42" y1="195" x2="558" y2="195" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="10 8"/>
+        <!-- 左右清晰路標 -->
+        <g id="dirSigns">
+          <rect x="8" y="150" width="52" height="24" rx="8" fill="#1e293b"/>
+          <text x="34" y="166" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">← 左</text>
+          <rect x="540" y="150" width="52" height="24" rx="8" fill="#1e293b"/>
+          <text x="566" y="166" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">右 →</text>
+        </g>
+      </g>
+
+      <!-- 第 0 步空白提示 -->
+      <g id="stageAEmptyHint">
+        <text x="300" y="150" text-anchor="middle" font-size="18" font-weight="800" fill="#94a3b8">按 ▶ 播放，一齊喺直路上幫四位同學排好位！</text>
+      </g>
+
+      <!-- 上層大弧：丁到甲 25 米 -->
+      <g id="arcA_DA" opacity="0">
+        <rect id="hlA_DA" x="${P.D}" y="68" width="${P.A - P.D}" height="32" rx="10" fill="${C.D}" opacity="0"/>
+        <path id="pathA_DA" d="M ${P.D},110 L ${P.D},84 L ${P.A},84 L ${P.A},110" fill="none" stroke="${C.D}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="360" stroke-dashoffset="360"/>
+        <rect x="${(P.D+P.A)/2 - 36}" y="70" width="72" height="26" rx="13" fill="${C.D}"/>
+        <text x="${(P.D+P.A)/2}" y="88" text-anchor="middle" font-size="15" font-weight="900" fill="#ffffff">25 米</text>
+      </g>
+
+      <!-- ✨ 高手思維大拱橋：乙到甲 37 米 -->
+      <g id="arcA_BA_Master" opacity="0">
+        <rect id="hlA_BA_Master" x="${P.B}" y="22" width="${P.A - P.B}" height="34" rx="12" fill="${C.MASTER}" opacity="0"/>
+        <path id="pathA_BA_Master" d="M ${P.B},110 L ${P.B},39 L ${P.A},39 L ${P.A},110" fill="none" stroke="${C.MASTER}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="600" stroke-dashoffset="600"/>
+        <rect x="${(P.B+P.A)/2 - 72}" y="25" width="144" height="28" rx="14" fill="${C.MASTER}"/>
+        <text x="${(P.B+P.A)/2}" y="44" text-anchor="middle" font-size="15" font-weight="900" fill="#ffffff">全長 12+25 = 37 米</text>
+      </g>
+
+      <!-- ✨ 高手思維剪刀剪走 C→A (15米) -->
+      <g id="masterCutGroup" opacity="0">
+        <line x1="${P.C}" y1="30" x2="${P.C}" y2="250" stroke="#ef4444" stroke-width="3" stroke-dasharray="7 5"/>
+        <rect id="masterCutFill" x="${P.C}" y="39" width="${P.A - P.C}" height="156" rx="8" fill="#0aa5c9" opacity="0.22" stroke="#0aa5c9" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <text x="${(P.C+P.A)/2}" y="114" text-anchor="middle" font-size="16" font-weight="900" fill="#0369a1">✂️ 剪走 15 米</text>
+      </g>
+
+      <!-- 下層各分段（零重疊） -->
+      <!-- 丙到甲 15 米 -->
+      <g id="segA_CA" opacity="0">
+        <rect id="hlA_CA" x="${P.C}" y="213" width="${P.A - P.C}" height="32" rx="8" fill="${C.C}" opacity="0"/>
+        <path id="pathA_CA" d="M ${P.C},210 L ${P.C},228 L ${P.A},228 L ${P.A},210" fill="none" stroke="${C.C}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="230" stroke-dashoffset="230"/>
+        <rect x="${(P.C+P.A)/2 - 32}" y="216" width="64" height="24" rx="12" fill="${C.C}"/>
+        <text x="${(P.C+P.A)/2}" y="233" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff">15 米</text>
+      </g>
+
+      <!-- 乙到丁 12 米 -->
+      <g id="segA_BD" opacity="0">
+        <rect id="hlA_BD" x="${P.B}" y="213" width="${P.D - P.B}" height="32" rx="8" fill="${C.B}" opacity="0"/>
+        <path id="pathA_BD" d="M ${P.B},210 L ${P.B},228 L ${P.D},228 L ${P.D},210" fill="none" stroke="${C.B}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="200" stroke-dashoffset="200"/>
+        <rect x="${(P.B+P.D)/2 - 32}" y="216" width="64" height="24" rx="12" fill="${C.B}"/>
+        <text x="${(P.B+P.D)/2}" y="233" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff">12 米</text>
+      </g>
+
+      <!-- 中間丁到丙 10 米（第 8 步算出來） -->
+      <g id="segA_DC" opacity="0">
+        <rect id="hlA_DC" x="${P.D}" y="213" width="${P.C - P.D}" height="32" rx="8" fill="${C.DC}" opacity="0"/>
+        <path id="pathA_DC" d="M ${P.D},210 L ${P.D},228 L ${P.C},228 L ${P.C},210" fill="none" stroke="${C.DC}" stroke-width="4" stroke-linecap="round" stroke-dasharray="180" stroke-dashoffset="180"/>
+        <rect x="${(P.D+P.C)/2 - 32}" y="216" width="64" height="24" rx="12" fill="${C.DC}"/>
+        <text id="textA_DC" x="${(P.D+P.C)/2}" y="233" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff">10 米</text>
+      </g>
+
+      <!-- 目標距離：乙到丙 (? → 22 米) -->
+      <g id="segA_BC" opacity="0">
+        <rect id="hlA_BC" x="${P.B}" y="253" width="${P.C - P.B}" height="38" rx="10" fill="${C.ANS}" opacity="0"/>
+        <path id="pathA_BC" d="M ${P.B},248 L ${P.B},272 L ${P.C},272 L ${P.C},248" fill="none" stroke="${C.ANS}" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="320" stroke-dashoffset="320"/>
+        <rect x="${(P.B+P.C)/2 - 54}" y="258" width="108" height="28" rx="14" fill="${C.ANS}"/>
+        <text id="textA_BC" x="${(P.B+P.C)/2}" y="277" text-anchor="middle" font-size="16" font-weight="900" fill="#ffffff">乙到丙 = ? 米</text>
+      </g>
+
+      <!-- 四位同學角色 -->
+      ${personSvg('A', '甲', 'A', C.A)}
+      ${personSvg('C', '丙', 'C', C.C)}
+      ${personSvg('D', '丁', 'D', C.D)}
+      ${personSvg('B', '乙', 'B', C.B)}
+
+      <!-- 步驟 3 與 5 的「懸空思考小人物」提示 -->
+      <g id="ghostD" opacity="0" transform="translate(${P.A}, 115)">
+        <circle cx="0" cy="0" r="18" fill="${C.D}" opacity="0.22" stroke="${C.D}" stroke-width="2.5" stroke-dasharray="5 3"/>
+        <text x="0" y="6" text-anchor="middle" font-size="14" font-weight="900" fill="${C.D}">丁?</text>
+      </g>
+      <g id="ghostB" opacity="0" transform="translate(${P.D}, 115)">
+        <circle cx="0" cy="0" r="18" fill="${C.B}" opacity="0.22" stroke="${C.B}" stroke-width="2.5" stroke-dasharray="5 3"/>
+        <text x="0" y="6" text-anchor="middle" font-size="14" font-weight="900" fill="${C.B}">乙?</text>
+      </g>
+
+      <!-- 單層數字徽章（嚴禁圈中圈） -->
+      <g id="badgeA1" opacity="0" transform="translate(${(P.D+P.C)/2}, 205)">
+        <circle cx="0" cy="0" r="12" fill="${C.DC}" stroke="#ffffff" stroke-width="2"/>
+        <text x="0" y="4.5" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff">1</text>
+      </g>
+      <g id="badgeA2" opacity="0" transform="translate(${(P.B+P.C)/2 - 72}, 272)">
+        <circle cx="0" cy="0" r="12" fill="${C.ANS}" stroke="#ffffff" stroke-width="2"/>
+        <text x="0" y="4.5" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff">2</text>
+      </g>
+
+      <!-- 唯一深藍視線嚮導點（軌道 A） -->
+      <g id="guideDotA" opacity="0">
+        <circle cx="0" cy="0" r="9" fill="rgba(29,78,216,0.22)"/>
+        <circle cx="0" cy="0" r="5.5" fill="${C.PEN}" stroke="#ffffff" stroke-width="2"/>
+      </g>
+    `;
+  }
+
+  /* =========================================================================
+   * 軌道 B（✏️ 實戰鉛筆算草紙）靜態骨架建構
+   * ========================================================================= */
+  function buildStageB() {
+    const P = CONFIG.posB;
+    const C = CONFIG.colors;
+    let gridLines = '';
+    for (let x = 20; x < 520; x += 24) {
+      gridLines += `<line x1="${x}" y1="0" x2="${x}" y2="305" stroke="#efe8d0" stroke-width="1"/>`;
+    }
+    for (let y = 20; y < 305; y += 24) {
+      gridLines += `<line x1="0" y1="${y}" x2="520" y2="${y}" stroke="#efe8d0" stroke-width="1"/>`;
+    }
+
+    dom.stageBSvg.innerHTML = `
+      <rect x="0" y="0" width="520" height="305" fill="#fffdf4" rx="10"/>
+      <g>${gridLines}</g>
+      <!-- 紅邊線 -->
+      <line x1="28" y1="0" x2="28" y2="305" stroke="#fca5a5" stroke-width="1.2" opacity="0.65"/>
+
+      <!-- 空白提示 -->
+      <g id="stageBEmptyHint">
+        <text x="270" y="152" text-anchor="middle" font-size="17" font-weight="700" fill="#b45309" opacity="0.65">（空白算草紙・只用一支鉛筆示範）</text>
+      </g>
+
+      <!-- 零迷失極簡角落對照 -->
+      <g id="draftLegend" opacity="0">
+        <rect x="36" y="10" width="214" height="26" rx="7" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.2"/>
+        <text x="46" y="28" font-size="13.5" font-weight="800" fill="#78350f">
+          <tspan fill="${C.A}">甲=A</tspan>  <tspan fill="${C.B}">乙=B</tspan>  <tspan fill="${C.C}">丙=C</tspan>  <tspan fill="${C.D}">丁=D</tspan>
+        </text>
+      </g>
+
+      <!-- 主直路鉛筆線 -->
+      <g id="draftLineGroup" opacity="0">
+        <path id="draftMainLine" d="M 46,${P.lineY} L 478,${P.lineY}" fill="none" stroke="#334155" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="440" stroke-dashoffset="440"/>
+        <text id="draftDirL" x="42" y="${P.lineY - 9}" font-size="13" font-weight="800" fill="#64748b" opacity="0">←左</text>
+        <text id="draftDirR" x="456" y="${P.lineY - 9}" font-size="13" font-weight="800" fill="#64748b" opacity="0">右→</text>
+      </g>
+
+      <!-- 刻度與安全極簡字母 A / C / D / B -->
+      <g id="draftTickA" opacity="0">
+        <line x1="${P.A}" y1="${P.lineY - 8}" x2="${P.A}" y2="${P.lineY + 8}" stroke="${C.A}" stroke-width="3.5" stroke-linecap="round"/>
+        <rect x="${P.A - 13}" y="${P.lineY + 11}" width="26" height="24" rx="6" fill="${C.A}" opacity="0.18"/>
+        <text x="${P.A}" y="${P.lineY + 30}" text-anchor="middle" font-size="22" font-weight="900" fill="${C.A}">A</text>
+      </g>
+
+      <g id="draftTickC" opacity="0">
+        <line x1="${P.C}" y1="${P.lineY - 8}" x2="${P.C}" y2="${P.lineY + 8}" stroke="${C.C}" stroke-width="3.5" stroke-linecap="round"/>
+        <rect x="${P.C - 13}" y="${P.lineY + 11}" width="26" height="24" rx="6" fill="${C.C}" opacity="0.18"/>
+        <text x="${P.C}" y="${P.lineY + 30}" text-anchor="middle" font-size="22" font-weight="900" fill="${C.C}">C</text>
+      </g>
+
+      <g id="draftTickD" opacity="0">
+        <line x1="${P.D}" y1="${P.lineY - 8}" x2="${P.D}" y2="${P.lineY + 8}" stroke="${C.D}" stroke-width="3.5" stroke-linecap="round"/>
+        <rect x="${P.D - 13}" y="${P.lineY + 11}" width="26" height="24" rx="6" fill="${C.D}" opacity="0.18"/>
+        <text x="${P.D}" y="${P.lineY + 30}" text-anchor="middle" font-size="22" font-weight="900" fill="${C.D}">D</text>
+      </g>
+
+      <g id="draftTickB" opacity="0">
+        <line x1="${P.B}" y1="${P.lineY - 8}" x2="${P.B}" y2="${P.lineY + 8}" stroke="${C.B}" stroke-width="3.5" stroke-linecap="round"/>
+        <rect x="${P.B - 13}" y="${P.lineY + 11}" width="26" height="24" rx="6" fill="${C.B}" opacity="0.18"/>
+        <text x="${P.B}" y="${P.lineY + 30}" text-anchor="middle" font-size="22" font-weight="900" fill="${C.B}">B</text>
+      </g>
+
+      <!-- 弧線 C—A (15) -->
+      <g id="draftArcCA" opacity="0">
+        <path id="draftPathCA" d="M ${P.C},${P.lineY - 6} Q ${(P.C+P.A)/2},${P.lineY - 36} ${P.A},${P.lineY - 6}" fill="none" stroke="${C.C}" stroke-width="3" stroke-linecap="round" stroke-dasharray="170" stroke-dashoffset="170"/>
+        <text id="draftNumCA" x="${(P.C+P.A)/2}" y="${P.lineY - 24}" text-anchor="middle" font-size="20" font-weight="900" fill="${C.C}" opacity="0">15</text>
+      </g>
+
+      <!-- 大弧線 D—A (25) -->
+      <g id="draftArcDA" opacity="0">
+        <path id="draftPathDA" d="M ${P.D},${P.lineY - 8} Q ${(P.D+P.A)/2},${P.lineY - 84} ${P.A},${P.lineY - 8}" fill="none" stroke="${C.D}" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="290" stroke-dashoffset="290"/>
+        <text id="draftNumDA" x="${(P.D+P.A)/2}" y="${P.lineY - 58}" text-anchor="middle" font-size="21" font-weight="900" fill="${C.D}" opacity="0">25</text>
+      </g>
+
+      <!-- 弧線 B—D (12) -->
+      <g id="draftArcBD" opacity="0">
+        <path id="draftPathBD" d="M ${P.B},${P.lineY - 6} Q ${(P.B+P.D)/2},${P.lineY - 36} ${P.D},${P.lineY - 6}" fill="none" stroke="${C.B}" stroke-width="3" stroke-linecap="round" stroke-dasharray="150" stroke-dashoffset="150"/>
+        <text id="draftNumBD" x="${(P.B+P.D)/2}" y="${P.lineY - 24}" text-anchor="middle" font-size="20" font-weight="900" fill="${C.B}" opacity="0">12</text>
+      </g>
+
+      <!-- 中間弧線 D—C (10) -->
+      <g id="draftArcDC" opacity="0">
+        <path id="draftPathDC" d="M ${P.D},${P.lineY - 6} Q ${(P.D+P.C)/2},${P.lineY - 34} ${P.C},${P.lineY - 6}" fill="none" stroke="${C.DC}" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="130" stroke-dashoffset="130"/>
+        <text id="draftNumDC" x="${(P.D+P.C)/2}" y="${P.lineY - 22}" text-anchor="middle" font-size="20" font-weight="900" fill="${C.DC}" opacity="0">10</text>
+      </g>
+
+      <!-- 下方目標括弧 B—C (? → 22) -->
+      <g id="draftArcBC" opacity="0">
+        <path id="draftPathBC" d="M ${P.B},${P.lineY + 38} Q ${(P.B+P.C)/2},${P.lineY + 66} ${P.C},${P.lineY + 38}" fill="none" stroke="${C.ANS}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="250" stroke-dashoffset="250"/>
+        <text id="draftNumBC" x="${(P.B+P.C)/2}" y="${P.lineY + 72}" text-anchor="middle" font-size="23" font-weight="900" fill="${C.ANS}" opacity="0">?</text>
+      </g>
+
+      <!-- ✨ 高手思維草稿：大拱橋 B—A (37) ＋ 快斜線劃走 15 -->
+      <g id="draftMasterGroup" opacity="0">
+        <path id="draftPathMasterBA" d="M ${P.B},${P.lineY - 10} C ${P.B},46 ${P.A},46 ${P.A},${P.lineY - 10}" fill="none" stroke="${C.MASTER}" stroke-width="3.8" stroke-linecap="round" stroke-dasharray="480" stroke-dashoffset="480"/>
+        <rect x="${(P.B+P.A)/2 - 48}" y="38" width="96" height="26" rx="13" fill="${C.MASTER}"/>
+        <text x="${(P.B+P.A)/2}" y="56" text-anchor="middle" font-size="16" font-weight="900" fill="#ffffff">全長 37</text>
+        <!-- 快斜線劃走 C—A 15 -->
+        <path id="draftSlashCA" d="M ${P.C + 28},${P.lineY - 36} L ${P.A - 28},${P.lineY - 6}" fill="none" stroke="#ef4444" stroke-width="4" stroke-linecap="round" stroke-dasharray="140" stroke-dashoffset="140"/>
+      </g>
+
+      <!-- 草稿算式區（分左右兩欄：常規 vs 高手） -->
+      <g id="draftEq1" opacity="0">
+        <circle cx="52" cy="240" r="10" fill="${C.DC}"/>
+        <text x="52" y="244.5" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">1</text>
+        <text x="68" y="247" font-size="22" font-weight="900" fill="#1e293b">
+          <tspan fill="${C.D}">25</tspan> − <tspan fill="${C.C}">15</tspan> = <tspan fill="${C.DC}">10</tspan>
+        </text>
+      </g>
+
+      <g id="draftEq2" opacity="0">
+        <circle cx="52" cy="276" r="10" fill="${C.ANS}"/>
+        <text x="52" y="280.5" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">2</text>
+        <text x="68" y="283" font-size="22" font-weight="900" fill="#1e293b">
+          <tspan fill="${C.B}">12</tspan> + <tspan fill="${C.DC}">10</tspan> = <tspan fill="${C.ANS}">22</tspan>
+        </text>
+      </g>
+
+      <g id="draftMasterEq1" opacity="0">
+        <rect x="256" y="220" width="246" height="76" rx="10" fill="#eef2ff" stroke="#818cf8" stroke-width="1.5"/>
+        <text x="268" y="248" font-size="20" font-weight="900" fill="${C.MASTER}">✨ 12 + 25 = 37</text>
+        <text id="draftMasterEq2" x="268" y="280" font-size="20" font-weight="900" fill="${C.ANS}" opacity="0">✨ 37 − 15 = 22</text>
+      </g>
+
+      <!-- 唯一深藍筆尖（軌道 B） -->
+      <g id="guideDotB" opacity="0">
+        <circle cx="0" cy="0" r="9" fill="rgba(29,78,216,0.22)"/>
+        <circle cx="0" cy="0" r="5" fill="${C.PEN}" stroke="#ffffff" stroke-width="2"/>
+        <!-- 鉛筆小尖 -->
+        <path d="M 3,-3 L 16,-16 L 21,-11 L 8,2 Z" fill="#f59e0b" stroke="#78350f" stroke-width="1.2"/>
+        <polygon points="0,0 3,-3 8,2" fill="#1d4ed8"/>
+      </g>
+    `;
+  }
+
+  /* =========================================================================
+   * 純函數渲染引擎：render(stepIdx, p)
+   * 嚴格保證任意跳轉、上一步、重播 100% 乾淨無殘影
+   * ========================================================================= */
+  function setPathProgress(el, prog) {
+    if (!el) return null;
+    const len = el.getTotalLength ? el.getTotalLength() : 200;
+    const clamped = clamp(prog);
+    el.setAttribute('stroke-dasharray', len);
+    el.setAttribute('stroke-dashoffset', len * (1 - clamped));
+    if (el.getPointAtLength && clamped > 0 && clamped < 1) {
+      return el.getPointAtLength(len * clamped);
+    }
+    return null;
+  }
+
+  function moveCharArc(id, fromX, fromY, toX, toY, arcH, t, pulse) {
+    const el = document.getElementById('char_' + id);
+    if (!el) return;
+    const u = easeOutCubic(t);
+    const x = lerp(fromX, toX, u);
+    const y = lerp(fromY, toY, u) - Math.sin(u * Math.PI) * arcH;
+    const scale = lerp(0.35, 1, easeOutBack(t)) * (pulse ? 1 + 0.08 * Math.sin(pulse * Math.PI * 2) : 1);
+    el.setAttribute('opacity', clamp(t * 2.5));
+    el.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${scale.toFixed(3)})`);
+    if (pulse) {
+      el.setAttribute('filter', 'url(#softGlow)');
+    } else {
+      el.removeAttribute('filter');
+    }
+  }
+
+  function placeCharStatic(id, visible, pulse = 0, dimmed = false) {
+    const el = document.getElementById('char_' + id);
+    if (!el) return;
+    if (!visible) {
+      el.setAttribute('opacity', '0');
+      el.removeAttribute('filter');
+      return;
+    }
+    const x = CONFIG.posA[id];
+    const scale = pulse ? 1 + 0.08 * Math.sin(pulse * Math.PI * 2) : 1;
+    el.setAttribute('opacity', dimmed ? '0.42' : '1');
+    el.setAttribute('transform', `translate(${x}, 185) scale(${scale.toFixed(3)})`);
+    if (pulse) el.setAttribute('filter', 'url(#softGlow)');
+    else el.removeAttribute('filter');
+  }
+
+  function placeDot(which, pt, show) {
+    const a = document.getElementById('guideDotA');
+    const b = document.getElementById('guideDotB');
+    if (which === 'A' && show && pt) {
+      a.setAttribute('opacity', '1');
+      a.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
+      b.setAttribute('opacity', '0');
+    } else if (which === 'B' && show && pt) {
+      b.setAttribute('opacity', '1');
+      b.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
+      a.setAttribute('opacity', '0');
+    } else {
+      a.setAttribute('opacity', '0');
+      b.setAttribute('opacity', '0');
+    }
+  }
+
+  function render(stepIdx, p) {
+    const step = CONFIG.steps[stepIdx];
+    const PA = CONFIG.posA;
+    const PB = CONFIG.posB;
+    const $ = id => document.getElementById(id);
+
+    // 1) 更新頂部標籤與題目分句高亮
+    dom.stepCounter.textContent = `第 ${stepIdx + 1} / ${CONFIG.steps.length} 步`;
+    dom.stageABadge.textContent = step.badgeA;
+    dom.stageBBadge.textContent = step.badgeB;
+
+    document.querySelectorAll('.phase-pill').forEach(btn => {
+      const pid = Number(btn.dataset.phase);
+      btn.classList.toggle('active', pid === step.phase);
+      btn.classList.toggle('done', pid < step.phase);
+    });
+
+    document.querySelectorAll('.clause').forEach(el => {
+      const cid = Number(el.dataset.clause);
+      el.classList.toggle('active', cid === step.clause);
+      // 已讀過的條件加淡灰底
+      const visited = (cid === 0 && stepIdx > 1) ||
+                      (cid === 1 && stepIdx > 2) ||
+                      (cid === 2 && stepIdx > 4) ||
+                      (cid === 3 && stepIdx > 6);
+      el.classList.toggle('visited', visited && cid !== step.clause);
+    });
+
+    // 零迷失代號上標（第 1 步開始出現，第 0 步嚴格隱藏）
+    document.querySelectorAll('.char-sup').forEach(el => {
+      el.classList.toggle('show', stepIdx >= 1);
+    });
+
+    // 2) 字幕區（原句讀題與解題思路視覺分明）
+    let subHtml = '';
+    if (step.quoteLead && step.quoteText) {
+      subHtml += `<span class="sub-quote-lead">${step.quoteLead}</span>`;
+      subHtml += `<span class="sub-quote">「${step.quoteText}」</span>`;
+    }
+    subHtml += `<span class="sub-think">${step.think}</span>`;
+    dom.subtitleBox.innerHTML = subHtml;
+
+    // 3) 底部即時算式條（邊算邊出，絕不預先洩露）
+    let eqHtml = '';
+    if (stepIdx >= 8 && stepIdx <= 10) {
+      eqHtml += `<span class="eq-chip"><span style="color:${CONFIG.colors.D}">25</span> − <span style="color:${CONFIG.colors.C}">15</span> = <span style="color:${CONFIG.colors.DC}">10</span></span>`;
+    }
+    if (stepIdx >= 9 && stepIdx <= 10) {
+      eqHtml += `<span class="eq-chip"><span style="color:${CONFIG.colors.B}">12</span> + <span style="color:${CONFIG.colors.DC}">10</span> = <span style="color:${CONFIG.colors.ANS}">22</span> 米</span>`;
+    }
+    if (stepIdx >= 11) {
+      eqHtml += `<span class="eq-chip master">✨ <span style="color:${CONFIG.colors.B}">12</span> + <span style="color:${CONFIG.colors.D}">25</span> = <span style="color:${CONFIG.colors.MASTER}">37</span></span>`;
+    }
+    if (stepIdx >= 12) {
+      eqHtml += `<span class="eq-chip master">✨ <span style="color:${CONFIG.colors.MASTER}">37</span> − <span style="color:${CONFIG.colors.C}">15</span> = <span style="color:${CONFIG.colors.ANS}">22</span> 米</span>`;
+    }
+    dom.eqStrip.innerHTML = eqHtml;
+
+    // 4) 頂部答案欄真・筆尖填寫（第 10 步逐筆寫入 22）
+    if (stepIdx < 10) {
+      setPathProgress(dom.ansStroke1, 0);
+      setPathProgress(dom.ansStroke2, 0);
+      dom.ansWriteText.setAttribute('opacity', '0');
+      dom.ansPenDot.setAttribute('opacity', '0');
+    } else if (stepIdx === 10) {
+      const t1 = segT(p, 0.1, 0.48);
+      const t2 = segT(p, 0.5, 0.88);
+      const pt1 = setPathProgress(dom.ansStroke1, t1);
+      const pt2 = setPathProgress(dom.ansStroke2, t2);
+      dom.ansWriteText.setAttribute('opacity', '0');
+      const pt = t2 > 0 && t2 < 1 ? pt2 : (t1 > 0 && t1 < 1 ? pt1 : null);
+      if (pt) {
+        dom.ansPenDot.setAttribute('opacity', '1');
+        dom.ansPenDot.setAttribute('cx', pt.x.toFixed(1));
+        dom.ansPenDot.setAttribute('cy', pt.y.toFixed(1));
+      } else {
+        dom.ansPenDot.setAttribute('opacity', '0');
+      }
+    } else {
+      setPathProgress(dom.ansStroke1, 1);
+      setPathProgress(dom.ansStroke2, 1);
+      dom.ansWriteText.setAttribute('opacity', '0');
+      dom.ansPenDot.setAttribute('opacity', '0');
+    }
+
+    // 5) 尾頁口訣與挑戰類似題按鈕
+    dom.summaryBar.classList.toggle('visible', stepIdx === CONFIG.steps.length - 1);
+
+    // 6) 先重置軌道 A 與 B 所有動態物件至乾淨基準
+    $('stageAEmptyHint').setAttribute('opacity', stepIdx === 0 ? '1' : '0');
+    $('stageBEmptyHint').setAttribute('opacity', stepIdx === 0 ? '1' : '0');
+    $('roadGroup').setAttribute('opacity', stepIdx >= 1 ? (stepIdx === 1 ? clamp(p * 2.4) : 1) : 0);
+
+    $('ghostD').setAttribute('opacity', '0');
+    $('ghostB').setAttribute('opacity', '0');
+    $('badgeA1').setAttribute('opacity', '0');
+    $('badgeA2').setAttribute('opacity', '0');
+    $('arcA_BA_Master').setAttribute('opacity', '0');
+    $('masterCutGroup').setAttribute('opacity', '0');
+    $('draftMasterGroup').setAttribute('opacity', '0');
+    $('draftMasterEq1').setAttribute('opacity', '0');
+    $('draftMasterEq2').setAttribute('opacity', '0');
+
+    // 清除高亮底色
+    ['hlA_DA','hlA_CA','hlA_BD','hlA_DC','hlA_BC','hlA_BA_Master'].forEach(id => {
+      $(id).setAttribute('opacity', '0');
+    });
+
+    // 預設隱藏全部角色、線段、草稿元素
+    placeCharStatic('A', false);
+    placeCharStatic('C', false);
+    placeCharStatic('D', false);
+    placeCharStatic('B', false);
+
+    ['arcA_DA','segA_CA','segA_BD','segA_DC','segA_BC'].forEach(id => $(id).setAttribute('opacity', '0'));
+    ['draftLegend','draftLineGroup','draftTickA','draftTickC','draftTickD','draftTickB',
+     'draftArcCA','draftArcDA','draftArcBD','draftArcDC','draftArcBC','draftEq1','draftEq2'].forEach(id => {
+      $(id).setAttribute('opacity', '0');
+    });
+
+    placeDot('NONE', null, false);
+
+    // ===== 逐階段累積顯示（純函數決定當前幀） =====
+
+    // --- Step 1: 畫直路 ＋ 記代號 ---
+    if (stepIdx >= 1) {
+      $('draftLineGroup').setAttribute('opacity', '1');
+      if (stepIdx === 1) {
+        const tLine = segT(p, 0.12, 0.62);
+        const pt = setPathProgress($('draftMainLine'), tLine);
+        $('draftDirL').setAttribute('opacity', segT(p, 0.55, 0.72));
+        $('draftDirR').setAttribute('opacity', segT(p, 0.62, 0.78));
+        $('draftLegend').setAttribute('opacity', segT(p, 0.7, 0.95));
+        if (pt) placeDot('B', pt, true);
+      } else {
+        setPathProgress($('draftMainLine'), 1);
+        $('draftDirL').setAttribute('opacity', '1');
+        $('draftDirR').setAttribute('opacity', '1');
+        $('draftLegend').setAttribute('opacity', '1');
+      }
+    }
+
+    // --- Step 2: 丙站在甲左邊 15 米 ---
+    if (stepIdx >= 2) {
+      $('draftTickA').setAttribute('opacity', '1');
+      $('draftTickC').setAttribute('opacity', '1');
+      $('draftArcCA').setAttribute('opacity', '1');
+      $('segA_CA').setAttribute('opacity', '1');
+
+      if (stepIdx === 2) {
+        // 先飛入甲，再飛入丙
+        const tA = segT(p, 0.02, 0.30);
+        const tC = segT(p, 0.25, 0.55);
+        moveCharArc('A', 585, 80, PA.A, 185, 35, tA, segT(p, 0.52, 0.7));
+        if (tC > 0) moveCharArc('C', PA.A, 150, PA.C, 185, 42, tC, segT(p, 0.58, 0.9));
+        // 具象 15 米弧 ＋ 閃三下
+        const tArcA = segT(p, 0.42, 0.66);
+        setPathProgress($('pathA_CA'), tArcA);
+        $('hlA_CA').setAttribute('opacity', flashThreeAlpha(segT(p, 0.48, 0.95)));
+        // 草稿同步繪出 A、C、15
+        $('draftTickA').setAttribute('opacity', segT(p, 0.45, 0.56));
+        $('draftTickC').setAttribute('opacity', segT(p, 0.54, 0.65));
+        const ptB = setPathProgress($('draftPathCA'), segT(p, 0.62, 0.90));
+        $('draftNumCA').setAttribute('opacity', segT(p, 0.85, 0.98));
+        if (ptB) placeDot('B', ptB, true);
+        else if (tC > 0 && tC < 1) placeDot('A', { x: lerp(PA.A, PA.C, tC), y: 160 }, true);
+      } else {
+        const isCut = stepIdx === 12;
+        const cutFade = isCut ? 1 - 0.65 * segT(p, 0.35, 0.85) : 1;
+        placeCharStatic('A', true, 0, stepIdx >= 12 && p > 0.55);
+        placeCharStatic('C', true);
+        setPathProgress($('pathA_CA'), 1);
+        $('segA_CA').setAttribute('opacity', stepIdx >= 12 ? (stepIdx === 12 ? cutFade : 0.35) : 1);
+        setPathProgress($('draftPathCA'), 1);
+        $('draftNumCA').setAttribute('opacity', '1');
+      }
+    }
+
+    // --- Step 3: 懸空思考丁企邊邊 ---
+    if (stepIdx === 3) {
+      const sway = Math.sin(p * Math.PI * 3) * 38;
+      $('ghostD').setAttribute('opacity', clamp(p * 2.5));
+      $('ghostD').setAttribute('transform', `translate(${(PA.C - 35 + sway).toFixed(1)}, 105)`);
+      placeDot('A', { x: PA.C - 35 + sway, y: 105 }, true);
+    }
+
+    // --- Step 4: 丁越過丙，企喺甲左邊 25 米 ---
+    if (stepIdx >= 4) {
+      $('draftTickD').setAttribute('opacity', '1');
+      $('draftArcDA').setAttribute('opacity', '1');
+      $('arcA_DA').setAttribute('opacity', '1');
+
+      if (stepIdx === 4) {
+        const tD = segT(p, 0.04, 0.40);
+        moveCharArc('D', PA.A, 110, PA.D, 185, 50, tD, segT(p, 0.58, 0.92));
+        setPathProgress($('pathA_DA'), segT(p, 0.30, 0.60));
+        $('hlA_DA').setAttribute('opacity', flashThreeAlpha(segT(p, 0.35, 0.95)));
+        $('draftTickD').setAttribute('opacity', segT(p, 0.45, 0.58));
+        const ptB = setPathProgress($('draftPathDA'), segT(p, 0.55, 0.88));
+        $('draftNumDA').setAttribute('opacity', segT(p, 0.84, 0.98));
+        if (ptB) placeDot('B', ptB, true);
+        else if (tD < 1) placeDot('A', { x: lerp(PA.A, PA.D, easeOutCubic(tD)), y: 120 }, true);
+      } else {
+        placeCharStatic('D', true);
+        setPathProgress($('pathA_DA'), 1);
+        setPathProgress($('draftPathDA'), 1);
+        $('draftNumDA').setAttribute('opacity', '1');
+        // 高手思維階段稍微淡化舊弧突出大拱橋
+        if (stepIdx >= 11) {
+          $('arcA_DA').setAttribute('opacity', stepIdx === 11 ? lerp(1, 0.72, p) : '0.45');
+          $('draftArcDA').setAttribute('opacity', '0.55');
+        }
+      }
+    }
+
+    // --- Step 5: 思考「丁在乙右邊 12 米」 ---
+    if (stepIdx === 5) {
+      const sway = Math.sin(p * Math.PI * 3) * 34;
+      $('ghostB').setAttribute('opacity', clamp(p * 2.5));
+      $('ghostB').setAttribute('transform', `translate(${(PA.D - 60 + sway).toFixed(1)}, 105)`);
+      placeDot('A', { x: PA.D - 60 + sway, y: 105 }, true);
+    }
+
+    // --- Step 6: 乙落位喺丁左邊 12 米 ---
+    if (stepIdx >= 6) {
+      $('draftTickB').setAttribute('opacity', '1');
+      $('draftArcBD').setAttribute('opacity', '1');
+      $('segA_BD').setAttribute('opacity', '1');
+
+      if (stepIdx === 6) {
+        const tB = segT(p, 0.04, 0.40);
+        moveCharArc('B', 25, 95, PA.B, 185, 42, tB, segT(p, 0.55, 0.92));
+        setPathProgress($('pathA_BD'), segT(p, 0.30, 0.60));
+        $('hlA_BD').setAttribute('opacity', flashThreeAlpha(segT(p, 0.35, 0.95)));
+        $('draftTickB').setAttribute('opacity', segT(p, 0.45, 0.58));
+        const ptB = setPathProgress($('draftPathBD'), segT(p, 0.55, 0.88));
+        $('draftNumBD').setAttribute('opacity', segT(p, 0.84, 0.98));
+        if (ptB) placeDot('B', ptB, true);
+        else if (tB < 1) placeDot('A', { x: lerp(25, PA.B, easeOutCubic(tB)), y: 140 }, true);
+      } else {
+        placeCharStatic('B', true);
+        setPathProgress($('pathA_BD'), 1);
+        setPathProgress($('draftPathBD'), 1);
+        $('draftNumBD').setAttribute('opacity', '1');
+      }
+    }
+
+    // --- Step 7: 鎖定目標 乙到丙 (?) ---
+    if (stepIdx >= 7) {
+      $('segA_BC').setAttribute('opacity', '1');
+      $('draftArcBC').setAttribute('opacity', '1');
+      if (stepIdx === 7) {
+        $('textA_BC').textContent = '乙到丙 = ? 米';
+        $('draftNumBC').textContent = '?';
+        const ptA = setPathProgress($('pathA_BC'), segT(p, 0.05, 0.48));
+        $('hlA_BC').setAttribute('opacity', flashThreeAlpha(segT(p, 0.18, 0.85)));
+        const ptB = setPathProgress($('draftPathBC'), segT(p, 0.50, 0.88));
+        $('draftNumBC').setAttribute('opacity', segT(p, 0.82, 0.98));
+        if (ptB) placeDot('B', ptB, true);
+        else if (ptA) placeDot('A', ptA, true);
+      } else {
+        setPathProgress($('pathA_BC'), 1);
+        setPathProgress($('draftPathBC'), 1);
+        $('draftNumBC').setAttribute('opacity', '1');
+        if (stepIdx < 9) {
+          $('textA_BC').textContent = '乙到丙 = ? 米';
+          $('draftNumBC').textContent = '?';
+        } else {
+          $('textA_BC').textContent = '乙到丙 = 22 米';
+          $('draftNumBC').textContent = '22';
+        }
+      }
+    }
+
+    // --- Step 8: 先算中間 丁到丙 = 25 - 15 = 10 米 ---
+    if (stepIdx >= 8) {
+      $('segA_DC').setAttribute('opacity', stepIdx >= 11 ? '0.45' : '1');
+      $('draftArcDC').setAttribute('opacity', stepIdx >= 11 ? '0.45' : '1');
+      $('draftEq1').setAttribute('opacity', (stepIdx === 11 || stepIdx === 12) ? '0.45' : '1');
+
+      if (stepIdx === 8) {
+        // 先閃 25 與 15，再顯現中間 10 米
+        $('hlA_DA').setAttribute('opacity', flashThreeAlpha(segT(p, 0.02, 0.35)));
+        $('hlA_CA').setAttribute('opacity', flashThreeAlpha(segT(p, 0.15, 0.45)));
+        const tDC = segT(p, 0.35, 0.65);
+        setPathProgress($('pathA_DC'), tDC);
+        $('hlA_DC').setAttribute('opacity', flashThreeAlpha(segT(p, 0.42, 0.92)));
+        // 閃完彈單層數字徽章 1
+        $('badgeA1').setAttribute('opacity', segT(p, 0.78, 0.94));
+        // 草稿落筆畫 10 ＋ 算式 1
+        const ptB = setPathProgress($('draftPathDC'), segT(p, 0.55, 0.84));
+        $('draftNumDC').setAttribute('opacity', segT(p, 0.78, 0.94));
+        $('draftEq1').setAttribute('opacity', segT(p, 0.72, 0.96));
+        if (ptB) placeDot('B', ptB, true);
+      } else {
+        setPathProgress($('pathA_DC'), 1);
+        setPathProgress($('draftPathDC'), 1);
+        $('draftNumDC').setAttribute('opacity', '1');
+        if (stepIdx === 9) $('badgeA1').setAttribute('opacity', '1');
+      }
+    }
+
+    // --- Step 9: 合併兩段 12 + 10 = 22 米 ---
+    if (stepIdx >= 9) {
+      $('draftEq2').setAttribute('opacity', (stepIdx === 11 || stepIdx === 12) ? '0.45' : '1');
+      if (stepIdx === 9) {
+        $('hlA_BD').setAttribute('opacity', flashThreeAlpha(segT(p, 0.02, 0.45)));
+        $('hlA_DC').setAttribute('opacity', flashThreeAlpha(segT(p, 0.12, 0.52)));
+        $('hlA_BC').setAttribute('opacity', flashThreeAlpha(segT(p, 0.45, 0.95)));
+        $('badgeA2').setAttribute('opacity', segT(p, 0.76, 0.94));
+        $('draftEq2').setAttribute('opacity', segT(p, 0.60, 0.92));
+        placeCharStatic('B', true, segT(p, 0.4, 0.85));
+        placeCharStatic('C', true, segT(p, 0.4, 0.85));
+        if (p > 0.55 && p < 0.95) {
+          placeDot('B', { x: lerp(70, 210, segT(p, 0.55, 0.92)), y: 276 }, true);
+        }
+      }
+    }
+
+    // --- Step 10: 填寫答案 22 米（徽章整組淡出，雙人發光） ---
+    if (stepIdx === 10) {
+      $('hlA_BC').setAttribute('opacity', '0.26');
+      placeCharStatic('B', true, segT(p, 0.1, 0.6));
+      placeCharStatic('C', true, segT(p, 0.1, 0.6));
+    }
+
+    // --- Step 11: ✨ 高手思維（整體直達：12 + 25 = 37） ---
+    if (stepIdx >= 11) {
+      $('arcA_BA_Master').setAttribute('opacity', '1');
+      $('draftMasterGroup').setAttribute('opacity', '1');
+      $('draftMasterEq1').setAttribute('opacity', '1');
+
+      if (stepIdx === 11) {
+        $('hlA_BD').setAttribute('opacity', flashThreeAlpha(segT(p, 0.02, 0.35)));
+        $('hlA_DA').setAttribute('opacity', flashThreeAlpha(segT(p, 0.12, 0.45)));
+        const ptA = setPathProgress($('pathA_BA_Master'), segT(p, 0.25, 0.62));
+        $('hlA_BA_Master').setAttribute('opacity', flashThreeAlpha(segT(p, 0.35, 0.92)));
+        const ptB = setPathProgress($('draftPathMasterBA'), segT(p, 0.52, 0.86));
+        $('draftMasterEq1').setAttribute('opacity', segT(p, 0.72, 0.96));
+        if (ptB) placeDot('B', ptB, true);
+        else if (ptA) placeDot('A', ptA, true);
+      } else {
+        setPathProgress($('pathA_BA_Master'), 1);
+        setPathProgress($('draftPathMasterBA'), 1);
+        $('hlA_BA_Master').setAttribute('opacity', '0.18');
+      }
+    }
+
+    // --- Step 12 & 13: ✨ 剪走 C→A (15米)，直接得 37 − 15 = 22 ---
+    if (stepIdx >= 12) {
+      $('masterCutGroup').setAttribute('opacity', '1');
+      $('draftMasterEq2').setAttribute('opacity', '1');
+
+      if (stepIdx === 12) {
+        const tCut = segT(p, 0.08, 0.55);
+        $('masterCutGroup').setAttribute('opacity', clamp(tCut * 2));
+        // 剪走區域向右微移淡出，具象呈現「切走」
+        const shiftX = lerp(0, 14, easeOutCubic(segT(p, 0.35, 0.85)));
+        $('masterCutFill').setAttribute('transform', `translate(${shiftX.toFixed(1)}, 0)`);
+        const ptSlash = setPathProgress($('draftSlashCA'), segT(p, 0.35, 0.72));
+        $('hlA_BC').setAttribute('opacity', flashThreeAlpha(segT(p, 0.45, 0.95)));
+        $('draftMasterEq2').setAttribute('opacity', segT(p, 0.68, 0.95));
+        if (ptSlash) placeDot('B', ptSlash, true);
+      } else {
+        setPathProgress($('draftSlashCA'), 1);
+        $('masterCutFill').setAttribute('transform', 'translate(14, 0)');
+        $('hlA_BC').setAttribute('opacity', '0.28');
+      }
+    }
+  }
+
+  /* =========================================================================
+   * 播放控制與互動停頓邏輯
+   * ========================================================================= */
+  function updatePlayBtn() {
+    dom.playBtn.textContent = state.playing ? '⏸' : '▶';
+    dom.playBtn.title = state.playing ? '暫停' : '播放';
+  }
+
+  function hideQuizBar() {
+    dom.quizBar.classList.remove('visible');
+    state.waitingQuiz = false;
+  }
+
+  function showQuizForStep(step) {
+    state.waitingQuiz = true;
+    state.playing = false;
+    updatePlayBtn();
+    const q = step.quiz;
+    dom.quizQuestion.textContent = q.question;
+    dom.quizFeedback.textContent = '';
+    dom.quizFeedback.className = 'quiz-fb';
+    dom.quizOptions.innerHTML = '';
+
+    q.options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quiz-btn';
+      btn.textContent = opt.text;
+      btn.addEventListener('click', () => {
+        if (opt.correct) {
+          btn.classList.add('right');
+          dom.quizFeedback.textContent = '🎉 ' + q.praise;
+          dom.quizFeedback.className = 'quiz-fb ok';
+          SFX.play('ding');
+          state.quizSolved.add(step.id);
+          // 朗讀讚賞後自動進入下一步
+          Speech.speak(q.praise, () => {
+            if (state.stepIdx === step.id) {
+              hideQuizBar();
+              jumpToStep(step.id + 1, true);
+            }
+          });
+        } else {
+          btn.classList.add('wrong');
+          dom.quizFeedback.textContent = '💡 ' + opt.hint;
+          dom.quizFeedback.className = 'quiz-fb';
+          SFX.play('wrong');
+          Speech.speak(opt.hint);
+        }
+      });
+      dom.quizOptions.appendChild(btn);
+    });
+
+    dom.quizBar.classList.add('visible');
+  }
+
+  function checkAutoAdvance() {
+    if (!state.playing) return;
+    if (!state.animDone || !state.speechDone) return;
+
+    const step = CONFIG.steps[state.stepIdx];
+    // 若此步有未完成的互動提問，停下來等小朋友估一估（絕不遮擋主舞台）
+    if (step.quiz && !state.quizSolved.has(step.id)) {
+      showQuizForStep(step);
+      return;
+    }
+
+    if (state.stepIdx < CONFIG.steps.length - 1) {
+      jumpToStep(state.stepIdx + 1, true);
+    } else {
+      state.playing = false;
+      updatePlayBtn();
+    }
+  }
+
+  function startStepAnimation(stepIdx, autoPlay) {
+    if (state.animRafId) {
+      cancelAnimationFrame(state.animRafId);
+      state.animRafId = 0;
+    }
+    const step = CONFIG.steps[stepIdx];
+    const speedObj = CONFIG.speeds[state.speedIdx];
+    const scaledDur = step.duration / Math.max(0.65, speedObj.value);
+
+    state.animDone = false;
+    state.speechDone = false;
+    state.p = 0;
+    state.animStartTs = performance.now();
+
+    if (step.sfx) SFX.play(step.sfx);
+    if (stepIdx === CONFIG.steps.length - 1) launchConfetti();
+
+    function tick(now) {
+      if (state.stepIdx !== stepIdx) return;
+      const elapsed = now - state.animStartTs;
+      const prog = clamp(elapsed / scaledDur);
+      state.p = prog;
+      render(stepIdx, prog);
+
+      if (prog < 1) {
+        state.animRafId = requestAnimationFrame(tick);
+      } else {
+        state.animRafId = 0;
+        state.animDone = true;
+        // 即使非自動播放，若到達互動步且未答，亦顯示內嵌提問條
+        if (!state.playing && step.quiz && !state.quizSolved.has(step.id)) {
+          showQuizForStep(step);
+        } else {
+          checkAutoAdvance();
+        }
+      }
+    }
+    state.animRafId = requestAnimationFrame(tick);
+
+    // 組合完整廣東話旁白（原句一字不漏 + 精簡思路）
+    const speechFull = (step.quoteLead ? step.quoteLead : '') +
+                       (step.quoteText ? step.quoteText + ' ' : '') +
+                       step.think;
+
+    if (autoPlay || !state.muted) {
+      Speech.speak(speechFull, () => {
+        if (state.stepIdx !== stepIdx) return;
+        state.speechDone = true;
+        checkAutoAdvance();
+      });
+    } else {
+      state.speechDone = true;
+    }
+  }
+
+  function jumpToStep(idx, autoPlay) {
+    const target = clamp(idx, 0, CONFIG.steps.length - 1);
+    Speech.cancel();
+    if (state.animRafId) {
+      cancelAnimationFrame(state.animRafId);
+      state.animRafId = 0;
+    }
+    hideQuizBar();
+    state.stepIdx = target;
+    state.playing = Boolean(autoPlay);
+    updatePlayBtn();
+    startStepAnimation(target, autoPlay);
+  }
+
+  /* =========================================================================
+   * 控制列事件
+   * ========================================================================= */
+  dom.playBtn.addEventListener('click', () => {
+    closePractice();
+    if (state.playing) {
+      state.playing = false;
+      Speech.cancel();
+      if (state.animRafId) { cancelAnimationFrame(state.animRafId); state.animRafId = 0; }
+      updatePlayBtn();
+    } else {
+      if (state.stepIdx === CONFIG.steps.length - 1 && state.p >= 1) {
+        state.quizSolved.clear();
+        jumpToStep(0, true);
+      } else if (state.stepIdx === 0 && state.p >= 1) {
+        jumpToStep(1, true);
+      } else {
+        jumpToStep(state.stepIdx, true);
+      }
+    }
+  });
+
+  dom.prevBtn.addEventListener('click', () => {
+    closePractice();
+    if (state.stepIdx > 0) jumpToStep(state.stepIdx - 1, false);
+    else jumpToStep(0, false);
+  });
+
+  dom.nextBtn.addEventListener('click', () => {
+    closePractice();
+    if (state.stepIdx < CONFIG.steps.length - 1) {
+      // 若跳過互動題亦流暢直落
+      jumpToStep(state.stepIdx + 1, state.playing);
+    }
+  });
+
+  dom.replayBtn.addEventListener('click', () => {
+    closePractice();
+    jumpToStep(state.stepIdx, state.playing);
+  });
+
+  dom.quizSkipBtn.addEventListener('click', () => {
+    const step = CONFIG.steps[state.stepIdx];
+    state.quizSolved.add(step.id);
+    hideQuizBar();
+    jumpToStep(state.stepIdx + 1, true);
+  });
+
+  // 保險 3：切換語速即時取消舊語音並以新語速重讀當前步驟
+  dom.speedBtn.addEventListener('click', () => {
+    state.speedIdx = (state.speedIdx + 1) % CONFIG.speeds.length;
+    const speedObj = CONFIG.speeds[state.speedIdx];
+    dom.speedBtn.textContent = speedObj.label;
+    SFX.play('pop');
+    if (state.stepIdx >= 0) {
+      Speech.cancel();
+      const step = CONFIG.steps[state.stepIdx];
+      const speechFull = (step.quoteLead || '') + (step.quoteText ? step.quoteText + ' ' : '') + step.think;
+      state.speechDone = false;
+      Speech.speak(speechFull, () => {
+        state.speechDone = true;
+        checkAutoAdvance();
+      });
+    }
+  });
+
+  dom.muteBtn.addEventListener('click', () => {
+    state.muted = !state.muted;
+    dom.muteBtn.classList.toggle('muted', state.muted);
+    dom.muteBtn.textContent = state.muted ? '🔇 已靜音' : '🔊 有聲';
+    if (state.muted) Speech.cancel();
+  });
+
+  // 鍵盤快捷鍵（桌面方便）
+  window.addEventListener('keydown', e => {
+    if (dom.practicePanel.classList.contains('visible')) return;
+    if (e.code === 'Space') { e.preventDefault(); dom.playBtn.click(); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); dom.nextBtn.click(); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); dom.prevBtn.click(); }
+    else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); dom.replayBtn.click(); }
+  });
+
+  /* =========================================================================
+   * 🎯 類似題實戰練習（預設不顯示彩色公仔，附極簡草稿提示，答對先展開實物驗證）
+   * ========================================================================= */
+  function buildPracticeDraftSvg(set) {
+    const C = CONFIG.colors;
+    return `
+      <div style="font-size:13px;font-weight:800;color:#92400e;margin-bottom:4px;">✏️ 考場極簡草稿提示（先自己試算）：</div>
+      <svg viewBox="0 0 460 120" style="width:100%;max-height:130px;display:block;">
+        <line x1="24" y1="74" x2="436" y2="74" stroke="#334155" stroke-width="2.8" stroke-linecap="round"/>
+        <text x="20" y="65" font-size="11" font-weight="800" fill="#64748b">←左</text>
+        <text x="415" y="65" font-size="11" font-weight="800" fill="#64748b">右→</text>
+        <!-- Ticks B(70) D(180) C(270) A(395) -->
+        <line x1="70" y1="67" x2="70" y2="81" stroke="${C.B}" stroke-width="3"/>
+        <text x="70" y="99" text-anchor="middle" font-size="18" font-weight="900" fill="${C.B}">B</text>
+        <line x1="180" y1="67" x2="180" y2="81" stroke="${C.D}" stroke-width="3"/>
+        <text x="180" y="99" text-anchor="middle" font-size="18" font-weight="900" fill="${C.D}">D</text>
+        <line x1="270" y1="67" x2="270" y2="81" stroke="${C.C}" stroke-width="3"/>
+        <text x="270" y="99" text-anchor="middle" font-size="18" font-weight="900" fill="${C.C}">C</text>
+        <line x1="395" y1="67" x2="395" y2="81" stroke="${C.A}" stroke-width="3"/>
+        <text x="395" y="99" text-anchor="middle" font-size="18" font-weight="900" fill="${C.A}">A</text>
+        <!-- Arcs -->
+        <path d="M 70,68 Q 125,44 180,68" fill="none" stroke="${C.B}" stroke-width="2.5"/>
+        <text x="125" y="51" text-anchor="middle" font-size="16" font-weight="900" fill="${C.B}">${set.bd}</text>
+        <path d="M 270,68 Q 332,44 395,68" fill="none" stroke="${C.C}" stroke-width="2.5"/>
+        <text x="332" y="51" text-anchor="middle" font-size="16" font-weight="900" fill="${C.C}">${set.ca}</text>
+        <path d="M 180,66 Q 287,12 395,66" fill="none" stroke="${C.D}" stroke-width="2.8"/>
+        <text x="287" y="29" text-anchor="middle" font-size="17" font-weight="900" fill="${C.D}">${set.da}</text>
+        <path d="M 70,104 Q 170,122 270,104" fill="none" stroke="${C.ANS}" stroke-width="2.5" stroke-dasharray="5 3"/>
+        <text x="170" y="116" text-anchor="middle" font-size="15" font-weight="900" fill="${C.ANS}">? 米</text>
+      </svg>
+    `;
+  }
+
+  function buildPracticeVerifySvg(set) {
+    const C = CONFIG.colors;
+    const dc = set.da - set.ca;
+    const total = set.bd + set.da;
+    return `
+      <div style="font-size:15px;font-weight:900;color:#047857;margin-bottom:6px;">🌟 實物直路驗證（兩種方法都計到 ${set.ans} 米！）：</div>
+      <svg viewBox="0 0 480 128" style="width:100%;max-height:140px;display:block;">
+        <rect x="20" y="56" width="440" height="16" rx="8" fill="#cbd5e1"/>
+        <!-- 4 people badges -->
+        <g transform="translate(72,56)"><circle cy="-18" r="14" fill="${C.B}"/><text y="-13" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">乙B</text></g>
+        <g transform="translate(186,56)"><circle cy="-18" r="14" fill="${C.D}"/><text y="-13" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">丁D</text></g>
+        <g transform="translate(284,56)"><circle cy="-18" r="14" fill="${C.C}"/><text y="-13" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">丙C</text></g>
+        <g transform="translate(410,56)"><circle cy="-18" r="14" fill="${C.A}"/><text y="-13" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">甲A</text></g>
+        <!-- Segments -->
+        <path d="M 72,76 L 72,90 L 186,90 L 186,76" fill="none" stroke="${C.B}" stroke-width="3"/>
+        <text x="129" y="106" text-anchor="middle" font-size="13" font-weight="900" fill="${C.B}">${set.bd} 米</text>
+        <path d="M 186,76 L 186,90 L 284,90 L 284,76" fill="none" stroke="${C.DC}" stroke-width="3"/>
+        <text x="235" y="106" text-anchor="middle" font-size="13" font-weight="900" fill="${C.DC}">${dc} 米</text>
+        <path d="M 284,76 L 284,90 L 410,90 L 410,76" fill="none" stroke="${C.C}" stroke-width="3"/>
+        <text x="347" y="106" text-anchor="middle" font-size="13" font-weight="900" fill="${C.C}">${set.ca} 米</text>
+        <!-- Top total -->
+        <path d="M 72,22 L 72,12 L 284,12 L 284,22" fill="none" stroke="${C.ANS}" stroke-width="3.5"/>
+        <text x="178" y="10" text-anchor="middle" font-size="13" font-weight="900" fill="${C.ANS}">乙到丙 = ${set.ans} 米</text>
+      </svg>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:15px;font-weight:800;">
+        <span style="background:#fff;padding:5px 10px;border-radius:8px;border:1px solid #a7f3d0;">常規法：${set.da} − ${set.ca} = ${dc}，${set.bd} + ${dc} = ${set.ans} 米</span>
+        <span style="background:#eef2ff;padding:5px 10px;border-radius:8px;border:1px solid #c7d2fe;color:#3730a3;">✨ 高手法：${set.bd} + ${set.da} = ${total}，${total} − ${set.ca} = ${set.ans} 米</span>
+      </div>
+    `;
+  }
+
+  function renderPractice() {
+    const set = CONFIG.practiceSets[state.practiceIdx];
+    state.practiceSolved = false;
+    dom.practiceTitle.textContent = `🎯 考場實戰類似題（第 ${state.practiceIdx + 1} / ${CONFIG.practiceSets.length} 題）`;
+    dom.practiceQ.textContent = `甲、乙、丙、丁四人站在一條直路上，丙站在甲左邊 ${set.ca} 米，丁站在甲左邊 ${set.da} 米，丁在乙右邊 ${set.bd} 米，那麼乙和丙兩人之間的距離是多少米？`;
+    dom.practiceHintBox.innerHTML = buildPracticeDraftSvg(set);
+    dom.practiceHintBox.classList.remove('show');
+    dom.practiceVerifyBox.innerHTML = '';
+    dom.practiceVerifyBox.classList.remove('show');
+    dom.practiceFb.textContent = '';
+    dom.toggleHintBtn.textContent = '✏️ 睇草稿提示';
+
+    dom.practiceChoices.innerHTML = '';
+    set.choices.forEach(val => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'practice-choice-btn';
+      btn.textContent = `${val} 米`;
+      btn.addEventListener('click', () => {
+        if (state.practiceSolved) return;
+        if (val === set.ans) {
+          state.practiceSolved = true;
+          btn.classList.add('right');
+          dom.practiceFb.style.color = '#047857';
+          dom.practiceFb.textContent = `🎉 恭喜答啱！乙同丙之間相距 ${set.ans} 米！`;
+          dom.practiceVerifyBox.innerHTML = buildPracticeVerifySvg(set);
+          dom.practiceVerifyBox.classList.add('show');
+          SFX.play('fanfare');
+          launchConfetti();
+          Speech.speak(`答啱晒！答案就係 ${set.ans} 米，你真係完全學識咗啦！`);
+        } else {
+          btn.classList.add('wrong');
+          dom.practiceFb.style.color = '#b91c1c';
+          dom.practiceFb.textContent = `💡 未係 ${val} 米呀！試下先計 ${set.da} − ${set.ca}，再加 ${set.bd}，或者撳「睇草稿提示」！`;
+          SFX.play('wrong');
+          Speech.speak('唔緊要，再計一次，可以撳草稿提示幫手！');
+        }
+      });
+      dom.practiceChoices.appendChild(btn);
+    });
+  }
+
+  function openPractice() {
+    Speech.cancel();
+    state.playing = false;
+    updatePlayBtn();
+    renderPractice();
+    dom.practicePanel.classList.add('visible');
+    dom.practicePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function closePractice() {
+    dom.practicePanel.classList.remove('visible');
+  }
+
+  dom.openPracticeBtn.addEventListener('click', openPractice);
+  dom.closePracticeBtn.addEventListener('click', closePractice);
+  dom.toggleHintBtn.addEventListener('click', () => {
+    const shown = dom.practiceHintBox.classList.toggle('show');
+    dom.toggleHintBtn.textContent = shown ? '🙈 收埋草稿提示' : '✏️ 睇草稿提示';
+    SFX.play('pop');
+  });
+  dom.nextPracticeBtn.addEventListener('click', () => {
+    state.practiceIdx = (state.practiceIdx + 1) % CONFIG.practiceSets.length;
+    renderPractice();
+    SFX.play('pop');
+  });
+
+  /* =========================================================================
+   * 彩紙慶祝動畫（純 rAF）
+   * ========================================================================= */
+  function launchConfetti() {
+    const cvs = dom.confettiCanvas;
+    const ctx = cvs.getContext('2d');
+    if (!ctx) return;
+    cvs.width = window.innerWidth;
+    cvs.height = window.innerHeight;
+    const palette = ['#f4711f', '#0aa5c9', '#8d5bd6', '#33b26a', '#f0a500', '#e8467c'];
+    state.confettiParticles = Array.from({ length: 65 }, () => ({
+      x: Math.random() * cvs.width,
+      y: -15 - Math.random() * 140,
+      vx: (Math.random() - 0.5) * 3.5,
+      vy: 2.5 + Math.random() * 3.8,
+      size: 6 + Math.random() * 6,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.2,
+      color: palette[Math.floor(Math.random() * palette.length)]
+    }));
+
+    if (state.confettiRafId) cancelAnimationFrame(state.confettiRafId);
+    const startTs = performance.now();
+    function draw(now) {
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+      const elapsed = now - startTs;
+      const alpha = elapsed > 2400 ? clamp(1 - (elapsed - 2400) / 800) : 1;
+      ctx.globalAlpha = alpha;
+      state.confettiParticles.forEach(pt => {
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.rot += pt.vrot;
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(-pt.size / 2, -pt.size / 3, pt.size, pt.size * 0.65);
+        ctx.restore();
+      });
+      if (elapsed < 3200) {
+        state.confettiRafId = requestAnimationFrame(draw);
+      } else {
+        ctx.clearRect(0, 0, cvs.width, cvs.height);
+        state.confettiRafId = 0;
+      }
+    }
+    state.confettiRafId = requestAnimationFrame(draw);
+  }
+
+  /* =========================================================================
+   * 初始化（開場忠實第 0 步）
+   * ========================================================================= */
+  buildPhasePills();
+  buildQuestionClauses();
+  buildStageA();
+  buildStageB();
+  dom.speedBtn.textContent = CONFIG.speeds[state.speedIdx].label;
+  render(0, 1);
+})();
+</script>
+</body>
+</html>
