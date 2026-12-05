@@ -1,0 +1,2417 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>拓展練習 4 · 手機支付實戰（小二元角加減）</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --pen: #1e3a8a;
+    --c-a: #f4711f;
+    --c-b: #0aa5c9;
+    --c-c: #8d5bd6;
+    --c-disc: #e8467c;
+    --c-ans: #33b26a;
+    --c-gold: #f0a500;
+    --paper: #fffdf3;
+    --paper-grid: #efe8d0;
+    --radius: 16px;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.07);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang TC", "Hiragino Sans CNS", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  .app {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 10px 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Top bar: title + clickable phase pills */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--card);
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .grade-badge {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .phase-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .phase-pill {
+    border: 2px solid var(--line);
+    background: #f8fafc;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+  .phase-pill:hover { border-color: #93c5fd; color: #1e3a8a; }
+  .phase-pill.active {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(30, 58, 138, 0.25);
+  }
+  .phase-pill.done {
+    background: #ecfdf5;
+    border-color: #86efac;
+    color: #15803d;
+  }
+  .phase-pill.master-pill {
+    border-color: #fcd34d;
+    background: #fffbeb;
+    color: #b45309;
+  }
+  .phase-pill.master-pill.active {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-color: #d97706;
+    color: #fff;
+  }
+  .kbd-hints {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .kbd-hints kbd {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-family: inherit;
+    color: #334155;
+  }
+  @media (hover: none), (pointer: coarse) {
+    .kbd-hints { display: none !important; }
+  }
+
+  /* Question card */
+  .q-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 14px 18px 12px;
+    box-shadow: var(--shadow);
+    border-left: 6px solid #1e3a8a;
+  }
+  .q-zh {
+    font-size: clamp(20px, 2.3vw, 24px);
+    line-height: 1.85;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: 0.02em;
+  }
+  .q-en {
+    margin-top: 6px;
+    font-size: clamp(13px, 1.4vw, 15px);
+    line-height: 1.45;
+    color: #64748b;
+    font-weight: 500;
+  }
+  .clause {
+    display: inline;
+    padding: 3px 2px;
+    border-radius: 6px;
+    transition: background-color 0.25s, color 0.25s;
+    position: relative;
+  }
+  .clause.active {
+    background: #fef08a;
+    color: #0f172a;
+    box-shadow: inset 0 -3px 0 #d97706;
+  }
+  .clause.done {
+    color: #334155;
+  }
+  .proper-name {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 2px;
+  }
+  .tag-wrap {
+    position: relative;
+    display: inline-block;
+  }
+  .sup-tag {
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.5);
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 5px;
+    color: #fff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    white-space: nowrap;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  }
+  .sup-tag.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+
+  /* Main dual-track stage */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 1.28fr 1fr;
+    gap: 12px;
+    align-items: stretch;
+  }
+  @media (max-width: 820px) {
+    .stage-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .panel {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  .panel.scratch-panel {
+    background: var(--paper);
+    border-color: #e6dbb8;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 800;
+    border-bottom: 1px solid var(--line);
+    background: #f8fafc;
+    color: #334155;
+  }
+  .panel.scratch-panel .panel-head {
+    background: #fbf4dc;
+    border-bottom-color: #e6dbb8;
+    color: #78350f;
+  }
+  .panel-head .mini-key {
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.85);
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid #e6dbb8;
+    color: #92400e;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .panel-head .mini-key.show { opacity: 1; }
+  .svg-wrap {
+    width: 100%;
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+  }
+  .svg-wrap svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    max-height: 390px;
+  }
+
+  /* Inline quiz bar (ZERO overlay, ZERO blur!) */
+  .quiz-bar {
+    display: none;
+    background: linear-gradient(135deg, #fffbeb, #fef3c7);
+    border: 2.5px solid #f59e0b;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.18);
+    animation: slideIn 0.25s ease-out;
+  }
+  .quiz-bar.active { display: block; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .quiz-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .quiz-q {
+    font-size: 18px;
+    font-weight: 800;
+    color: #92400e;
+  }
+  .quiz-skip {
+    background: transparent;
+    border: 1.5px solid #d97706;
+    color: #b45309;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .quiz-opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .quiz-btn {
+    flex: 1 1 170px;
+    background: #ffffff;
+    border: 2.5px solid #fbbf24;
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 17px;
+    font-weight: 800;
+    color: #1e293b;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.15s, border-color 0.15s;
+    font-family: inherit;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  }
+  .quiz-btn:hover { background: #fef9c3; transform: translateY(-1px); }
+  .quiz-btn:active { transform: scale(0.98); }
+  .quiz-btn.correct {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #166534;
+  }
+  .quiz-btn.wrong {
+    background: #ffe4e6;
+    border-color: #e11d48;
+    color: #9f1239;
+  }
+  .quiz-fb {
+    margin-top: 9px;
+    font-size: 15px;
+    font-weight: 700;
+    min-height: 22px;
+    color: #b45309;
+  }
+  .quiz-fb.ok { color: #15803d; }
+  .quiz-fb.err { color: #be123c; }
+
+  /* Celebration & Mantra + Practice Challenge Card */
+  .celebrate-bar {
+    display: none;
+    background: linear-gradient(135deg, #ecfdf5, #eff6ff);
+    border: 2.5px solid #34d399;
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    box-shadow: var(--shadow);
+  }
+  .celebrate-bar.active { display: block; }
+  .mantra-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .mantra-box {
+    font-size: 18px;
+    font-weight: 800;
+    color: #065f46;
+  }
+  .mantra-tag {
+    display: inline-block;
+    background: #10b981;
+    color: #fff;
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  .challenge-trigger {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 11px 22px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    transition: transform 0.15s;
+  }
+  .challenge-trigger:hover { transform: translateY(-1px); }
+
+  /* Practice section (embedded cleanly, non-blocking) */
+  .practice-card {
+    display: none;
+    background: #ffffff;
+    border: 2.5px solid #60a5fa;
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .practice-card.active { display: block; }
+  .practice-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .practice-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #1d4ed8;
+  }
+  .practice-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .mini-btn {
+    background: #fffbeb;
+    border: 1.8px solid #f59e0b;
+    color: #92400e;
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .mini-btn.secondary {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #334155;
+  }
+  .practice-text {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.65;
+    color: #0f172a;
+    margin-bottom: 12px;
+  }
+  .practice-hint-box {
+    display: none;
+    background: var(--paper);
+    border: 2px dashed #d97706;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .practice-hint-box.show { display: block; }
+  .practice-verify-box {
+    display: none;
+    background: #f0fdf4;
+    border: 2px solid #4ade80;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 12px;
+  }
+  .practice-verify-box.show { display: block; }
+
+  /* Bottom dock: subtitles, formula bar, touch controls */
+  .dock {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .subtitle-box {
+    font-size: clamp(17px, 1.9vw, 19px);
+    line-height: 1.65;
+    color: #0f172a;
+    font-weight: 600;
+    min-height: 54px;
+    padding: 8px 12px;
+    background: #f8fafc;
+    border-radius: 12px;
+    border-left: 4px solid #3b82f6;
+  }
+  .sub-quote {
+    display: inline;
+    background: #fef3c7;
+    color: #92400e;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-weight: 800;
+    margin-right: 4px;
+  }
+  .sub-lead {
+    color: #1d4ed8;
+    font-weight: 800;
+    margin-right: 2px;
+  }
+  .formula-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 6px 12px;
+    background: #f1f5f9;
+    border-radius: 10px;
+    font-size: clamp(19px, 2.2vw, 23px);
+    font-weight: 900;
+    color: #0f172a;
+    letter-spacing: 0.02em;
+  }
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ctrl-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 21px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.07);
+    font-family: inherit;
+  }
+  .ctrl-btn:hover { border-color: #3b82f6; background: #eff6ff; }
+  .ctrl-btn:active { transform: scale(0.94); }
+  .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .ctrl-btn.primary {
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
+    border-color: #1e3a8a;
+    color: #fff;
+    font-size: 24px;
+    box-shadow: 0 4px 14px rgba(30, 58, 138, 0.35);
+  }
+  .pill-btn {
+    height: 46px;
+    padding: 0 15px;
+    border-radius: 999px;
+    border: 2px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .pill-btn:hover { border-color: #3b82f6; background: #eff6ff; }
+  .pill-btn.muted { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
+  .step-counter {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--muted);
+    background: #f1f5f9;
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <polygon points="3,21 21,3 21,21" fill="#64748b"/>
+        <polygon points="10,17 17,10 17,17" fill="#ffffff"/>
+      </svg>
+      <span>拓展練習 4</span>
+      <span class="grade-badge">小二程度・元角加減</span>
+    </div>
+    <nav class="phase-pills" id="phasePills" aria-label="解題階段"></nav>
+    <div class="kbd-hints">
+      <span><kbd>Space</kbd> 播放/暫停</span>
+      <span><kbd>←</kbd><kbd>→</kbd> 上/下一步</span>
+      <span><kbd>R</kbd> 重播</span>
+    </div>
+  </header>
+
+  <!-- Question Card -->
+  <section class="q-card" aria-label="題目內容">
+    <div class="q-zh" id="questionZh"></div>
+    <div class="q-en">
+      Vivi made three payments using her phone: the first payment was 32 dollars, the second payment was 27 dollars and 30 cents, and the third payment was 19 dollars and 50 cents. Her phone provided a discount of 1 dollar and 70 cents. How much did Vivi actually pay?
+    </div>
+  </section>
+
+  <!-- Main Dual-Track Stage -->
+  <main class="stage-grid">
+    <!-- Track A: Concrete Visual Stage -->
+    <section class="panel" aria-label="具象動畫舞台">
+      <div class="panel-head">
+        <span id="stageATitle">📱 具象理解舞台（手機支付與貨幣）</span>
+        <span id="stageABadge" style="font-size:12px;color:#1d4ed8;">小二元角模型</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgStageA" viewBox="0 0 560 360" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </section>
+
+    <!-- Track B: Pencil Scratch Paper -->
+    <section class="panel scratch-panel" aria-label="實戰鉛筆算草紙">
+      <div class="panel-head">
+        <span>✏️ 實戰鉛筆算草紙</span>
+        <span class="mini-key" id="scratchKey">$＝元　◇＝角</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgStageB" viewBox="0 0 420 360" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </section>
+  </main>
+
+  <!-- Inline Interactive Pause Bar (No Modal, No Blur) -->
+  <section class="quiz-bar" id="quizBar" aria-live="polite">
+    <div class="quiz-top">
+      <div class="quiz-q" id="quizQ"></div>
+      <button class="quiz-skip" id="quizSkipBtn" type="button">跳過 ⏭</button>
+    </div>
+    <div class="quiz-opts" id="quizOpts"></div>
+    <div class="quiz-fb" id="quizFb"></div>
+  </section>
+
+  <!-- Celebration & Mantra Bar -->
+  <section class="celebrate-bar" id="celebrateBar">
+    <div class="mantra-row">
+      <div class="mantra-box">
+        <span class="mantra-tag">考場實戰口訣</span>
+        元還元、角還角，齊頭湊十唔使進位，抵扣記得減！
+      </div>
+      <button class="challenge-trigger" id="openPracticeBtn" type="button">🎯 挑戰類似題</button>
+    </div>
+  </section>
+
+  <!-- Interactive Similar Problem Challenge -->
+  <section class="practice-card" id="practiceCard">
+    <div class="practice-head">
+      <div class="practice-title" id="practiceTitle">🎯 考場實戰類似題（第 1 題）</div>
+      <div class="practice-actions">
+        <button class="mini-btn" id="toggleHintBtn" type="button">✏️ 睇草稿提示</button>
+        <button class="mini-btn secondary" id="nextPracticeBtn" type="button">換另一題 ↻</button>
+        <button class="mini-btn secondary" id="closePracticeBtn" type="button">收起</button>
+      </div>
+    </div>
+    <div class="practice-text" id="practiceText"></div>
+    <div class="practice-hint-box" id="practiceHintBox"></div>
+    <div class="quiz-opts" id="practiceOpts"></div>
+    <div class="quiz-fb" id="practiceFb"></div>
+    <div class="practice-verify-box" id="practiceVerifyBox"></div>
+  </section>
+
+  <!-- Bottom Fixed Control Dock -->
+  <footer class="dock">
+    <div class="subtitle-box" id="subtitleBox"></div>
+    <div class="formula-bar" id="formulaBar">準備讀題...</div>
+    <div class="controls-row">
+      <div class="ctrl-group">
+        <button class="ctrl-btn" id="btnPrev" title="上一步" aria-label="上一步">⏮</button>
+        <button class="ctrl-btn primary" id="btnPlay" title="播放或暫停" aria-label="播放或暫停">▶</button>
+        <button class="ctrl-btn" id="btnNext" title="下一步" aria-label="下一步">⏭</button>
+        <button class="ctrl-btn" id="btnReplay" title="重播當前步驟" aria-label="重播當前步驟">🔄</button>
+        <span class="step-counter" id="stepCounter">0 / 18</span>
+      </div>
+      <div class="ctrl-group">
+        <button class="pill-btn" id="btnSpeed" title="切換語速">🐢 0.75x 適中</button>
+        <button class="pill-btn" id="btnMute" title="開關音效與旁白">🔊 開聲</button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+/* =========================================================================
+   CONFIG: 集中配置題目數據、分句高亮、安全代號、異讀變調表、預設語速與步驟
+   ========================================================================= */
+const CONFIG = {
+  defaultSpeed: 0.75,
+  speedLevels: [
+    { val: 0.6,  iosRate: 0.45, pauseMs: 450, label: '🐌 0.6x 超慢' },
+    { val: 0.75, iosRate: 0.62, pauseMs: 250, label: '🐢 0.75x 適中' },
+    { val: 1.0,  iosRate: 0.92, pauseMs: 0,   label: '🚶 1.0x 正常' },
+    { val: 1.2,  iosRate: 1.15, pauseMs: 0,   label: '🏃 1.2x 較快' }
+  ],
+  colors: {
+    a: '#f4711f',
+    b: '#0aa5c9',
+    c: '#8d5bd6',
+    disc: '#e8467c',
+    ans: '#33b26a',
+    gold: '#f0a500',
+    pen: '#1e3a8a',
+    ink: '#1e293b'
+  },
+  // 嚴格保留圖片原文每一隻字（共 6 句）
+  clauses: [
+    { id: 0, html: '<span class="proper-name">薇兒</span>用手機支付了三筆錢，' },
+    { id: 1, html: '<span class="tag-wrap">第一筆<span class="sup-tag" data-sup="A" style="background:#f4711f">A</span></span>是 32 <span class="tag-wrap">元<span class="sup-tag" data-sup="$" style="background:#1e3a8a">$</span></span>，' },
+    { id: 2, html: '<span class="tag-wrap">第二筆<span class="sup-tag" data-sup="B" style="background:#0aa5c9">B</span></span>是 27 元 3 <span class="tag-wrap">角<span class="sup-tag" data-sup="◇" style="background:#b45309">◇</span></span>，' },
+    { id: 3, html: '<span class="tag-wrap">第三筆<span class="sup-tag" data-sup="C" style="background:#8d5bd6">C</span></span>是 19 元 5 角，' },
+    { id: 4, html: '手機<span class="tag-wrap">抵扣<span class="sup-tag" data-sup="−" style="background:#e8467c">−</span></span>金額 1 元 7 角，' },
+    { id: 5, html: '<span class="proper-name">薇兒</span>實際支付了多少錢？' }
+  ],
+  // 廣東話異讀字與變調校準映射表（畫面字幕永遠保持正字）
+  HETERO_MAP: {
+    '元還元': '元環元',
+    '角還角': '角環角',
+    '第一行': '第一航',
+    '第二行': '第二航',
+    '第三行': '第三航',
+    '下一行': '下一航',
+    '畫直線': '劃直線',
+    '畫橫線': '劃橫線',
+    '畫條': '劃條',
+    '畫線': '劃線',
+    '畫底線': '劃底線',
+    '數一數': '嫂一嫂',
+    '點數': '點嫂',
+    '第一名': '第一明',
+    '第二名': '第二明',
+    '第幾名': '第幾明',
+    '最後一名': '最後一明',
+    '一排': '一牌'
+  },
+  phases: [
+    { id: 0, label: '1. 讀題分欄', startStep: 0,  endStep: 6 },
+    { id: 1, label: '2. 加埋三筆', startStep: 7,  endStep: 10 },
+    { id: 2, label: '3. 抵扣作答', startStep: 11, endStep: 13 },
+    { id: 3, label: '✨ 4. 高手思維', startStep: 14, endStep: 18, isMaster: true }
+  ],
+  steps: [
+    {
+      phase: 0, clause: -1, duration: 1400,
+      lead: '', quote: '',
+      thought: '準備好鉛筆同算草紙！我哋順住讀題，一步一步將呢題計得又快又準。',
+      formula: '📖 準備讀題：先睇清楚題目每句話',
+      sups: []
+    },
+    {
+      phase: 0, clause: 0, duration: 1600,
+      lead: '題目話：', quote: '「薇兒用手機支付了三筆錢，」',
+      thought: '即係有三項支出。喺算草紙分開元同角兩欄，元還元、角還角，永遠唔會撈亂。',
+      formula: '分兩欄記數：　元（$） ｜ 角（◇）',
+      sups: ['$', '◇']
+    },
+    {
+      phase: 0, clause: 1, duration: 1800,
+      lead: '題目寫住：', quote: '「第一筆是 32 元，」',
+      thought: '寫低第一筆 32 元；冇講幾多角，角嗰邊補寫 0，對齊唔好留空。',
+      formula: '<span style="color:#f4711f">A：32 元 0 角</span>',
+      sups: ['$', '◇', 'A']
+    },
+    {
+      phase: 0, clause: 2, duration: 1800,
+      lead: '題目寫住：', quote: '「第二筆是 27 元 3 角，」',
+      thought: '對齊寫喺下一行，元對元、角對角。',
+      formula: '<span style="color:#f4711f">32 元 0 角</span> ＋ <span style="color:#0aa5c9">27 元 3 角</span>',
+      sups: ['$', '◇', 'A', 'B']
+    },
+    {
+      phase: 0, clause: 3, duration: 1800,
+      lead: '題目寫住：', quote: '「第三筆是 19 元 5 角，」',
+      thought: '同樣對齊寫落第三行，三筆支出全部入晒帳。',
+      formula: '<span style="color:#f4711f">32 元 0 角</span> ＋ <span style="color:#0aa5c9">27 元 3 角</span> ＋ <span style="color:#8d5bd6">19 元 5 角</span>',
+      sups: ['$', '◇', 'A', 'B', 'C']
+    },
+    {
+      phase: 0, clause: 4, duration: 1800,
+      lead: '題目話：', quote: '「手機抵扣金額 1 元 7 角，」',
+      thought: '停一停估吓，抵扣即係要加定係要減呢？',
+      formula: '三筆支出　<span style="color:#e8467c">？　1 元 7 角</span>',
+      sups: ['$', '◇', 'A', 'B', 'C'],
+      quiz: {
+        q: '🤔 停一停，估一估：「手機抵扣金額 1 元 7 角」即係要點算？',
+        options: [
+          { text: '➕ 再加多 1 元 7 角', ok: false, fb: '「抵扣」係手機優惠幫你減價，唔會俾多咗錢㗎，再試吓！' },
+          { text: '➖ 減去 1 元 7 角',   ok: true,  fb: '答啱晒！「抵扣」即係幫你扣減，可以俾少 1 元 7 角！' },
+          { text: '❌ 唔使理佢',          ok: false, fb: '扣減會直接影響實際俾幾多錢，一定要計埋！再試吓！' }
+        ]
+      }
+    },
+    {
+      phase: 0, clause: 5, duration: 1700,
+      lead: '題目問：', quote: '「薇兒實際支付了多少錢？」',
+      thought: '先將三筆錢加埋，再減去抵扣嘅 1 元 7 角。',
+      formula: '（<span style="color:#f4711f">32元</span> ＋ <span style="color:#0aa5c9">27元3角</span> ＋ <span style="color:#8d5bd6">19元5角</span>） <span style="color:#e8467c">− 1元7角</span>',
+      sups: ['$', '◇', 'A', 'B', 'C', '−']
+    },
+    {
+      phase: 1, clause: -1, duration: 2000,
+      lead: '', quote: '',
+      thought: '先加頭兩筆。角加角，0 加 3 得 3 角；元加元，32 加 27 得 59 元。',
+      formula: '<span style="color:#f4711f">32 元 0 角</span> ＋ <span style="color:#0aa5c9">27 元 3 角</span> ＝ <span style="color:#1e3a8a">59 元 3 角</span>',
+      sups: ['$', '◇', 'A', 'B', 'C', '−']
+    },
+    {
+      phase: 1, clause: -1, duration: 1800,
+      lead: '', quote: '',
+      thought: '跟住加第三筆 19 元 5 角。先計角，3 角加 5 角，等於 8 角。',
+      formula: '角：3 角 ＋ <span style="color:#8d5bd6">5 角</span> ＝ <span style="color:#b45309">8 角</span>',
+      sups: ['$', '◇', 'A', 'B', 'C', '−']
+    },
+    {
+      phase: 1, clause: -1, duration: 2100,
+      lead: '', quote: '',
+      thought: '再計元嘅個位，9 加 9 等於 18，寫 8，滿十向十位進 1。',
+      formula: '元個位：9 ＋ 9 ＝ 18（寫 8，向十位進 <span style="color:#f0a500">1</span>）',
+      sups: ['$', '◇', 'A', 'B', 'C', '−']
+    },
+    {
+      phase: 1, clause: -1, duration: 1900,
+      lead: '', quote: '',
+      thought: '十位 5 加 1，唔好漏咗進位 1，等於 7。三筆總共 78 元 8 角！',
+      formula: '三筆總共：59 元 3 角 ＋ <span style="color:#8d5bd6">19 元 5 角</span> ＝ <span style="color:#1e3a8a">78 元 8 角</span>',
+      sups: ['$', '◇', 'A', 'B', 'C', '−']
+    },
+    {
+      phase: 2, clause: 4, duration: 1800,
+      lead: '', quote: '',
+      thought: '由 78 元 8 角減去抵扣嘅 1 元 7 角。停一停計吓，實際要俾幾多錢？',
+      formula: '78 元 8 角 <span style="color:#e8467c">− 1 元 7 角</span> ＝ ？',
+      sups: ['$', '◇', 'A', 'B', 'C', '−'],
+      quiz: {
+        q: '🤔 停一停，估一估：78 元 8 角 減去 1 元 7 角，實際支付幾多錢？',
+        options: [
+          { text: '77 元 1 角', ok: true,  fb: '好犀利！78 減 1 得 77 元，8 減 7 得 1 角，啱啱好 77 元 1 角！' },
+          { text: '79 元 5 角', ok: false, fb: '小心呀！抵扣係「減」唔係「加」，要元減元、角減角，再試吓！' },
+          { text: '77 元 2 角', ok: false, fb: '元嗰邊計啱 77 元喇，再細心計吓 8 角減 7 角剩幾多角？' }
+        ]
+      }
+    },
+    {
+      phase: 2, clause: -1, duration: 2000,
+      lead: '', quote: '',
+      thought: '角減角，8 減 7 剩 1 角；元減元，78 減 1 剩 77 元。實際支付 77 元 1 角！',
+      formula: '78 元 8 角 <span style="color:#e8467c">− 1 元 7 角</span> ＝ <span style="color:#33b26a">77 元 1 角</span>',
+      sups: ['$', '◇', 'A', 'B', 'C', '−']
+    },
+    {
+      phase: 2, clause: 5, duration: 2000,
+      lead: '', quote: '',
+      thought: '工整寫上答案：薇兒實際支付了 77 元 1 角。下一關睇高手心算秘技！',
+      formula: '<span style="color:#33b26a">答：薇兒實際支付了 77 元 1 角。</span>',
+      sups: ['$', '◇', 'A', 'B', 'C', '−']
+    },
+    // Phase 3: Master visual shortcut (無縫直落進階數感)
+    {
+      phase: 3, clause: -1, duration: 2000,
+      lead: '✨ 高手思維：', quote: '',
+      thought: '唔使做進位！睇吓元嗰排：19 差 1 就係齊頭 20，而 32 啱啱多出兩個 1。',
+      formula: '✨ 湊齊頭：<span style="color:#f4711f">32＝30＋1＋1</span> ｜ <span style="color:#8d5bd6">19 差 1 到 20</span>',
+      sups: ['$', '◇', 'A', 'B', 'C', '−']
+    },
+    {
+      phase: 3, clause: -1, duration: 2100,
+      lead: '', quote: '',
+      thought: '從 32 搬 1 元過嚟俾 19，19 即刻變身齊頭 20 元，32 剩返 30 加 1。',
+      formula: '<span style="color:#f4711f">32</span> 搬 <span style="color:#f0a500">1 元</span> 俾 <span style="color:#8d5bd6">19</span> → 變成 <span style="color:#f4711f">31</span> 同 <span style="color:#8d5bd6">20</span>',
+      sups: ['$', '◇', 'A', 'B', 'C', '−']
+    },
+    {
+      phase: 3, clause: -1, duration: 2100,
+      lead: '', quote: '',
+      thought: '31 多出嗰 1 元，同抵扣嘅 1 元直接互相抵銷，即刻變埋齊頭 30 元！',
+      formula: '剩返 <span style="color:#f0a500">1 元</span> 同 <span style="color:#e8467c">抵扣 1 元</span> 抵銷 → 變 <span style="color:#f4711f">30 元</span>！',
+      sups: ['$', '◇', 'A', 'B', 'C', '−']
+    },
+    {
+      phase: 3, clause: -1, duration: 2200,
+      lead: '', quote: '',
+      thought: '30 加 20 得 50，加 27 即得 77 元；角係 3 加 5 減 7 剩 1 角，心算秒出 77 元 1 角！',
+      formula: '元：<span style="color:#f4711f">30</span>＋<span style="color:#8d5bd6">20</span>＋<span style="color:#0aa5c9">27</span>＝<span style="color:#33b26a">77元</span> ｜ 角：3＋5−7＝<span style="color:#33b26a">1角</span>',
+      sups: ['$', '◇', 'A', 'B', 'C', '−']
+    },
+    {
+      phase: 3, clause: -1, duration: 1800,
+      lead: '🎉 完成啦！', quote: '',
+      thought: '記住口訣：元還元、角還角，抵扣記得減！按下面挑戰類似題試吓自己啦！',
+      formula: '<span style="color:#33b26a">🏆 答案：77 元 1 角（兩招都完全吻合！）</span>',
+      sups: ['$', '◇', 'A', 'B', 'C', '−'],
+      isCelebrate: true
+    }
+  ],
+  practices: [
+    {
+      name: '小樂',
+      aD: 42, aC: 0, bD: 16, bC: 4, cD: 29, cC: 5, dD: 1, dC: 6,
+      ansD: 86, ansC: 3,
+      options: ['86 元 3 角', '88 元 5 角', '85 元 3 角', '86 元 4 角']
+    },
+    {
+      name: '思思',
+      aD: 22, aC: 0, bD: 35, bC: 2, cD: 19, cC: 6, dD: 1, dC: 5,
+      ansD: 75, ansC: 3,
+      options: ['75 元 3 角', '77 元 3 角', '75 元 2 角', '74 元 3 角']
+    },
+    {
+      name: '明仔',
+      aD: 52, aC: 0, bD: 24, bC: 6, cD: 19, cC: 3, dD: 1, dC: 4,
+      ansD: 94, ansC: 5,
+      options: ['94 元 5 角', '96 元 3 角', '94 元 4 角', '93 元 5 角']
+    }
+  ]
+};
+
+/* =========================================================================
+   STATE & UTILITIES
+   ========================================================================= */
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+               (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+const state = {
+  step: 0,
+  p: 1,
+  playing: false,
+  speedIdx: 1, // default 0.75x
+  muted: false,
+  quizLocked: false,
+  quizPassed: new Set(),
+  speechToken: 0,
+  animRaf: null,
+  waitRaf: null,
+  stepStartTs: 0,
+  audioCtx: null,
+  hkVoice: null,
+  practiceIdx: 0,
+  practiceSolved: false
+};
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const easeInOut = t => {
+  const x = clamp(t, 0, 1);
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+};
+const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+
+// Pure 3-flash pulse function: flashes 3 times during p in [0, 0.58], then holds steady tint
+function flashAlpha(p, base = 0.16, peak = 0.58) {
+  if (p <= 0) return 0;
+  if (p >= 0.6) return base;
+  const wave = Math.sin((p / 0.6) * Math.PI * 6); // 3 full peaks
+  return base + (peak - base) * Math.max(0, wave);
+}
+
+/* =========================================================================
+   WEB AUDIO API (SOFT SFX)
+   ========================================================================= */
+function ensureAudio() {
+  if (state.muted) return null;
+  if (!state.audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) state.audioCtx = new AC();
+  }
+  if (state.audioCtx && state.audioCtx.state === 'suspended') {
+    state.audioCtx.resume().catch(() => {});
+  }
+  return state.audioCtx;
+}
+
+function playSfx(type) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const mkTone = (freq, start, dur, wave = 'sine', gainVal = 0.08, endFreq = null) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = wave;
+    o.frequency.setValueAtTime(freq, start);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, start + dur);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(gainVal, start + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(start); o.stop(start + dur + 0.02);
+  };
+  if (type === 'pop') {
+    mkTone(520, now, 0.11, 'sine', 0.07, 780);
+  } else if (type === 'whoosh') {
+    mkTone(260, now, 0.18, 'triangle', 0.05, 540);
+  } else if (type === 'ding') {
+    mkTone(660, now, 0.16, 'sine', 0.09);
+    mkTone(880, now + 0.09, 0.28, 'sine', 0.09);
+  } else if (type === 'wrong') {
+    mkTone(300, now, 0.14, 'triangle', 0.06, 220);
+  } else if (type === 'celebrate') {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      mkTone(f, now + i * 0.09, 0.35, 'sine', 0.08);
+    });
+  }
+}
+
+/* =========================================================================
+   CANTONESE TTS ENGINE (異讀校準 + 兩/二規則 + iPad 三重慢速保險)
+   ========================================================================= */
+function loadVoices() {
+  if (!('speechSynthesis' in window)) return;
+  const voices = window.speechSynthesis.getVoices() || [];
+  state.hkVoice =
+    voices.find(v => /zh[-_]HK/i.test(v.lang)) ||
+    voices.find(v => /cantonese|hong kong|粵|廣東/i.test(v.name)) ||
+    voices.find(v => /zh/i.test(v.lang)) || null;
+}
+if ('speechSynthesis' in window) {
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function cleanForTTS(raw) {
+  let s = String(raw || '');
+  // 1. 剝走 Emoji、方框、豎線等非語音符號
+  s = s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}✨🎯✏️📱🤔🏆🎉▶⏸⏮⏭🔄🔊🔇🐌🐢🚶🏃]/gu, '');
+  s = s.replace(/[「」『』（）()\[\]\|｜◇□△☆]/g, '');
+  // 2. 算式符號轉中文
+  s = s.replace(/−/g, '減').replace(/\+/g, '加').replace(/＋/g, '加')
+       .replace(/×/g, '乘').replace(/÷/g, '除').replace(/=/g, '等於').replace(/＝/g, '等於');
+  // 3. 序數鎖定「第 2」→「第二」；獨立數字 2 配量詞轉讀「兩」
+  s = s.replace(/第\s*2/g, '第二');
+  s = s.replace(/(^|[^\d第])2\s*(個|隻|位|支|粒|罐|塊|把|條|根|顆|份|組|邊|排|箱|瓶|杯|張|本|件|架|輛|棵|朵|次|倍|筆|元|角|欄|行|招)/g, '$1兩$2');
+  // 4. 套用異讀字與變調表 HETERO_MAP
+  for (const [k, v] of Object.entries(CONFIG.HETERO_MAP)) {
+    s = s.split(k).join(v);
+  }
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function stopSpeech() {
+  state.speechToken++;
+  if (state.waitRaf) { cancelAnimationFrame(state.waitRaf); state.waitRaf = null; }
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+}
+
+function rAFDelay(ms, token, cb) {
+  const start = performance.now();
+  function tick(now) {
+    if (token !== state.speechToken) return;
+    if (now - start >= ms) {
+      state.waitRaf = null;
+      cb();
+    } else {
+      state.waitRaf = requestAnimationFrame(tick);
+    }
+  }
+  state.waitRaf = requestAnimationFrame(tick);
+}
+
+function splitChunksForSlowMode(text) {
+  const parts = text.split(/([，。、：；！？])/).filter(Boolean);
+  const chunks = [];
+  for (let i = 0; i < parts.length; i++) {
+    if (/^[，。、：；！？]$/.test(parts[i]) && chunks.length > 0) {
+      chunks[chunks.length - 1] += parts[i];
+    } else {
+      const t = parts[i].trim();
+      if (t) chunks.push(t);
+    }
+  }
+  return chunks.length ? chunks : [text];
+}
+
+function speakStep(stepObj, onComplete) {
+  stopSpeech();
+  const token = state.speechToken;
+  const spd = CONFIG.speedLevels[state.speedIdx];
+  const fullText = (stepObj.lead || '') + (stepObj.quote || '') + (stepObj.thought || '');
+  const clean = cleanForTTS(fullText);
+
+  if (state.muted || !('speechSynthesis' in window) || !clean) {
+    const estMs = Math.max(1200, (clean.length * 165) / spd.val);
+    rAFDelay(estMs, token, () => { if (onComplete) onComplete(); });
+    return;
+  }
+
+  loadVoices();
+  const useChunking = spd.val <= 0.75;
+  const chunks = useChunking ? splitChunksForSlowMode(clean) : [clean];
+  let idx = 0;
+
+  // 安全超時防個別瀏覽器遺失 onend
+  const totalGuardMs = Math.max(6000, (clean.length * 420) / spd.val + chunks.length * (spd.pauseMs + 900));
+  const guardStart = performance.now();
+  let finished = false;
+  function finishOnce() {
+    if (finished || token !== state.speechToken) return;
+    finished = true;
+    if (onComplete) onComplete();
+  }
+
+  function speakNext() {
+    if (token !== state.speechToken || finished) return;
+    if (idx >= chunks.length) { finishOnce(); return; }
+    const u = new SpeechSynthesisUtterance(chunks[idx]);
+    // 嚴格次序：先設 lang 與 voice，最後才設 rate（iPadOS 防失效關鍵）
+    u.lang = 'zh-HK';
+    if (state.hkVoice) u.voice = state.hkVoice;
+    u.rate = IS_IOS ? spd.iosRate : spd.val;
+    u.pitch = 1.02;
+
+    const myIdx = idx;
+    const chunkStart = performance.now();
+    const chunkMaxMs = Math.max(3200, (chunks[myIdx].length * 450) / spd.val + 1200);
+    let chunkDone = false;
+
+    function proceed() {
+      if (chunkDone || token !== state.speechToken || finished) return;
+      chunkDone = true;
+      idx++;
+      if (idx >= chunks.length) {
+        rAFDelay(180, token, finishOnce);
+      } else if (spd.pauseMs > 0) {
+        rAFDelay(spd.pauseMs, token, speakNext);
+      } else {
+        speakNext();
+      }
+    }
+
+    u.onend = proceed;
+    u.onerror = proceed;
+
+    try {
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      proceed();
+      return;
+    }
+
+    // rAF 看門狗：防卡死
+    function watch(now) {
+      if (chunkDone || token !== state.speechToken || finished) return;
+      if (now - chunkStart > chunkMaxMs || now - guardStart > totalGuardMs) {
+        proceed();
+      } else {
+        requestAnimationFrame(watch);
+      }
+    }
+    requestAnimationFrame(watch);
+  }
+
+  speakNext();
+}
+
+/* =========================================================================
+   SVG HELPERS (具象貨幣、電子單據、鉛筆筆觸、高手視覺圖解)
+   ========================================================================= */
+function svgBill(x, y, val = 10, color = '#22c55e', scale = 1, op = 1) {
+  return `<g transform="translate(${x},${y}) scale(${scale})" opacity="${op}">
+    <rect x="0" y="0" width="38" height="20" rx="4" fill="${color}" stroke="#ffffff" stroke-width="1.5"/>
+    <rect x="3" y="3" width="32" height="14" rx="2" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
+    <text x="19" y="14" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">$${val}</text>
+  </g>`;
+}
+
+function svgCoin(x, y, label = '$1', bg = '#f59e0b', stroke = '#b45309', r = 11, op = 1, slashed = false) {
+  return `<g transform="translate(${x},${y})" opacity="${op}">
+    <circle cx="0" cy="0" r="${r}" fill="${bg}" stroke="${stroke}" stroke-width="1.8"/>
+    <text x="0" y="4" text-anchor="middle" font-size="${r > 10 ? 9.5 : 8.5}" font-weight="900" fill="#fff">${label}</text>
+    ${slashed ? `<line x1="${-r-2}" y1="${r+2}" x2="${r+2}" y2="${-r-2}" stroke="#e11d48" stroke-width="3" stroke-linecap="round"/>` : ''}
+  </g>`;
+}
+
+function svgBadge(x, y, num, bg = '#1e3a8a', op = 1, scale = 1) {
+  // 單層圓圈配普通阿拉伯數字（絕無圈中圈）
+  return `<g transform="translate(${x},${y}) scale(${scale})" opacity="${op}">
+    <circle cx="0" cy="0" r="11" fill="${bg}" stroke="#ffffff" stroke-width="2"/>
+    <text x="0" y="4.2" text-anchor="middle" font-size="12" font-weight="900" fill="#ffffff">${num}</text>
+  </g>`;
+}
+
+function svgPenDot(x, y, op = 1) {
+  if (op <= 0.01) return '';
+  return `<g transform="translate(${x},${y})" opacity="${op}">
+    <circle cx="0" cy="0" r="11" fill="rgba(30,58,138,0.18)"/>
+    <circle cx="0" cy="0" r="6" fill="#1e3a8a" stroke="#ffffff" stroke-width="2"/>
+  </g>`;
+}
+
+// 繪製一張手機支付單據卡片
+function svgPayCard(opts) {
+  const { x, y, w = 236, h = 76, color, tag, title, amountStr, dollars, cents, op = 1, scale = 1, flash = 0, badgeNum = null } = opts;
+  const tens = Math.floor(dollars / 10);
+  const ones = dollars % 10;
+  let moneyIcons = '';
+  // 繪製 10 元紙幣（簡潔堆疊）
+  for (let i = 0; i < tens; i++) {
+    moneyIcons += svgBill(12 + i * 24, 34, 10, '#16a34a', 0.85, 1);
+  }
+  const onesStartX = 12 + tens * 24 + 14;
+  if (ones > 0) {
+    moneyIcons += `<g transform="translate(${onesStartX}, 44)">
+      <circle cx="0" cy="0" r="11" fill="#f59e0b" stroke="#b45309" stroke-width="1.6"/>
+      <text x="0" y="4" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff">$1</text>
+      <text x="15" y="4" font-size="12" font-weight="900" fill="#92400e">${ones}個</text>
+    </g>`;
+  }
+  if (cents > 0) {
+    moneyIcons += `<g transform="translate(${w - 64}, 44)">
+      <polygon points="0,-11 11,0 0,11 -11,0" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.6"/>
+      <text x="0" y="3.5" text-anchor="middle" font-size="8.5" font-weight="900" fill="#fff">1角</text>
+      <text x="15" y="4" font-size="12" font-weight="900" fill="#0369a1">${cents}個</text>
+    </g>`;
+  } else {
+    moneyIcons += `<text x="${w - 42}" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="#94a3b8">0 角</text>`;
+  }
+
+  return `<g transform="translate(${x},${y}) scale(${scale})" opacity="${op}">
+    <rect x="0" y="0" width="${w}" height="${h}" rx="12" fill="#ffffff" stroke="${color}" stroke-width="${flash > 0.25 ? 3.5 : 2.2}"/>
+    ${flash > 0.01 ? `<rect x="0" y="0" width="${w}" height="${h}" rx="12" fill="${color}" opacity="${flash}"/>` : ''}
+    <rect x="0" y="0" width="${w}" height="26" rx="11" fill="${color}"/>
+    <rect x="0" y="14" width="${w}" height="12" fill="${color}"/>
+    <text x="12" y="18" font-size="13" font-weight="900" fill="#ffffff">${tag} · ${title}</text>
+    <text x="${w - 10}" y="18" text-anchor="end" font-size="14" font-weight="900" fill="#ffffff">${amountStr}</text>
+    ${moneyIcons}
+    ${badgeNum ? svgBadge(w - 6, 4, badgeNum, color, 1, 1) : ''}
+  </g>`;
+}
+
+/* =========================================================================
+   PURE RENDERER: TRACK A (具象動畫舞台)
+   ========================================================================= */
+function renderStageA(step, p) {
+  const svg = document.getElementById('svgStageA');
+  const headTitle = document.getElementById('stageATitle');
+  const headBadge = document.getElementById('stageABadge');
+  const e = easeOut(p);
+  let out = '';
+
+  // Phase 3: ✨ 高手秒殺思維（純視覺湊齊頭圖解）
+  if (step >= 14) {
+    headTitle.textContent = '✨ 高手秒殺思維（搬 1 元湊齊頭・零進位！）';
+    headBadge.textContent = '心算視覺秘技';
+    out += renderMasterStageA(step, p);
+    svg.innerHTML = out;
+    return;
+  }
+
+  headTitle.textContent = '📱 具象理解舞台（手機支付與貨幣）';
+  headBadge.textContent = '小二元角模型';
+
+  // 手機外框背景
+  out += `<rect x="14" y="10" width="268" height="340" rx="26" fill="#f8fafc" stroke="#334155" stroke-width="3.5"/>
+          <rect x="114" y="18" width="68" height="6" rx="3" fill="#94a3b8"/>
+          <text x="148" y="42" text-anchor="middle" font-size="13" font-weight="800" fill="#475569">📱 薇兒嘅手機帳單</text>`;
+
+  // 右側計算工作區底板
+  out += `<rect x="296" y="10" width="252" height="340" rx="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>
+          <text x="422" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#64748b">💰 實物分欄點算區</text>`;
+
+  // Step 0: 開場忠實（只顯示等待狀態，無任何推算物件）
+  if (step === 0) {
+    out += `<text x="148" y="180" text-anchor="middle" font-size="16" font-weight="700" fill="#94a3b8">按 ▶ 開始讀題</text>
+            <text x="422" y="180" text-anchor="middle" font-size="15" font-weight="700" fill="#94a3b8">等待讀出金額...</text>`;
+    svg.innerHTML = out;
+    return;
+  }
+
+  // Step 1: 顯示三筆空白虛線卡槽 + 右側「元 | 角」托盤
+  if (step === 1) {
+    const op = easeOut(p);
+    [54, 138, 222].forEach((yy, idx) => {
+      out += `<rect x="30" y="${yy}" width="236" height="72" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4" opacity="${op}"/>
+              <text x="148" y="${yy + 41}" text-anchor="middle" font-size="14" font-weight="700" fill="#94a3b8" opacity="${op}">第 ${idx + 1} 筆支出（待讀出）</text>`;
+    });
+    // 右側分欄托盤
+    out += `<g opacity="${op}">
+      <rect x="308" y="54" width="112" height="278" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+      <text x="364" y="78" text-anchor="middle" font-size="16" font-weight="900" fill="#1e3a8a">元（$）</text>
+      <rect x="428" y="54" width="108" height="278" rx="12" fill="#fefce8" stroke="#fcd34d" stroke-width="2"/>
+      <text x="482" y="78" text-anchor="middle" font-size="16" font-weight="900" fill="#b45309">角（◇）</text>
+    </g>`;
+    svg.innerHTML = out;
+    return;
+  }
+
+  // 卡片 A（Step >= 2）
+  if (step >= 2) {
+    const isNew = step === 2;
+    const ax = isNew ? lerp(240, 30, e) : 30;
+    const ay = isNew ? lerp(18, 52, e) - Math.sin(e * Math.PI) * 24 : 52;
+    const sc = isNew ? lerp(0.55, 1, e) : 1;
+    const fl = isNew ? flashAlpha(p) : (step === 7 ? flashAlpha(p, 0.14, 0.45) : 0);
+    out += svgPayCard({
+      x: ax, y: ay, color: CONFIG.colors.a, tag: 'A', title: '第一筆',
+      amountStr: '32 元 0 角', dollars: 32, cents: 0,
+      op: isNew ? clamp(p * 2.5, 0, 1) : 1, scale: sc, flash: fl,
+      badgeNum: (step === 2 && p > 0.6) ? 1 : null
+    });
+  }
+
+  // 卡片 B（Step >= 3）
+  if (step >= 3) {
+    const isNew = step === 3;
+    const bx = isNew ? lerp(240, 30, e) : 30;
+    const by = isNew ? lerp(60, 136, e) - Math.sin(e * Math.PI) * 20 : 136;
+    const sc = isNew ? lerp(0.55, 1, e) : 1;
+    const fl = isNew ? flashAlpha(p) : (step === 7 ? flashAlpha(p, 0.14, 0.45) : 0);
+    out += svgPayCard({
+      x: bx, y: by, color: CONFIG.colors.b, tag: 'B', title: '第二筆',
+      amountStr: '27 元 3 角', dollars: 27, cents: 3,
+      op: isNew ? clamp(p * 2.5, 0, 1) : 1, scale: sc, flash: fl,
+      badgeNum: (step === 3 && p > 0.6) ? 2 : null
+    });
+  }
+
+  // 卡片 C（Step >= 4）
+  if (step >= 4) {
+    const isNew = step === 4;
+    const cx = isNew ? lerp(240, 30, e) : 30;
+    const cy = isNew ? lerp(140, 220, e) - Math.sin(e * Math.PI) * 20 : 220;
+    const sc = isNew ? lerp(0.55, 1, e) : 1;
+    const fl = isNew ? flashAlpha(p) : ((step >= 8 && step <= 10) ? flashAlpha(p, 0.12, 0.42) : 0);
+    out += svgPayCard({
+      x: cx, y: cy, color: CONFIG.colors.c, tag: 'C', title: '第三筆',
+      amountStr: '19 元 5 角', dollars: 19, cents: 5,
+      op: isNew ? clamp(p * 2.5, 0, 1) : 1, scale: sc, flash: fl,
+      badgeNum: (step === 4 && p > 0.6) ? 3 : null
+    });
+  }
+
+  // 抵扣優惠券（Step >= 5）
+  if (step >= 5) {
+    const isNew = step === 5;
+    const dx = isNew ? lerp(200, 30, e) : 30;
+    const dy = isNew ? lerp(340, 302, e) : 302;
+    const fl = (step === 5 || step === 11) ? flashAlpha(p) : 0;
+    const opSign = step === 5 ? '？' : '−';
+    const opBg = step === 5 ? '#f59e0b' : '#e8467c';
+    out += `<g transform="translate(${dx},${dy})" opacity="${isNew ? clamp(p * 2.5, 0, 1) : 1}">
+      <rect x="0" y="0" width="236" height="40" rx="10" fill="#fff1f2" stroke="#e8467c" stroke-width="2.2" stroke-dasharray="6,3"/>
+      ${fl > 0.01 ? `<rect x="0" y="0" width="236" height="40" rx="10" fill="#e8467c" opacity="${fl}"/>` : ''}
+      <circle cx="22" cy="20" r="13" fill="${opBg}"/>
+      <text x="22" y="25" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">${opSign}</text>
+      <text x="44" y="25" font-size="14" font-weight="900" fill="#be123c">手機抵扣：1 元 7 角</text>
+    </g>`;
+  }
+
+  // 右側「實物分欄點算區」內容
+  out += `<rect x="306" y="48" width="122" height="290" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.8"/>
+          <text x="367" y="70" text-anchor="middle" font-size="15" font-weight="900" fill="#1e3a8a">元（$）</text>
+          <rect x="434" y="48" width="104" height="290" rx="12" fill="#fefce8" stroke="#fcd34d" stroke-width="1.8"/>
+          <text x="486" y="70" text-anchor="middle" font-size="15" font-weight="900" fill="#b45309">角（◇）</text>`;
+
+  // Step 2-6: 右側實時累計預覽條
+  if (step >= 2 && step <= 6) {
+    if (step >= 2) {
+      out += `<rect x="314" y="84" width="106" height="32" rx="8" fill="#fff7ed" stroke="#f4711f" stroke-width="1.8"/>
+              <text x="367" y="105" text-anchor="middle" font-size="15" font-weight="900" fill="#c2410c">32 元</text>
+              <rect x="442" y="84" width="88" height="32" rx="8" fill="#fff7ed" stroke="#f4711f" stroke-width="1.8"/>
+              <text x="486" y="105" text-anchor="middle" font-size="15" font-weight="900" fill="#94a3b8">0 角</text>`;
+    }
+    if (step >= 3) {
+      out += `<rect x="314" y="124" width="106" height="32" rx="8" fill="#ecfeff" stroke="#0aa5c9" stroke-width="1.8"/>
+              <text x="367" y="145" text-anchor="middle" font-size="15" font-weight="900" fill="#0e7490">27 元</text>
+              <rect x="442" y="124" width="88" height="32" rx="8" fill="#ecfeff" stroke="#0aa5c9" stroke-width="1.8"/>
+              <text x="486" y="145" text-anchor="middle" font-size="15" font-weight="900" fill="#0e7490">3 角</text>`;
+    }
+    if (step >= 4) {
+      out += `<rect x="314" y="164" width="106" height="32" rx="8" fill="#f5f3ff" stroke="#8d5bd6" stroke-width="1.8"/>
+              <text x="367" y="185" text-anchor="middle" font-size="15" font-weight="900" fill="#6d28d9">19 元</text>
+              <rect x="442" y="164" width="88" height="32" rx="8" fill="#f5f3ff" stroke="#8d5bd6" stroke-width="1.8"/>
+              <text x="486" y="185" text-anchor="middle" font-size="15" font-weight="900" fill="#6d28d9">5 角</text>`;
+    }
+    if (step >= 5) {
+      const sign = step === 5 ? '？' : '−';
+      out += `<rect x="314" y="218" width="106" height="34" rx="8" fill="#fff1f2" stroke="#e8467c" stroke-width="1.8" stroke-dasharray="5,3"/>
+              <text x="367" y="240" text-anchor="middle" font-size="15" font-weight="900" fill="#be123c">${sign} 1 元</text>
+              <rect x="442" y="218" width="88" height="34" rx="8" fill="#fff1f2" stroke="#e8467c" stroke-width="1.8" stroke-dasharray="5,3"/>
+              <text x="486" y="240" text-anchor="middle" font-size="15" font-weight="900" fill="#be123c">${sign} 7 角</text>`;
+    }
+    if (step === 6) {
+      out += `<g opacity="${e}">
+        <rect x="314" y="274" width="216" height="50" rx="10" fill="#1e3a8a"/>
+        <text x="422" y="296" text-anchor="middle" font-size="13" font-weight="800" fill="#bfdbfe">解題路線</text>
+        <text x="422" y="315" text-anchor="middle" font-size="15" font-weight="900" fill="#ffffff">先加 A＋B＋C → 再減抵扣</text>
+      </g>`;
+    }
+  }
+
+  // Step 7: 加埋 A + B = 59 元 3 角
+  if (step === 7) {
+    out += `<g opacity="${e}">
+      <rect x="314" y="84" width="106" height="62" rx="10" fill="#ffffff" stroke="#1e3a8a" stroke-width="2.2"/>
+      <text x="367" y="106" text-anchor="middle" font-size="13" font-weight="800" fill="#64748b">32 ＋ 27</text>
+      <text x="367" y="135" text-anchor="middle" font-size="22" font-weight="900" fill="#1e3a8a">59 元</text>
+
+      <rect x="442" y="84" width="88" height="62" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="2.2"/>
+      <text x="486" y="106" text-anchor="middle" font-size="13" font-weight="800" fill="#64748b">0 ＋ 3</text>
+      <text x="486" y="135" text-anchor="middle" font-size="22" font-weight="900" fill="#b45309">3 角</text>
+    </g>`;
+    // 具象紙幣/硬幣表示 59 元 3 角
+    out += `<g opacity="${clamp((p - 0.25) * 2, 0, 1)}">
+      <text x="367" y="172" text-anchor="middle" font-size="12" font-weight="800" fill="#1e3a8a">5 張 $10 ＋ 9 個 $1</text>
+      ${[0,1,2,3,4].map(i => svgBill(316 + (i % 3) * 35, 180 + Math.floor(i / 3) * 24, 10, '#16a34a', 0.82, 1)).join('')}
+      ${svgCoin(348, 250, '$1', '#f59e0b', '#b45309', 12, 1)}
+      <text x="380" y="255" font-size="14" font-weight="900" fill="#b45309">9個</text>
+      ${[0,1,2].map(i => svgCoin(464 + i * 22, 198, '1角', '#0ea5e9', '#0369a1', 10, 1)).join('')}
+      <text x="486" y="232" text-anchor="middle" font-size="13" font-weight="900" fill="#0369a1">共 3 角</text>
+    </g>`;
+  }
+
+  // Step 8: 加 C 的角：3 角 + 5 角 = 8 角
+  if (step === 8) {
+    out += `<rect x="314" y="84" width="106" height="56" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.8"/>
+            <text x="367" y="106" text-anchor="middle" font-size="13" font-weight="800" fill="#64748b">頭兩筆</text>
+            <text x="367" y="130" text-anchor="middle" font-size="20" font-weight="900" fill="#1e3a8a">59 元</text>
+            <rect x="314" y="152" width="106" height="44" rx="10" fill="#f5f3ff" stroke="#8d5bd6" stroke-width="1.8"/>
+            <text x="367" y="179" text-anchor="middle" font-size="16" font-weight="900" fill="#6d28d9">＋ 19 元</text>`;
+    // 高亮角區
+    const fl = flashAlpha(p, 0.14, 0.45);
+    out += `<rect x="436" y="78" width="100" height="252" rx="10" fill="#f59e0b" opacity="${fl}"/>`;
+    // 3 個原有 1 角
+    for (let i = 0; i < 3; i++) {
+      out += svgCoin(458 + i * 26, 110, '1角', '#0aa5c9', '#0e7490', 11, 1);
+    }
+    // 5 個從 C 飛入嘅 1 角
+    for (let i = 0; i < 5; i++) {
+      const tx = 458 + (i % 3) * 26;
+      const ty = 148 + Math.floor(i / 3) * 28;
+      const fx = lerp(260, tx, easeOut(clamp(p * 1.4 - i * 0.08, 0, 1)));
+      const fy = lerp(255, ty, easeOut(clamp(p * 1.4 - i * 0.08, 0, 1)));
+      out += svgCoin(fx, fy, '1角', '#8d5bd6', '#6d28d9', 11, clamp(p * 2.5, 0, 1));
+    }
+    out += `<g opacity="${clamp((p - 0.5) * 2.5, 0, 1)}">
+      <rect x="444" y="216" width="84" height="58" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="2.4"/>
+      <text x="486" y="238" text-anchor="middle" font-size="13" font-weight="800" fill="#64748b">3 ＋ 5</text>
+      <text x="486" y="264" text-anchor="middle" font-size="22" font-weight="900" fill="#b45309">8 角</text>
+    </g>`;
+  }
+
+  // Step 9: 元個位 9 + 9 = 18（10 個 $1 換 1 張 $10，剩 8 個 $1）
+  if (step === 9) {
+    const fl = flashAlpha(p, 0.12, 0.4);
+    out += `<rect x="308" y="78" width="118" height="252" rx="10" fill="#3b82f6" opacity="${fl}"/>`;
+    out += `<text x="367" y="98" text-anchor="middle" font-size="13" font-weight="900" fill="#1e3a8a">個位：9 ＋ 9 ＝ 18</text>`;
+    // 滿十進一視覺轉換
+    const carryProg = easeInOut(clamp((p - 0.35) / 0.45, 0, 1));
+    if (carryProg < 0.98) {
+      // 10 個 $1 縮合變 $10
+      const boxOp = 1 - carryProg;
+      out += `<g opacity="${boxOp}">
+        <rect x="316" y="108" width="102" height="56" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+        ${[0,1,2,3,4,5,6,7,8,9].map(i => svgCoin(329 + (i % 5) * 19, 124 + Math.floor(i / 5) * 22, '$1', '#f59e0b', '#b45309', 8.5, 1)).join('')}
+        <text x="367" y="178" text-anchor="middle" font-size="11" font-weight="900" fill="#b45309">滿 10 個 $1 換 $10！</text>
+      </g>`;
+    }
+    if (carryProg > 0.1) {
+      // 新 $10 紙幣彈出並上移向十位進 1
+      const by = lerp(130, 114, carryProg);
+      out += `<g opacity="${carryProg}">
+        ${svgBill(344, by, 10, '#f0a500', 1.25, 1)}
+        <text x="367" y="164" text-anchor="middle" font-size="13" font-weight="900" fill="#d97706">⬆ 向十位進 1！</text>
+      </g>`;
+    }
+    // 餘下 8 個 $1
+    out += `<rect x="316" y="184" width="102" height="72" rx="8" fill="#ffffff" stroke="#1e3a8a" stroke-width="2"/>
+            ${[0,1,2,3,4,5,6,7].map(i => svgCoin(331 + (i % 4) * 23, 206 + Math.floor(i / 4) * 24, '$1', '#f59e0b', '#b45309', 9.5, 1)).join('')}
+            <text x="367" y="278" text-anchor="middle" font-size="16" font-weight="900" fill="#1e3a8a">個位寫 8</text>`;
+    // 右邊角區保留 8 角
+    out += `<rect x="444" y="140" width="84" height="62" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
+            <text x="486" y="165" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">角合計</text>
+            <text x="486" y="191" text-anchor="middle" font-size="22" font-weight="900" fill="#b45309">8 角</text>`;
+  }
+
+  // Step 10: 十位 5 + 1 + 1 = 7 → 總共 78 元 8 角
+  if (step === 10) {
+    out += `<text x="367" y="98" text-anchor="middle" font-size="13" font-weight="900" fill="#1e3a8a">十位：5 ＋ 1 ＋ 進1 ＝ 7</text>`;
+    // 5 張綠 + 1 張紫 + 1 張金進位
+    const bills = [
+      { c: '#16a34a' }, { c: '#16a34a' }, { c: '#16a34a' }, { c: '#16a34a' }, { c: '#16a34a' },
+      { c: '#8d5bd6' }, { c: '#f0a500' }
+    ];
+    bills.forEach((b, i) => {
+      out += svgBill(314 + (i % 3) * 36, 108 + Math.floor(i / 3) * 24, 10, b.c, 0.85, easeOut(clamp(p * 1.5 - i * 0.06, 0, 1)));
+    });
+    out += `<g opacity="${clamp((p - 0.3) * 2, 0, 1)}">
+      <rect x="314" y="200" width="106" height="58" rx="10" fill="#ffffff" stroke="#1e3a8a" stroke-width="2.6"/>
+      <text x="367" y="222" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">元總共</text>
+      <text x="367" y="248" text-anchor="middle" font-size="24" font-weight="900" fill="#1e3a8a">78 元</text>
+
+      <rect x="444" y="200" width="84" height="58" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="2.6"/>
+      <text x="486" y="222" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">角總共</text>
+      <text x="486" y="248" text-anchor="middle" font-size="24" font-weight="900" fill="#b45309">8 角</text>
+
+      <rect x="314" y="274" width="214" height="48" rx="10" fill="#1e3a8a"/>
+      <text x="421" y="304" text-anchor="middle" font-size="18" font-weight="900" fill="#ffffff">三筆共 78 元 8 角</text>
+    </g>`;
+  }
+
+  // Step 11: 準備扣除 1 元 7 角（互動停頓 2）
+  if (step === 11) {
+    out += `<rect x="314" y="84" width="106" height="56" rx="10" fill="#ffffff" stroke="#1e3a8a" stroke-width="2.2"/>
+            <text x="367" y="104" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">三筆共</text>
+            <text x="367" y="130" text-anchor="middle" font-size="22" font-weight="900" fill="#1e3a8a">78 元</text>
+
+            <rect x="444" y="84" width="84" height="56" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="2.2"/>
+            <text x="486" y="104" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">三筆共</text>
+            <text x="486" y="130" text-anchor="middle" font-size="22" font-weight="900" fill="#b45309">8 角</text>`;
+
+    // 抵扣滑入
+    const dy = lerp(240, 162, e);
+    out += `<g transform="translate(0,${dy - 162})" opacity="${clamp(p * 2, 0, 1)}">
+      <rect x="314" y="162" width="106" height="46" rx="10" fill="#fff1f2" stroke="#e8467c" stroke-width="2.2"/>
+      <text x="367" y="191" text-anchor="middle" font-size="19" font-weight="900" fill="#be123c">− 1 元</text>
+
+      <rect x="444" y="162" width="84" height="46" rx="10" fill="#fff1f2" stroke="#e8467c" stroke-width="2.2"/>
+      <text x="486" y="191" text-anchor="middle" font-size="19" font-weight="900" fill="#be123c">− 7 角</text>
+    </g>`;
+
+    out += `<rect x="314" y="232" width="214" height="62" rx="12" fill="#fefce8" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="6,4"/>
+            <text x="421" y="270" text-anchor="middle" font-size="22" font-weight="900" fill="#b45309">？ 元 ？ 角</text>`;
+  }
+
+  // Step 12: 執行扣減（1 個 $1 同 7 個 1角 劃走飛離！）
+  if (step === 12) {
+    // 78 元減 1 元：顯示 7 張 $10 + 7 個保留 $1 + 1 個被劃走飛離的 $1
+    out += `<text x="367" y="96" text-anchor="middle" font-size="13" font-weight="900" fill="#1e3a8a">78 元 − 1 元</text>`;
+    // 70 元方塊
+    out += `<rect x="316" y="106" width="102" height="30" rx="7" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+            <text x="367" y="126" text-anchor="middle" font-size="14" font-weight="900" fill="#15803d">70 元（7張$10）</text>`;
+    // 7 個保留嘅 $1
+    for (let i = 0; i < 7; i++) {
+      out += svgCoin(329 + (i % 4) * 24, 156 + Math.floor(i / 4) * 24, '$1', '#f59e0b', '#b45309', 9.5, 1);
+    }
+    // 第 8 個 $1：先閃劃斜線，再向右下方縮小飛走
+    const fly1 = easeInOut(clamp((p - 0.35) / 0.4, 0, 1));
+    if (fly1 < 0.99) {
+      out += svgCoin(lerp(401, 435, fly1), lerp(180, 225, fly1), '$1', '#e8467c', '#9f1239', lerp(9.5, 4, fly1), 1 - fly1, p > 0.18);
+    }
+
+    // 8 角減 7 角：1 個保留，7 個劃走飛離
+    out += `<text x="486" y="96" text-anchor="middle" font-size="13" font-weight="900" fill="#b45309">8 角 − 7 角</text>`;
+    // 第 1 個保留
+    out += svgCoin(458, 122, '1角', '#0ea5e9', '#0369a1', 11, 1);
+    // 其餘 7 個被劃走飛離
+    const flyC = easeInOut(clamp((p - 0.35) / 0.4, 0, 1));
+    if (flyC < 0.99) {
+      for (let i = 1; i < 8; i++) {
+        const sx = 458 + (i % 2) * 34;
+        const sy = 122 + Math.floor(i / 2) * 24;
+        out += svgCoin(lerp(sx, sx + 38, flyC), lerp(sy, sy + 28, flyC), '1角', '#e8467c', '#9f1239', lerp(10, 4, flyC), 1 - flyC, p > 0.18);
+      }
+    }
+
+    // 結果綠色大框（等物件完全飛走後才彈現）
+    const resOp = easeOut(clamp((p - 0.72) / 0.25, 0, 1));
+    if (resOp > 0.01) {
+      out += `<g opacity="${resOp}">
+        <rect x="314" y="232" width="106" height="54" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2.8"/>
+        <text x="367" y="267" text-anchor="middle" font-size="24" font-weight="900" fill="#15803d">77 元</text>
+
+        <rect x="444" y="232" width="84" height="54" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2.8"/>
+        <text x="486" y="267" text-anchor="middle" font-size="24" font-weight="900" fill="#15803d">1 角</text>
+      </g>`;
+    }
+  }
+
+  // Step 13: 真・作答動作（原題文字應用題標準作答欄）
+  if (step === 13) {
+    out += `<rect x="314" y="84" width="214" height="58" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2.4"/>
+            <text x="421" y="106" text-anchor="middle" font-size="13" font-weight="800" fill="#15803d">計出實際支付金額</text>
+            <text x="421" y="132" text-anchor="middle" font-size="24" font-weight="900" fill="#166534">77 元 1 角</text>`;
+
+    // 標準考試作答框，逐字書寫效果
+    const fullAns = '答：薇兒實際支付了 77 元 1 角。';
+    const charCount = Math.floor(lerp(0, fullAns.length, clamp(p * 1.15, 0, 1)));
+    const shown = fullAns.slice(0, charCount);
+    out += `<rect x="308" y="168" width="228" height="148" rx="14" fill="#ffffff" stroke="#1e3a8a" stroke-width="2.6"/>
+            <text x="322" y="194" font-size="13" font-weight="800" fill="#64748b">📝 試卷標準作答欄</text>
+            <line x1="322" y1="244" x2="522" y2="244" stroke="#94a3b8" stroke-width="2"/>
+            <text x="322" y="236" font-size="14.5" font-weight="900" fill="#1e3a8a">${shown}</text>
+            <text x="322" y="274" font-size="12.5" font-weight="700" fill="#64748b" opacity="${clamp((p - 0.7) * 3, 0, 1)}">(77 dollars and 10 cents)</text>
+            <text x="498" y="302" font-size="22" opacity="${clamp((p - 0.85) * 6, 0, 1)}">✅</text>`;
+
+    // 筆尖跟隨書寫
+    if (p < 0.92) {
+      const px = lerp(326, 514, clamp(p * 1.1, 0, 1));
+      out += svgPenDot(px, 236, 1);
+    }
+  }
+
+  svg.innerHTML = out;
+}
+
+/* =========================================================================
+   PURE RENDERER: PHASE 3 (✨ 高手秒殺思維：搬 1 元湊齊頭)
+   ========================================================================= */
+function renderMasterStageA(step, p) {
+  const e = easeOut(p);
+  let out = '';
+
+  // 頂部「元」區底板
+  out += `<rect x="14" y="12" width="532" height="202" rx="16" fill="#fffbeb" stroke="#fcd34d" stroke-width="2.2"/>
+          <text x="30" y="36" font-size="15" font-weight="900" fill="#92400e">🌟 第一排：元（$）—— 搬 1 元湊齊頭十元！</text>`;
+
+  // 底部「角」區底板
+  out += `<rect x="14" y="226" width="532" height="122" rx="16" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2.2"/>
+          <text x="30" y="250" font-size="15" font-weight="900" fill="#0369a1">🌟 第二排：角（◇）—— 合埋直接減！</text>`;
+
+  // Step 14: 展開四個元數塊（32 = 30+1+1，27，19 差1到20，-1）
+  const is14 = step === 14;
+  const is15 = step === 15;
+  const is16 = step === 16;
+  const is17 = step === 17;
+  const is18 = step === 18;
+
+  // 1) 32 元區域 (x=28, y=52)
+  const show30Only = (is16 && p > 0.65) || step >= 17;
+  const hasCoinA = is14 || (is15 && p < 0.1); // 第一個 1 元（搬去 19）
+  const hasCoinB = is14 || is15 || (is16 && p < 0.65); // 第二個 1 元（同抵扣 -1 抵銷）
+
+  out += `<g>
+    <rect x="28" y="54" width="${show30Only ? 104 : 138}" height="82" rx="12" fill="#fff7ed" stroke="#f4711f" stroke-width="${show30Only ? 3.2 : 2.2}"/>
+    <text x="${show30Only ? 80 : 97}" y="74" text-anchor="middle" font-size="12" font-weight="800" fill="#c2410c">${show30Only ? '齊頭 30 元！' : '第一筆 32 元'}</text>
+    <rect x="38" y="84" width="60" height="42" rx="8" fill="#f4711f"/>
+    <text x="68" y="111" text-anchor="middle" font-size="20" font-weight="900" fill="#ffffff">30</text>`;
+
+  if (hasCoinA) {
+    out += svgCoin(116, 94, '+1', '#f0a500', '#b45309', 13, 1);
+  }
+  if (hasCoinB) {
+    const slashB = is16 && p > 0.22;
+    const flyB = is16 ? easeInOut(clamp((p - 0.35) / 0.3, 0, 1)) : 0;
+    out += svgCoin(lerp(116, 130, flyB), lerp(120, 155, flyB), '+1', '#f0a500', '#b45309', lerp(13, 5, flyB), 1 - flyB, slashB);
+  }
+  out += `</g>`;
+
+  // 2) 27 元區域 (x=184, y=54)
+  out += `<g>
+    <rect x="186" y="54" width="96" height="82" rx="12" fill="#ecfeff" stroke="#0aa5c9" stroke-width="2.4"/>
+    <text x="234" y="74" text-anchor="middle" font-size="12" font-weight="800" fill="#0e7490">第二筆</text>
+    <rect x="200" y="84" width="68" height="42" rx="8" fill="#0aa5c9"/>
+    <text x="234" y="111" text-anchor="middle" font-size="20" font-weight="900" fill="#ffffff">27</text>
+  </g>`;
+
+  // 3) 19 元 → 20 元區域 (x=300, y=54)
+  const become20 = (is15 && p > 0.65) || step >= 16;
+  const fl20 = (is15 && p > 0.62) ? flashAlpha((p - 0.62) / 0.38, 0.14, 0.52) : 0;
+  out += `<g>
+    <rect x="302" y="54" width="126" height="82" rx="12" fill="#f5f3ff" stroke="#8d5bd6" stroke-width="${become20 ? 3.2 : 2.2}"/>
+    ${fl20 > 0.01 ? `<rect x="302" y="54" width="126" height="82" rx="12" fill="#f0a500" opacity="${fl20}"/>` : ''}
+    <text x="365" y="74" text-anchor="middle" font-size="12" font-weight="800" fill="#6d28d9">${become20 ? '變身齊頭 20 元！' : '第三筆（差 1 到 20）'}</text>
+    ${become20
+      ? `<rect x="326" y="84" width="78" height="42" rx="8" fill="#8d5bd6"/>
+         <text x="365" y="111" text-anchor="middle" font-size="22" font-weight="900" fill="#ffffff">20</text>`
+      : `<rect x="314" y="84" width="62" height="42" rx="8" fill="#8d5bd6"/>
+         <text x="345" y="111" text-anchor="middle" font-size="20" font-weight="900" fill="#ffffff">19</text>
+         <circle cx="400" cy="105" r="14" fill="#fffbeb" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,3"/>
+         <text x="400" y="109" text-anchor="middle" font-size="11" font-weight="900" fill="#b45309">+1?</text>`
+    }
+  </g>`;
+
+  // 4) 抵扣 −1 元區域 (x=444, y=54)
+  const discGone = (is16 && p > 0.65) || step >= 17;
+  if (!discGone) {
+    const slashD = is16 && p > 0.22;
+    const flyD = is16 ? easeInOut(clamp((p - 0.35) / 0.3, 0, 1)) : 0;
+    out += `<g transform="translate(${lerp(0, 24, flyD)},${lerp(0, 32, flyD)})" opacity="${1 - flyD}">
+      <rect x="444" y="54" width="88" height="82" rx="12" fill="#fff1f2" stroke="#e8467c" stroke-width="2.2" stroke-dasharray="5,3"/>
+      <text x="488" y="74" text-anchor="middle" font-size="12" font-weight="800" fill="#be123c">手機抵扣</text>
+      ${svgCoin(488, 105, '−1', '#e8467c', '#9f1239', 16, 1, slashD)}
+    </g>`;
+  } else {
+    out += `<g opacity="0.55">
+      <rect x="444" y="54" width="88" height="82" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.8" stroke-dasharray="4,4"/>
+      <text x="488" y="100" text-anchor="middle" font-size="13" font-weight="800" fill="#64748b">已抵銷 ✓</text>
+    </g>`;
+  }
+
+  // Step 15: 搬運弧線動畫（+1 從 32 飛去 19 嘅空位！）
+  if (is15) {
+    const flyT = easeInOut(clamp(p / 0.62, 0, 1));
+    const cx = lerp(116, 400, flyT);
+    const cy = lerp(94, 105, flyT) - Math.sin(flyT * Math.PI) * 58;
+    // 軌跡虛線弧
+    out += `<path d="M 116 94 Q 258 18 400 105" fill="none" stroke="#f0a500" stroke-width="3" stroke-dasharray="6,4" opacity="${1 - flyT * 0.4}"/>`;
+    if (p <= 0.65) {
+      out += svgCoin(cx, cy, '+1', '#f0a500', '#b45309', 14, 1);
+    }
+  }
+
+  // Step 16: 抵銷弧線（32 剩餘的 +1 連向 −1，一齊閃三下劃走）
+  if (is16) {
+    const fl = flashAlpha(clamp(p / 0.4, 0, 1), 0.15, 0.7);
+    if (p < 0.68) {
+      out += `<path d="M 129 124 Q 305 178 472 114" fill="none" stroke="#e8467c" stroke-width="3" stroke-dasharray="6,4" opacity="${fl + 0.35}"/>
+              <text x="304" y="170" text-anchor="middle" font-size="14" font-weight="900" fill="#be123c">＋1 同 −1 互相抵銷！</text>`;
+    }
+  }
+
+  // Step 17–18: 齊頭十元大括弧合體 30 + 20 = 50，再加 27 = 77 元！
+  if (step >= 17) {
+    const prog1 = is17 ? easeOut(clamp(p * 2, 0, 1)) : 1;
+    const prog2 = is17 ? easeOut(clamp((p - 0.38) * 2.2, 0, 1)) : 1;
+    // 彩色弧線連接 30 同 20 → 50
+    out += `<g opacity="${prog1}">
+      <path d="M 80 138 Q 222 186 365 138" fill="none" stroke="#f59e0b" stroke-width="3.5"/>
+      <rect x="172" y="152" width="106" height="32" rx="16" fill="#f59e0b"/>
+      <text x="225" y="173" text-anchor="middle" font-size="15" font-weight="900" fill="#ffffff">30＋20＝50</text>
+    </g>`;
+    out += `<g opacity="${prog2}">
+      <rect x="330" y="152" width="194" height="44" rx="12" fill="#16a34a"/>
+      <text x="427" y="180" text-anchor="middle" font-size="19" font-weight="900" fill="#ffffff">50 ＋ 27 ＝ 77 元！</text>
+    </g>`;
+  }
+
+  // 底部「角」區：3 角 + 5 角，減 7 角剩 1 角
+  const cDone = step >= 17;
+  const cFly = is17 ? easeInOut(clamp((p - 0.45) / 0.35, 0, 1)) : (is18 ? 1 : 0);
+  // 繪製 8 個 1角硬幣（3 藍 + 5 紫），後 7 個喺 Step 17 劃走飛離
+  for (let i = 0; i < 8; i++) {
+    const isBlue = i < 3;
+    const bx = 48 + i * 36;
+    const by = 286;
+    const bg = isBlue ? '#0aa5c9' : '#8d5bd6';
+    const st = isBlue ? '#0e7490' : '#6d28d9';
+    if (i === 0) {
+      out += svgCoin(bx, by, '1角', bg, st, 14, 1);
+      if (cDone && cFly > 0.7) {
+        out += `<circle cx="${bx}" cy="${by}" r="18" fill="none" stroke="#16a34a" stroke-width="3"/>`;
+      }
+    } else {
+      if (cFly < 0.99) {
+        const slash = is17 && p > 0.35;
+        out += svgCoin(lerp(bx, bx + 40, cFly), lerp(by, by + 26, cFly), '1角', bg, st, lerp(14, 5, cFly), 1 - cFly, slash);
+      }
+    }
+  }
+  out += `<text x="174" y="330" text-anchor="middle" font-size="14" font-weight="800" fill="#0369a1">3 角 ＋ 5 角 ＝ 8 角</text>`;
+
+  // 右側抵扣 −7 角 與結果
+  if (cFly < 0.9) {
+    out += `<rect x="356" y="264" width="168" height="48" rx="12" fill="#fff1f2" stroke="#e8467c" stroke-width="2.2" stroke-dasharray="5,3" opacity="${1 - cFly * 0.6}"/>
+            <text x="440" y="294" text-anchor="middle" font-size="17" font-weight="900" fill="#be123c">抵扣：− 7 角</text>`;
+  } else {
+    out += `<rect x="336" y="262" width="192" height="58" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="3"/>
+            <text x="432" y="286" text-anchor="middle" font-size="13" font-weight="800" fill="#15803d">心算秒出答案</text>
+            <text x="432" y="310" text-anchor="middle" font-size="22" font-weight="900" fill="#166534">77 元 1 角 🎉</text>`;
+  }
+
+  // Step 18: 彩紙慶祝（純函數隨 p 飄落，純 rAF 驅動）
+  if (is18) {
+    const confettiColors = ['#f4711f','#0aa5c9','#8d5bd6','#f0a500','#e8467c','#33b26a'];
+    for (let i = 0; i < 24; i++) {
+      const cx = 24 + ((i * 47) % 510);
+      const cy = lerp(-10 - (i % 5) * 18, 120 + (i % 4) * 55, easeOut(p));
+      const rot = (i * 35 + p * 220) % 360;
+      const op = p < 0.85 ? 0.9 : lerp(0.9, 0.35, (p - 0.85) / 0.15);
+      out += `<rect x="${cx}" y="${cy}" width="9" height="5" rx="2" fill="${confettiColors[i % 6]}" transform="rotate(${rot} ${cx} ${cy})" opacity="${op}"/>`;
+    }
+  }
+
+  return out;
+}
+
+/* =========================================================================
+   PURE RENDERER: TRACK B (✏️ 實戰鉛筆算草紙 — 極簡無歧義符號)
+   ========================================================================= */
+function renderStageB(step, p) {
+  const svg = document.getElementById('svgStageB');
+  const scratchKey = document.getElementById('scratchKey');
+  const e = easeOut(p);
+
+  // 淺格仔算草紙背景
+  let out = `<defs>
+    <pattern id="gridPat" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#efe8d0" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect x="0" y="0" width="420" height="360" fill="#fffdf3"/>
+  <rect x="0" y="0" width="420" height="360" fill="url(#gridPat)"/>`;
+
+  scratchKey.classList.toggle('show', step >= 1);
+
+  if (step === 0) {
+    out += `<text x="210" y="182" text-anchor="middle" font-size="16" font-weight="700" fill="#b8a878">空白算草紙（考試只用鉛筆）</text>`;
+    svg.innerHTML = out;
+    return;
+  }
+
+  // Phase 3: 高手心算超短草稿（唔使直式！）
+  if (step >= 14) {
+    out += renderMasterStageB(step, p);
+    svg.innerHTML = out;
+    return;
+  }
+
+  // 常規實戰分欄草稿座標：
+  // 欄標題 y=36: 左欄「$」(x=162), 分隔豎線 x=226, 右欄「◇」(x=276)
+  // 輔助筆觸繪製函數
+  const drawLine = (x1, y1, x2, y2, len, prog, col = '#334155', sw = 2.6) => {
+    const off = len * (1 - clamp(prog, 0, 1));
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${len}" stroke-dashoffset="${off}"/>`;
+  };
+
+  // 1) Step 1: 畫「元 | 角」兩欄線同標題
+  const p1 = step === 1 ? e : 1;
+  out += drawLine(226, 16, 226, 336, 320, p1, '#64748b', 2.4);
+  out += drawLine(76, 48, 316, 48, 240, p1, '#64748b', 2.2);
+  out += `<text x="166" y="38" text-anchor="middle" font-size="24" font-weight="900" fill="#1e3a8a" opacity="${p1}">$</text>
+          <text x="274" y="38" text-anchor="middle" font-size="22" font-weight="900" fill="#b45309" opacity="${p1}">◇</text>`;
+  if (step === 1) {
+    out += svgPenDot(226, lerp(16, 336, p1), 1);
+  }
+
+  // 2) Step 2: 寫 A  32 | 0
+  if (step >= 2) {
+    const op = step === 2 ? e : 1;
+    out += `<g opacity="${op}">
+      <rect x="64" y="58" width="246" height="36" rx="8" fill="#f4711f" opacity="${step === 2 ? flashAlpha(p, 0.1, 0.25) : 0.08}"/>
+      <text x="86" y="84" font-size="20" font-weight="900" fill="#f4711f">A</text>
+      <text x="184" y="85" text-anchor="end" font-size="26" font-weight="900" fill="#1e293b">32</text>
+      <text x="274" y="85" text-anchor="middle" font-size="26" font-weight="900" fill="#94a3b8">0</text>
+    </g>`;
+    if (step === 2) out += svgPenDot(lerp(86, 274, e), 80, 1);
+  }
+
+  // 3) Step 3: 寫 B  27 | 3
+  if (step >= 3) {
+    const op = step === 3 ? e : 1;
+    out += `<g opacity="${op}">
+      <rect x="64" y="98" width="246" height="36" rx="8" fill="#0aa5c9" opacity="${step === 3 ? flashAlpha(p, 0.1, 0.25) : 0.08}"/>
+      <text x="86" y="124" font-size="20" font-weight="900" fill="#0aa5c9">B</text>
+      ${step >= 7 ? `<text x="122" y="125" font-size="24" font-weight="900" fill="#1e3a8a">+</text>` : ''}
+      <text x="184" y="125" text-anchor="end" font-size="26" font-weight="900" fill="#1e293b">27</text>
+      <text x="274" y="125" text-anchor="middle" font-size="26" font-weight="900" fill="#1e293b">3</text>
+    </g>`;
+    if (step === 3) out += svgPenDot(lerp(86, 274, e), 120, 1);
+  }
+
+  // Step 4–6: 寫 C  19 | 5（位置：喺 Step 7 之前放第 3 行，Step 7 起先做 A+B 橫線再落 C）
+  // 為免跳位，從第 4 步起就預留一行空位？NO！更自然考場做法：
+  // A 32|0, B 27|3 下面畫橫線寫小計 59|3，再落 C + 19|5！
+  // 咁喺 Step 4 讀到 C 時寫喺邊？就寫喺右上方虛線暫存區或第 3 行！
+  // 其實仲簡單：直式連寫 A, B, 留出一行小計位會怪；不如喺 Step 4 先寫 C 喺第 3 行 (y=164)，然後 Step 7 喺旁邊括住 A+B=59|3？
+  // 更好：直接喺草稿紙左邊寫 A+B 橫線計出 59|3，跟住 +C 19|5 寫喺 59|3 下面！而喺 Step 4-6 未計 A+B 之前，C 同 抵扣 就寫喺右側「待入帳速記」邊欄，抑或 Step 4-6 寫喺 A/B 下方然後 Step 7 順勢平滑落少少讓出小計行！
+  // 平滑讓出小計行喺動畫上超順眼，小朋友一眼睇明：
+  const shiftC = step >= 7 ? 44 : 0;
+  const cY = 165 + (step === 7 ? lerp(0, 44, e) : shiftC);
+
+  if (step >= 4) {
+    const op = step === 4 ? e : 1;
+    out += `<g opacity="${op}">
+      <rect x="64" y="${cY - 27}" width="246" height="36" rx="8" fill="#8d5bd6" opacity="${(step === 4 || step === 8) ? flashAlpha(p, 0.1, 0.25) : 0.08}"/>
+      <text x="86" y="${cY - 1}" font-size="20" font-weight="900" fill="#8d5bd6">C</text>
+      ${step >= 8 ? `<text x="122" y="${cY}" font-size="24" font-weight="900" fill="#1e3a8a">+</text>` : ''}
+      <text x="184" y="${cY}" text-anchor="end" font-size="26" font-weight="900" fill="#1e293b">19</text>
+      <text x="274" y="${cY}" text-anchor="middle" font-size="26" font-weight="900" fill="#1e293b">5</text>
+    </g>`;
+    if (step === 4) out += svgPenDot(lerp(86, 274, e), cY - 5, 1);
+  }
+
+  // 4) Step 5–10: 右上角落暫存抵扣速記（讀到第 5 句即時記低，唔漏條件！）
+  if (step >= 5 && step <= 10) {
+    const op = step === 5 ? e : 1;
+    const isQ = step === 5;
+    out += `<g opacity="${op}">
+      <rect x="322" y="58" width="88" height="64" rx="10" fill="#fff1f2" stroke="#e8467c" stroke-width="2" stroke-dasharray="5,3"/>
+      <text x="366" y="79" text-anchor="middle" font-size="15" font-weight="900" fill="#be123c">${isQ ? '？' : '−'}</text>
+      <text x="366" y="108" text-anchor="middle" font-size="19" font-weight="900" fill="#be123c">1 | 7</text>
+    </g>`;
+    if (step === 5) out += svgPenDot(366, 98, 1);
+    // Step 6: 一筆劃走問號變減號
+    if (step === 6) {
+      out += svgPenDot(344, 74, 1);
+    }
+  }
+
+  // 5) Step 7+: A + B 橫線同小計 59 | 3
+  if (step >= 7) {
+    const p7 = step === 7 ? e : 1;
+    out += drawLine(76, 138, 310, 138, 234, p7, '#1e3a8a', 2.5);
+    const numOp = step === 7 ? clamp((p - 0.3) * 2, 0, 1) : 1;
+    out += `<g opacity="${numOp}">
+      <text x="184" y="168" text-anchor="end" font-size="26" font-weight="900" fill="#1e3a8a">59</text>
+      <text x="274" y="168" text-anchor="middle" font-size="26" font-weight="900" fill="#b45309">3</text>
+    </g>`;
+    if (step === 7) out += svgPenDot(lerp(274, 155, p7), 162, 1);
+  }
+
+  // 6) Step 8+: + C 後橫線與總計 78 | 8（逐位寫出！）
+  if (step >= 8) {
+    const p8 = step === 8 ? e : 1;
+    out += drawLine(76, 222, 310, 222, 234, p8, '#1e3a8a', 2.5);
+    // 角位 8（Step >= 8）
+    const opC = step === 8 ? clamp((p - 0.35) * 2.2, 0, 1) : 1;
+    out += `<text x="274" y="252" text-anchor="middle" font-size="26" font-weight="900" fill="#b45309" opacity="${opC}">8</text>`;
+    if (step === 8) out += svgPenDot(274, 248, 1);
+  }
+
+  // Step 9+: 元個位 8 + 進位 1
+  if (step >= 9) {
+    const op9 = step === 9 ? clamp((p - 0.25) * 2, 0, 1) : 1;
+    // 進位小 1 喺十位上方
+    out += `<g opacity="${op9}">
+      <circle cx="155" cy="182" r="9" fill="#fef3c7" stroke="#f0a500" stroke-width="1.8"/>
+      <text x="155" y="186" text-anchor="middle" font-size="13" font-weight="900" fill="#b45309">1</text>
+      <text x="184" y="252" text-anchor="end" font-size="26" font-weight="900" fill="#1e3a8a">8</text>
+    </g>`;
+    if (step === 9) out += svgPenDot(lerp(176, 155, e), lerp(246, 182, e), 1);
+  }
+
+  // Step 10+: 元十位 7 → 完整 78 | 8
+  if (step >= 10) {
+    const op10 = step === 10 ? clamp((p - 0.2) * 2, 0, 1) : 1;
+    out += `<text x="167" y="252" text-anchor="end" font-size="26" font-weight="900" fill="#1e3a8a" opacity="${op10}">7</text>`;
+    if (step === 10) out += svgPenDot(156, 246, 1);
+  }
+
+  // 7) Step 11+: 帶入抵扣 − 1 | 7
+  if (step >= 11) {
+    const op11 = step === 11 ? e : 1;
+    out += `<g opacity="${op11}">
+      <rect x="64" y="264" width="246" height="34" rx="8" fill="#e8467c" opacity="0.1"/>
+      <text x="122" y="290" font-size="26" font-weight="900" fill="#e8467c">−</text>
+      <text x="184" y="290" text-anchor="end" font-size="26" font-weight="900" fill="#be123c">1</text>
+      <text x="274" y="290" text-anchor="middle" font-size="26" font-weight="900" fill="#be123c">7</text>
+    </g>`;
+    out += drawLine(76, 302, 310, 302, 234, op11, '#be123c', 2.6);
+    if (step === 11) {
+      out += `<text x="174" y="334" text-anchor="end" font-size="24" font-weight="900" fill="#94a3b8">?</text>
+              <text x="274" y="334" text-anchor="middle" font-size="24" font-weight="900" fill="#94a3b8">?</text>`;
+      out += svgPenDot(lerp(122, 274, e), 286, 1);
+    }
+  }
+
+  // 8) Step 12+: 得出最終答案 77 | 1
+  if (step >= 12) {
+    const op12 = step === 12 ? clamp((p - 0.5) * 2.5, 0, 1) : 1;
+    out += `<g opacity="${op12}">
+      <rect x="132" y="308" width="174" height="40" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2.6"/>
+      <text x="184" y="337" text-anchor="end" font-size="28" font-weight="900" fill="#15803d">77</text>
+      <text x="274" y="337" text-anchor="middle" font-size="28" font-weight="900" fill="#15803d">1</text>
+      <text x="334" y="336" font-size="22" font-weight="900" fill="#16a34a">✓</text>
+    </g>`;
+    if (step === 12 && p > 0.5) out += svgPenDot(lerp(274, 166, (p - 0.5) * 2), 332, 1);
+  }
+
+  svg.innerHTML = out;
+}
+
+function renderMasterStageB(step, p) {
+  const e = easeOut(p);
+  let out = `<text x="24" y="34" font-size="15" font-weight="900" fill="#92400e">✨ 高手超短速記</text>
+             <line x1="20" y1="46" x2="400" y2="46" stroke="#e6dbb8" stroke-width="2"/>`;
+
+  // 元嗰行
+  out += `<text x="24" y="78" font-size="18" font-weight="900" fill="#1e3a8a">$</text>`;
+  const s14 = step >= 14;
+  const s15 = step >= 15;
+  const s16 = step >= 16;
+  const s17 = step >= 17;
+
+  if (s14) {
+    // 寫出 32  27  19  −1
+    out += `<text x="72" y="96" text-anchor="middle" font-size="26" font-weight="900" fill="#f4711f" opacity="${s16 ? 0.35 : 1}">32</text>
+            <text x="158" y="96" text-anchor="middle" font-size="26" font-weight="900" fill="#0aa5c9">27</text>
+            <text x="242" y="96" text-anchor="middle" font-size="26" font-weight="900" fill="#8d5bd6" opacity="${s15 ? 0.35 : 1}">19</text>
+            <text x="332" y="96" text-anchor="middle" font-size="26" font-weight="900" fill="#e8467c" opacity="${s16 ? 0.35 : 1}">−1</text>`;
+    if (step === 14) {
+      out += `<text x="72" y="122" text-anchor="middle" font-size="14" font-weight="800" fill="#b45309">(30+1+1)</text>`;
+      out += svgPenDot(lerp(72, 242, e), 96, 1);
+    }
+  }
+
+  // Step 15+: 畫箭咀搬 1 去 19 → 變 20
+  if (s15) {
+    const op = step === 15 ? e : 1;
+    out += `<g opacity="${op}">
+      <line x1="224" y1="100" x2="260" y2="74" stroke="#8d5bd6" stroke-width="3"/>
+      <text x="242" y="144" text-anchor="middle" font-size="28" font-weight="900" fill="#8d5bd6">20</text>
+      <path d="M 86 72 Q 164 46 232 72" fill="none" stroke="#f0a500" stroke-width="2.5" stroke-dasharray="5,3"/>
+      <text x="160" y="64" text-anchor="middle" font-size="14" font-weight="900" fill="#d97706">+1 →</text>
+    </g>`;
+    if (step === 15) out += svgPenDot(242, 138, 1);
+  }
+
+  // Step 16+: 劃走 32 剩餘 1 同 −1 → 變 30
+  if (s16) {
+    const op = step === 16 ? e : 1;
+    out += `<g opacity="${op}">
+      <line x1="54" y1="100" x2="90" y2="74" stroke="#f4711f" stroke-width="3"/>
+      <line x1="312" y1="100" x2="352" y2="74" stroke="#e8467c" stroke-width="3"/>
+      <text x="72" y="144" text-anchor="middle" font-size="28" font-weight="900" fill="#f4711f">30</text>
+      <text x="158" y="144" text-anchor="middle" font-size="28" font-weight="900" fill="#0aa5c9">27</text>
+    </g>`;
+    if (step === 16) out += svgPenDot(72, 138, 1);
+  }
+
+  // Step 17+: 30 + 20 = 50, 50 + 27 = 77；角 3 + 5 − 7 = 1
+  if (s17) {
+    const op = step === 17 ? e : 1;
+    out += `<g opacity="${op}">
+      <path d="M 72 154 Q 158 186 242 154" fill="none" stroke="#f59e0b" stroke-width="2.6"/>
+      <text x="158" y="196" text-anchor="middle" font-size="18" font-weight="900" fill="#d97706">30 + 20 = 50</text>
+      <text x="210" y="232" text-anchor="middle" font-size="24" font-weight="900" fill="#15803d">$：50 + 27 = 77</text>
+      <line x1="28" y1="252" x2="392" y2="252" stroke="#e6dbb8" stroke-width="2" stroke-dasharray="5,4"/>
+      <text x="210" y="286" text-anchor="middle" font-size="23" font-weight="900" fill="#0369a1">◇：3 + 5 − 7 = 1</text>
+      <rect x="96" y="302" width="228" height="44" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2.8"/>
+      <text x="210" y="332" text-anchor="middle" font-size="26" font-weight="900" fill="#166534">77 元 1 角 ✓</text>
+    </g>`;
+    if (step === 17) out += svgPenDot(lerp(96, 310, e), 324, 1);
+  }
+
+  return out;
+}
+
+/* =========================================================================
+   UI BINDING & STEP ENGINE (PURE STATE MACHINE)
+   ========================================================================= */
+function initUI() {
+  // 建立頂部可點擊階段傳送門
+  const pillsEl = document.getElementById('phasePills');
+  pillsEl.innerHTML = CONFIG.phases.map(ph =>
+    `<button class="phase-pill ${ph.isMaster ? 'master-pill' : ''}" data-phase="${ph.id}" type="button">${ph.label}</button>`
+  ).join('');
+  pillsEl.querySelectorAll('.phase-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      const ph = CONFIG.phases[Number(btn.dataset.phase)];
+      state.playing = true;
+      goToStep(ph.startStep, true);
+    });
+  });
+
+  // 建立題目分句 HTML
+  const qEl = document.getElementById('questionZh');
+  qEl.innerHTML = CONFIG.clauses.map(c =>
+    `<span class="clause" data-clause="${c.id}">${c.html}</span>`
+  ).join('');
+
+  // 控制按鈕
+  document.getElementById('btnPrev').addEventListener('click', () => {
+    ensureAudio();
+    if (state.step > 0) {
+      state.playing = false;
+      goToStep(state.step - 1, true);
+    }
+  });
+  document.getElementById('btnNext').addEventListener('click', () => {
+    ensureAudio();
+    if (state.step < CONFIG.steps.length - 1) {
+      // 若在互動停頓點手動按「下一步」，視同跳過繼續
+      state.quizLocked = false;
+      hideQuizBar();
+      goToStep(state.step + 1, true);
+    }
+  });
+  document.getElementById('btnPlay').addEventListener('click', () => {
+    ensureAudio();
+    if (state.quizLocked) return;
+    if (state.playing) {
+      state.playing = false;
+      stopSpeech();
+      updatePlayBtn();
+    } else {
+      state.playing = true;
+      if (state.step === CONFIG.steps.length - 1 && state.p >= 1) {
+        goToStep(0, true);
+      } else if (state.step === 0 && state.p >= 1) {
+        goToStep(1, true);
+      } else {
+        goToStep(state.step, true);
+      }
+    }
+  });
+  document.getElementById('btnReplay').addEventListener('click', () => {
+    ensureAudio();
+    goToStep(state.step, true);
+  });
+
+  // 多檔語速切換（即時生效並重讀當前步驟！）
+  document.getElementById('btnSpeed').addEventListener('click', () => {
+    ensureAudio();
+    state.speedIdx = (state.speedIdx + 1) % CONFIG.speedLevels.length;
+    updateSpeedBtn();
+    playSfx('pop');
+    // 即時重讀當前步驟，讓小朋友一撳即聽出分別
+    const curStep = CONFIG.steps[state.step];
+    speakStep(curStep, () => {
+      if (state.playing && !state.quizLocked && state.p >= 1) {
+        autoAdvance();
+      }
+    });
+  });
+
+  // 靜音切換
+  document.getElementById('btnMute').addEventListener('click', () => {
+    state.muted = !state.muted;
+    const btn = document.getElementById('btnMute');
+    btn.textContent = state.muted ? '🔇 已靜音' : '🔊 開聲';
+    btn.classList.toggle('muted', state.muted);
+    if (state.muted) stopSpeech();
+  });
+
+  // 互動停頓跳過掣
+  document.getElementById('quizSkipBtn').addEventListener('click', () => {
+    ensureAudio();
+    state.quizPassed.add(state.step);
+    state.quizLocked = false;
+    hideQuizBar();
+    if (state.step < CONFIG.steps.length - 1) {
+      goToStep(state.step + 1, true);
+    }
+  });
+
+  // 實戰類似題事件
+  document.getElementById('openPracticeBtn').addEventListener('click', () => {
+    ensureAudio();
+    playSfx('pop');
+    const card = document.getElementById('practiceCard');
+    card.classList.add('active');
+    renderPractice();
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  document.getElementById('closePracticeBtn').addEventListener('click', () => {
+    document.getElementById('practiceCard').classList.remove('active');
+  });
+  document.getElementById('toggleHintBtn').addEventListener('click', () => {
+    playSfx('pop');
+    document.getElementById('practiceHintBox').classList.toggle('show');
+  });
+  document.getElementById('nextPracticeBtn').addEventListener('click', () => {
+    playSfx('pop');
+    state.practiceIdx = (state.practiceIdx + 1) % CONFIG.practices.length;
+    renderPractice();
+  });
+
+  // 鍵盤快捷鍵（電腦適用）
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.code === 'Space') { e.preventDefault(); document.getElementById('btnPlay').click(); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); document.getElementById('btnNext').click(); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); document.getElementById('btnPrev').click(); }
+    else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); document.getElementById('btnReplay').click(); }
+  });
+
+  updateSpeedBtn();
+  goToStep(0, false);
+}
+
+function updateSpeedBtn() {
+  document.getElementById('btnSpeed').textContent = CONFIG.speedLevels[state.speedIdx].label;
+}
+function updatePlayBtn() {
+  document.getElementById('btnPlay').textContent = state.playing ? '⏸' : '▶';
+}
+
+function updateHeaderAndQuestion(stepIdx) {
+  const s = CONFIG.steps[stepIdx];
+  // 更新 Phase Pills
+  document.querySelectorAll('.phase-pill').forEach(btn => {
+    const pid = Number(btn.dataset.phase);
+    btn.classList.toggle('active', pid === s.phase);
+    btn.classList.toggle('done', pid < s.phase);
+  });
+  // 更新題目分句高亮
+  document.querySelectorAll('.clause').forEach(el => {
+    const cid = Number(el.dataset.clause);
+    el.classList.toggle('active', cid === s.clause);
+    el.classList.toggle('done', s.clause >= 0 && cid < s.clause);
+  });
+  // 更新零迷失代號上標
+  const supSet = new Set(s.sups || []);
+  document.querySelectorAll('.sup-tag').forEach(el => {
+    el.classList.toggle('show', supSet.has(el.dataset.sup));
+  });
+  // 更新字幕（區分原句引用同解題思路）
+  const subEl = document.getElementById('subtitleBox');
+  let subHtml = '';
+  if (s.lead) subHtml += `<span class="sub-lead">${s.lead}</span>`;
+  if (s.quote) subHtml += `<span class="sub-quote">${s.quote}</span>`;
+  subHtml += `<span>${s.thought}</span>`;
+  subEl.innerHTML = subHtml;
+
+  // 更新算式條同計數
+  document.getElementById('formulaBar').innerHTML = s.formula;
+  document.getElementById('stepCounter').textContent = `${stepIdx} / ${CONFIG.steps.length - 1}`;
+  document.getElementById('btnPrev').disabled = stepIdx === 0;
+  document.getElementById('btnNext').disabled = stepIdx === CONFIG.steps.length - 1;
+
+  // 慶祝口訣條
+  document.getElementById('celebrateBar').classList.toggle('active', !!s.isCelebrate);
+}
+
+function showQuizBar(stepIdx, quiz) {
+  state.quizLocked = true;
+  const bar = document.getElementById('quizBar');
+  document.getElementById('quizQ').textContent = quiz.q;
+  const fb = document.getElementById('quizFb');
+  fb.textContent = '（作答時可以清楚望住上面嘅圖解同算草紙！）';
+  fb.className = 'quiz-fb';
+  const optsEl = document.getElementById('quizOpts');
+  optsEl.innerHTML = '';
+  quiz.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'quiz-btn';
+    btn.textContent = opt.text;
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      if (opt.ok) {
+        btn.classList.add('correct');
+        fb.textContent = '✅ ' + opt.fb;
+        fb.className = 'quiz-fb ok';
+        playSfx('ding');
+        state.quizPassed.add(stepIdx);
+        state.quizLocked = false;
+        // 短停後自動推進下一步（純 rAF）
+        const tok = state.speechToken;
+        rAFDelay(1300, tok, () => {
+          hideQuizBar();
+          if (state.step === stepIdx && state.step < CONFIG.steps.length - 1) {
+            goToStep(state.step + 1, true);
+          }
+        });
+      } else {
+        btn.classList.add('wrong');
+        fb.textContent = '💡 ' + opt.fb;
+        fb.className = 'quiz-fb err';
+        playSfx('wrong');
+      }
+    });
+    optsEl.appendChild(btn);
+  });
+  bar.classList.add('active');
+}
+
+function hideQuizBar() {
+  document.getElementById('quizBar').classList.remove('active');
+}
+
+function goToStep(stepIdx, withNarration = true) {
+  if (state.animRaf) { cancelAnimationFrame(state.animRaf); state.animRaf = null; }
+  stopSpeech();
+  hideQuizBar();
+  state.quizLocked = false;
+
+  state.step = clamp(stepIdx, 0, CONFIG.steps.length - 1);
+  state.p = withNarration ? 0 : 1;
+  updateHeaderAndQuestion(state.step);
+  updatePlayBtn();
+
+  const s = CONFIG.steps[state.step];
+  if (s.isCelebrate && withNarration) playSfx('celebrate');
+  else if (withNarration && state.step > 0) playSfx(state.step >= 14 ? 'whoosh' : 'pop');
+
+  // 啟動純函數補間動畫（節奏隨語速按比例調整）
+  const spdVal = CONFIG.speedLevels[state.speedIdx].val;
+  const dur = Math.max(550, s.duration / spdVal);
+  let animDone = !withNarration;
+  let speechDone = !withNarration;
+
+  if (!withNarration) {
+    renderStageA(state.step, 1);
+    renderStageB(state.step, 1);
+    return;
+  }
+
+  state.stepStartTs = performance.now();
+  const myStep = state.step;
+
+  function checkReady() {
+    if (state.step !== myStep) return;
+    if (animDone && speechDone) {
+      if (s.quiz && !state.quizPassed.has(myStep)) {
+        showQuizBar(myStep, s.quiz);
+      } else if (state.playing) {
+        autoAdvance();
+      }
+    }
+  }
+
+  function frame(now) {
+    if (state.step !== myStep) return;
+    state.p = clamp((now - state.stepStartTs) / dur, 0, 1);
+    renderStageA(myStep, state.p);
+    renderStageB(myStep, state.p);
+    if (state.p < 1) {
+      state.animRaf = requestAnimationFrame(frame);
+    } else {
+      state.animRaf = null;
+      animDone = true;
+      checkReady();
+    }
+  }
+  state.animRaf = requestAnimationFrame(frame);
+
+  speakStep(s, () => {
+    speechDone = true;
+    checkReady();
+  });
+}
+
+function autoAdvance() {
+  if (!state.playing || state.quizLocked) return;
+  if (state.step < CONFIG.steps.length - 1) {
+    const tok = state.speechToken;
+    rAFDelay(320, tok, () => {
+      if (state.playing && !state.quizLocked && state.step < CONFIG.steps.length - 1) {
+        goToStep(state.step + 1, true);
+      }
+    });
+  } else {
+    state.playing = false;
+    updatePlayBtn();
+  }
+}
+
+/* =========================================================================
+   PRACTICE CHALLENGE (🎯 實戰類似題：預設無公仔 + 草稿提示 + 答對展開圖解)
+   ========================================================================= */
+function renderPractice() {
+  const pr = CONFIG.practices[state.practiceIdx];
+  state.practiceSolved = false;
+  document.getElementById('practiceTitle').textContent = `🎯 考場實戰類似題（第 ${state.practiceIdx + 1} 題）`;
+  document.getElementById('practiceText').textContent =
+    `${pr.name}用手機支付了三筆錢，第一筆是 ${pr.aD} 元，第二筆是 ${pr.bD} 元 ${pr.bC} 角，第三筆是 ${pr.cD} 元 ${pr.cC} 角，手機抵扣金額 ${pr.dD} 元 ${pr.dC} 角，${pr.name}實際支付了多少錢？`;
+
+  // 草稿提示（只顯示極簡安全符號草圖，絕不劇透答案）
+  const hintBox = document.getElementById('practiceHintBox');
+  hintBox.classList.remove('show');
+  hintBox.innerHTML = `<div style="font-weight:800;color:#92400e;margin-bottom:6px;">✏️ 實戰極簡草稿佈局（元還元、角還角）：</div>
+    <pre style="margin:0;font-family:ui-monospace,Menlo,monospace;font-size:17px;font-weight:800;color:#1e293b;line-height:1.5;">      $  |  ◇
+  A  ${pr.aD}  |  ${pr.aC}
+  B  ${pr.bD}  |  ${pr.bC}
+  C  ${pr.cD}  |  ${pr.cC}
+  ───────┼────
+  −   ${pr.dD}  |  ${pr.dC}   ← 抵扣記得減！</pre>`;
+
+  const verifyBox = document.getElementById('practiceVerifyBox');
+  verifyBox.classList.remove('show');
+  verifyBox.innerHTML = '';
+
+  const fb = document.getElementById('practiceFb');
+  fb.textContent = '試吓攞張空白紙用「元 | 角」分欄，或者用「搬 1 元湊齊頭」計出答案！';
+  fb.className = 'quiz-fb';
+
+  const optsEl = document.getElementById('practiceOpts');
+  optsEl.innerHTML = '';
+  const correctStr = `${pr.ansD} 元 ${pr.ansC} 角`;
+  // 固定打散顯示順序
+  const shuffled = [...pr.options].sort((a, b) => ((a.charCodeAt(0) + state.practiceIdx * 7) % 5) - ((b.charCodeAt(0) + state.practiceIdx * 7) % 5));
+  shuffled.forEach(optText => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'quiz-btn';
+    btn.textContent = optText;
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      if (optText === correctStr) {
+        btn.classList.add('correct');
+        playSfx('celebrate');
+        fb.textContent = `🎉 太勁喇！完全正確，${pr.name}實際支付咗 ${correctStr}！`;
+        fb.className = 'quiz-fb ok';
+        const sumD = pr.aD + pr.bD + pr.cD;
+        const sumC = pr.aC + pr.bC + pr.cC;
+        const roundA = pr.aD - 2;
+        const roundC = pr.cD + 1;
+        verifyBox.innerHTML = `
+          <div style="font-weight:900;color:#166534;margin-bottom:8px;font-size:16px;">✅ 實物與雙解法驗證</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;font-size:15px;font-weight:700;">
+            <div style="background:#fff;padding:10px 12px;border-radius:10px;border:1.5px solid #86efac;">
+              <div style="color:#1d4ed8;margin-bottom:4px;">✏️ 常規分欄法</div>
+              <div>元：${pr.aD} ＋ ${pr.bD} ＋ ${pr.cD} ＝ ${sumD} 元</div>
+              <div>角：${pr.aC} ＋ ${pr.bC} ＋ ${pr.cC} ＝ ${sumC} 角</div>
+              <div style="color:#15803d;">減抵扣：${sumD}元${sumC}角 − ${pr.dD}元${pr.dC}角 ＝ <b>${correctStr}</b></div>
+            </div>
+            <div style="background:#fffbeb;padding:10px 12px;border-radius:10px;border:1.5px solid #fcd34d;">
+              <div style="color:#b45309;margin-bottom:4px;">✨ 高手搬 1 元湊齊頭</div>
+              <div>${pr.aD} 搬 1 俾 ${pr.cD} → 變 ${roundC}；剩 1 同抵扣 −1 抵銷 → 變 ${roundA}</div>
+              <div>元：${roundA} ＋ ${roundC} ＋ ${pr.bD} ＝ ${pr.ansD} 元</div>
+              <div style="color:#15803d;">角：${pr.bC} ＋ ${pr.cC} − ${pr.dC} ＝ ${pr.ansC} 角 → <b>${correctStr}</b></div>
+            </div>
+          </div>`;
+        verifyBox.classList.add('show');
+      } else {
+        btn.classList.add('wrong');
+        playSfx('wrong');
+        fb.textContent = '💡 仲差少少！撳上面「✏️ 睇草稿提示」，檢查元減元、角減角有冇計錯？';
+        fb.className = 'quiz-fb err';
+      }
+    });
+    optsEl.appendChild(btn);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', initUI);
+</script>
+</body>
+</html>

@@ -1,0 +1,2423 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>拓展練習 5｜購物清單與優惠券 — 視覺化實戰解題動畫</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #1d4ed8;
+    --primary-soft: #dbeafe;
+    --c-hat: #f4711f;
+    --c-candle: #0aa5c9;
+    --c-bear: #8d5bd6;
+    --c-balloon: #e09100;
+    --c-banner: #e8467c;
+    --c-coupon: #27a35e;
+    --paper: #fffdf4;
+    --paper-grid: #ece7d5;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.07);
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang TC", "PingFang HK", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  .app {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 10px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 100dvh;
+  }
+
+  /* Top Phase Bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: var(--card);
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .phase-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+  .phase-pill {
+    border: 1.5px solid var(--border);
+    background: #f8fafc;
+    color: #475569;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    font-family: inherit;
+  }
+  .phase-pill:hover { border-color: #93c5fd; color: var(--primary); background: #eff6ff; }
+  .phase-pill.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    box-shadow: 0 2px 8px rgba(29, 78, 216, 0.28);
+  }
+  .phase-pill.done {
+    background: #ecfdf5;
+    color: #047857;
+    border-color: #a7f3d0;
+  }
+  .phase-pill.master-pill {
+    border-color: #f59e0b;
+    color: #b45309;
+    background: #fffbeb;
+  }
+  .phase-pill.master-pill.active {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: #fff;
+    border-color: #ea580c;
+    box-shadow: 0 2px 10px rgba(234, 88, 12, 0.35);
+  }
+  .kb-hint {
+    font-size: 12px;
+    color: var(--muted);
+    background: #f1f5f9;
+    padding: 4px 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+  @media (hover: none), (pointer: coarse), (max-width: 820px) {
+    .kb-hint { display: none; }
+  }
+
+  /* Question Card */
+  .question-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .q-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .q-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #334155;
+    background: #e2e8f0;
+    padding: 3px 10px;
+    border-radius: 6px;
+  }
+  .q-cn {
+    font-size: clamp(20px, 2.5vw, 24px);
+    font-weight: 800;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+  }
+  .q-clause {
+    display: inline;
+    padding: 2px 4px;
+    border-radius: 6px;
+    transition: background 0.25s, color 0.25s, box-shadow 0.25s;
+  }
+  .q-clause.hl {
+    background: #fef08a;
+    color: #854d0e;
+    box-shadow: inset 0 -3px 0 #eab308;
+  }
+  .q-en {
+    font-size: 14px;
+    color: #475569;
+    font-weight: 500;
+  }
+  .legend-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 26px;
+  }
+  .sym-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1.5px solid transparent;
+    transition: opacity 0.25s, transform 0.25s;
+  }
+
+  /* Main Dual-Track Stage */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 1.32fr 1fr;
+    gap: 12px;
+    flex: 1;
+    min-height: 360px;
+  }
+  @media (max-width: 860px) {
+    .stage-grid {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+  }
+  .panel {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1.5px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+  .panel.scratch-panel {
+    background: var(--paper);
+    border-color: #e5dcc5;
+  }
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 14px;
+    font-size: 14px;
+    font-weight: 800;
+    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+    color: #334155;
+  }
+  .scratch-panel .panel-header {
+    background: #faf4e1;
+    border-bottom-color: #e5dcc5;
+    color: #78350f;
+  }
+  .panel-sub {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .svg-wrap {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    position: relative;
+  }
+  .svg-wrap svg {
+    width: 100%;
+    height: auto;
+    max-height: 460px;
+    display: block;
+    user-select: none;
+  }
+
+  /* Inline Interactive Quiz Bar (ZERO OCCLUSION) */
+  .quiz-bar {
+    display: none;
+    background: linear-gradient(135deg, #fffbeb, #fef3c7);
+    border: 2px solid #f59e0b;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.16);
+    flex-direction: column;
+    gap: 10px;
+  }
+  .quiz-bar.show { display: flex; }
+  .quiz-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .quiz-q {
+    font-size: 18px;
+    font-weight: 800;
+    color: #92400e;
+  }
+  .quiz-skip {
+    background: #fff;
+    border: 1.5px solid #d97706;
+    color: #b45309;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .quiz-options {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .quiz-btn {
+    flex: 1;
+    min-width: 120px;
+    background: #fff;
+    border: 2px solid #fcd34d;
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 17px;
+    font-weight: 800;
+    color: #1e293b;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .quiz-btn:hover { background: #fef9c3; border-color: #f59e0b; transform: translateY(-1px); }
+  .quiz-btn.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+  .quiz-btn.right { background: #dcfce7; border-color: #22c55e; color: #166534; }
+  .quiz-fb {
+    font-size: 15px;
+    font-weight: 700;
+    min-height: 22px;
+    color: #92400e;
+  }
+  .quiz-fb.ok { color: #15803d; }
+  .quiz-fb.err { color: #b91c1c; }
+
+  /* Mantra & Challenge Banner (at final step) */
+  .finish-bar {
+    display: none;
+    background: linear-gradient(135deg, #ecfdf5, #eff6ff);
+    border: 2px solid #10b981;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow);
+  }
+  .finish-bar.show { display: flex; }
+  .mantra-box {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .mantra-label {
+    font-size: 13px;
+    font-weight: 800;
+    color: #047857;
+  }
+  .mantra-text {
+    font-size: 18px;
+    font-weight: 800;
+    color: #064e3b;
+  }
+  .challenge-cta {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 11px 18px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    font-family: inherit;
+    transition: transform 0.15s;
+  }
+  .challenge-cta:hover { transform: scale(1.03); }
+
+  /* Practice Challenge Panel (Inline expandable, zero stage blur) */
+  .practice-panel {
+    display: none;
+    background: #fff;
+    border: 2px solid #2563eb;
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    flex-direction: column;
+    gap: 14px;
+  }
+  .practice-panel.show { display: flex; }
+  .practice-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .practice-title {
+    font-size: 19px;
+    font-weight: 800;
+    color: #1e3a8a;
+  }
+  .practice-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-soft {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1.5px solid #93c5fd;
+    border-radius: 10px;
+    padding: 7px 13px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-soft:hover { background: #dbeafe; }
+  .practice-body {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 820px) {
+    .practice-body { grid-template-columns: 1fr; }
+  }
+  .p-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 16px;
+  }
+  .p-table th, .p-table td {
+    border: 1.5px solid #cbd5e1;
+    padding: 8px 10px;
+    text-align: center;
+    font-weight: 700;
+  }
+  .p-table th { background: #f1f5f9; color: #334155; }
+  .p-input {
+    width: 64px;
+    height: 36px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 800;
+    border: 2px solid #94a3b8;
+    border-radius: 8px;
+    font-family: inherit;
+    color: #1d4ed8;
+  }
+  .p-input:focus { outline: none; border-color: #2563eb; background: #eff6ff; }
+  .p-input.ok { border-color: #16a34a; background: #dcfce7; color: #15803d; }
+  .p-input.bad { border-color: #dc2626; background: #fee2e2; color: #b91c1c; }
+  .p-coupon-card {
+    background: #334155;
+    color: #fff;
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 2px dashed #94a3b8;
+  }
+  .p-hint-box {
+    display: none;
+    background: var(--paper);
+    border: 1.5px solid #e5dcc5;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 16px;
+    line-height: 1.7;
+    font-weight: 700;
+    color: #475569;
+  }
+  .p-hint-box.show { display: block; }
+  .p-verify-box {
+    display: none;
+    background: #ecfdf5;
+    border: 1.5px solid #34d399;
+    border-radius: 12px;
+    padding: 12px;
+    color: #065f46;
+    font-weight: 700;
+    line-height: 1.7;
+  }
+  .p-verify-box.show { display: block; }
+
+  /* Bottom Fixed Control Dock */
+  .bottom-dock {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: 0 -2px 16px rgba(15, 23, 42, 0.08);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: sticky;
+    bottom: 6px;
+    z-index: 20;
+  }
+  .subtitle-box {
+    font-size: clamp(17px, 2vw, 19px);
+    line-height: 1.55;
+    font-weight: 700;
+    color: var(--ink);
+    min-height: 30px;
+  }
+  .sub-quote {
+    display: inline;
+    background: #fef9c3;
+    color: #854d0e;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid #fde047;
+    margin-right: 6px;
+  }
+  .sub-thought {
+    display: inline;
+    color: #0f172a;
+  }
+  .eq-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: #f8fafc;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: clamp(18px, 2.2vw, 24px);
+    font-weight: 800;
+    min-height: 44px;
+  }
+  .eq-chip {
+    padding: 2px 8px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .nav-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ctrl-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1.5px solid #cbd5e1;
+    background: #fff;
+    color: #1e293b;
+    font-size: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
+  .ctrl-btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+  .ctrl-btn:active { transform: scale(0.94); }
+  .ctrl-btn.play-btn {
+    width: 56px;
+    height: 56px;
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    font-size: 22px;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.35);
+  }
+  .ctrl-btn.play-btn:hover { background: #1e40af; }
+  .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .util-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pill-ctrl {
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1.5px solid #cbd5e1;
+    background: #fff;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .pill-ctrl:hover { background: #f8fafc; border-color: #93c5fd; }
+  .pill-ctrl.muted { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+  .step-counter {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--muted);
+    padding: 0 6px;
+  }
+
+  /* Confetti Canvas (pointer-events none so zero occlusion) */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 50;
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app">
+  <!-- Top Phase Bar -->
+  <div class="top-bar">
+    <div class="phase-pills" id="phasePills"></div>
+    <div class="kb-hint">快捷鍵：空白鍵 播放/暫停 · ← / → 切換步驟 · R 重播</div>
+  </div>
+
+  <!-- Question Card -->
+  <div class="question-card">
+    <div class="q-head">
+      <div class="q-tag">▲ 拓展練習 5 · 小一至小二（加減法實戰）</div>
+      <div class="legend-bar" id="legendBar"></div>
+    </div>
+    <div class="q-cn" id="questionCn"></div>
+    <div class="q-en">Calculate based on the shopping list and coupons, and fill in the blanks.</div>
+  </div>
+
+  <!-- Dual-Track Main Stage -->
+  <div class="stage-grid">
+    <!-- Track A: Concrete Visual Stage -->
+    <div class="panel">
+      <div class="panel-header">
+        <span id="trackATitle">🛍️ 具象圖解舞台（原題購物清單＋優惠券）</span>
+        <span class="panel-sub" id="trackASub">先看懂原理</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgA" viewBox="0 0 580 450" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+
+    <!-- Track B: Pencil Scratchpad -->
+    <div class="panel scratch-panel">
+      <div class="panel-header">
+        <span>✏️ 實戰鉛筆算草紙</span>
+        <span class="panel-sub">只用鉛筆・無需寫中文字</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgB" viewBox="0 0 430 450" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inline Interactive Quiz Bar (ZERO OCCLUSION) -->
+  <div class="quiz-bar" id="quizBar">
+    <div class="quiz-top">
+      <div class="quiz-q" id="quizQuestion"></div>
+      <button class="quiz-skip" id="quizSkipBtn" type="button">跳過 ⏭</button>
+    </div>
+    <div class="quiz-options" id="quizOptions"></div>
+    <div class="quiz-fb" id="quizFeedback"></div>
+  </div>
+
+  <!-- Finish Bar with Mantra & Practice Button -->
+  <div class="finish-bar" id="finishBar">
+    <div class="mantra-box">
+      <div class="mantra-label">🏆 考場實戰口訣</div>
+      <div class="mantra-text" id="mantraText"></div>
+    </div>
+    <button class="challenge-cta" id="openPracticeBtn" type="button">🎯 挑戰類似題</button>
+  </div>
+
+  <!-- Practice Challenge Panel (Exam-style, no cute cartoons until solved) -->
+  <div class="practice-panel" id="practicePanel">
+    <div class="practice-head">
+      <div class="practice-title">🎯 考場實戰挑戰：派對茶點購物清單</div>
+      <div class="practice-actions">
+        <button class="btn-soft" id="toggleHintBtn" type="button">✏️ 睇草稿提示</button>
+        <button class="btn-soft" id="checkPracticeBtn" type="button">✅ 檢查答案</button>
+        <button class="btn-soft" id="closePracticeBtn" type="button">收起</button>
+      </div>
+    </div>
+    <div class="practice-body">
+      <div>
+        <table class="p-table">
+          <thead>
+            <tr><th>物品</th><th>單價</th><th>數量</th><th>小計</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>蘋果（△）</td><td>5 元</td><td>2 個</td><td><strong>10</strong> 元</td></tr>
+            <tr><td>果汁（□）</td><td>4 元</td><td>1 支</td><td><strong>4</strong> 元</td></tr>
+            <tr><td>麵包（◇）</td><td>3 元</td><td>2 個</td><td><input class="p-input" id="pi1" type="number" inputmode="numeric" placeholder="?"> 元</td></tr>
+            <tr><td>糖果（☆）</td><td>2 元</td><td>1 粒</td><td><input class="p-input" id="pi2" type="number" inputmode="numeric" placeholder="?"> 元</td></tr>
+            <tr><td>蛋糕（▽）</td><td>10 元</td><td>1 個</td><td><input class="p-input" id="pi3" type="number" inputmode="numeric" placeholder="?"> 元</td></tr>
+            <tr><td colspan="3"><strong>共計</strong></td><td><input class="p-input" id="pi4" type="number" inputmode="numeric" placeholder="?"> 元</td></tr>
+            <tr><td colspan="3"><strong>優惠券</strong></td><td><input class="p-input" id="pi5" type="number" inputmode="numeric" placeholder="?"> 元</td></tr>
+            <tr><td colspan="3"><strong>實際支付</strong></td><td><input class="p-input" id="pi6" type="number" inputmode="numeric" placeholder="?"> 元</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="p-coupon-card">
+          <div style="font-size:13px; letter-spacing:2px; opacity:0.85;">COUPON 優惠券</div>
+          <div style="font-size:44px; font-weight:900; line-height:1;">4 <span style="font-size:18px;">元</span></div>
+          <div style="font-size:16px; font-weight:800; background:#e2e8f0; color:#1e293b; padding:3px 12px; border-radius:6px;">滿 30 使用</div>
+        </div>
+        <div class="p-hint-box" id="pHintBox">
+          <div style="color:#92400e; margin-bottom:4px;">✏️ 極簡鉛筆草稿提示：</div>
+          <div>◇ ◇：3 + 3 = ?</div>
+          <div>☆：2 → ?　｜　▽：10 → ?</div>
+          <div>共計：10 + 4 + ? + ? + ?</div>
+          <div>比一比：共計 &gt; 30 嗎？夠就減 4！</div>
+        </div>
+        <div class="p-verify-box" id="pVerifyBox">
+          <div style="font-size:17px; margin-bottom:4px;">🎉 全部答啱！實物圖解＋高手驗證：</div>
+          <div>🍞 麵包：3 + 3 = <strong>6 元</strong> ｜ 🍬 糖果：<strong>2 元</strong> ｜ 🎂 蛋糕：<strong>10 元</strong></div>
+          <div>🧾 共計：10 + 4 + 6 + 2 + 10 = <strong>32 元</strong>（32 &gt; 30，用得 4 元券！）</div>
+          <div>✨ 高手抵銷法：4 元券直接抵銷 4 元果汁，剩返 10 + 6 + 2 + 10 = <strong>28 元</strong>！</div>
+        </div>
+        <div id="pMsg" style="font-size:15px; font-weight:800; color:#b91c1c;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Fixed Control Dock -->
+  <div class="bottom-dock">
+    <div class="subtitle-box" id="subtitleBox"></div>
+    <div class="eq-strip" id="eqStrip"></div>
+    <div class="controls-row">
+      <div class="nav-btns">
+        <button class="ctrl-btn" id="prevBtn" title="上一步" type="button">⏮</button>
+        <button class="ctrl-btn play-btn" id="playBtn" title="播放 / 暫停" type="button">▶</button>
+        <button class="ctrl-btn" id="nextBtn" title="下一步" type="button">⏭</button>
+        <button class="ctrl-btn" id="replayBtn" title="重播" type="button">🔄</button>
+        <span class="step-counter" id="stepCounter">0 / 14</span>
+      </div>
+      <div class="util-btns">
+        <button class="pill-ctrl" id="speedBtn" type="button">🐢 0.75x 適中</button>
+        <button class="pill-ctrl" id="muteBtn" type="button">🔊 聲音開</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================
+  // 1. CENTRALIZED CONFIG
+  // =========================================================
+  const CONFIG = {
+    defaultSpeedIndex: 1, // 0.75x default
+    speeds: [
+      { label: '🐌 0.6x 超慢', uiRate: 0.6, iosRate: 0.45, animScale: 0.62, chunkPause: 0.45 },
+      { label: '🐢 0.75x 適中', uiRate: 0.75, iosRate: 0.62, animScale: 0.78, chunkPause: 0.25 },
+      { label: '🚶 1.0x 正常', uiRate: 1.0, iosRate: 0.92, animScale: 1.0, chunkPause: 0 },
+      { label: '🏃 1.2x 較快', uiRate: 1.2, iosRate: 1.15, animScale: 1.25, chunkPause: 0 }
+    ],
+    colors: {
+      hat: '#f4711f',
+      candle: '#0aa5c9',
+      bear: '#8d5bd6',
+      balloon: '#e09100',
+      banner: '#e8467c',
+      coupon: '#27a35e',
+      ink: '#1e293b',
+      pencil: '#1d4ed8'
+    },
+    clauses: [
+      '根據購物清單',
+      '和優惠券',
+      '算一算，',
+      '在方框中填一填。'
+    ],
+    items: [
+      { id: 'hat',     name: '生日帽', sym: '△', price: 4,  qty: 2, unit: '個', sub: 8,  prefilled: true,  color: '#f4711f', soft: '#fff1e6' },
+      { id: 'candle',  name: '蠟燭',   sym: '□', price: 3,  qty: 1, unit: '件', sub: 3,  prefilled: true,  color: '#0aa5c9', soft: '#e6f8fc' },
+      { id: 'bear',    name: '小熊',   sym: '◇', price: 2,  qty: 2, unit: '個', sub: 4,  prefilled: false, color: '#8d5bd6', soft: '#f3edfc' },
+      { id: 'balloon', name: '氣球',   sym: '☆', price: 1,  qty: 1, unit: '個', sub: 1,  prefilled: false, color: '#e09100', soft: '#fef7e0' },
+      { id: 'banner',  name: '彩旗',   sym: '▽', price: 10, qty: 1, unit: '件', sub: 10, prefilled: false, color: '#e8467c', soft: '#fdebf1' }
+    ],
+    coupon: { discount: 3, threshold: 20 },
+    mantra: '小計連加先填好，全部加埋計共計；夠滿門檻減優惠，實付金額唔會錯！',
+    HETERO_MAP: [
+      ['第一名', '第一明'], ['第二名', '第二明'], ['第幾名', '第幾明'], ['一名', '一明'],
+      ['第一行', '第一航'], ['第二行', '第二航'], ['第三行', '第三航'], ['第四行', '第四航'], ['第五行', '第五航'],
+      ['頭兩行', '頭兩航'], ['兩行', '兩航'], ['呢一行', '呢一航'], ['每一行', '每一航'],
+      ['一排', '一牌'],
+      ['畫條', '劃條'], ['畫線', '劃線'], ['畫底線', '劃底線'], ['畫出', '劃出'], ['畫走', '劃走'], ['唔畫', '唔劃'],
+      ['數一數', '嫂一嫂'], ['數埋', '嫂埋'], ['從左數', '從左嫂'], ['從右數', '從右嫂']
+    ],
+    phases: [
+      { id: 0, label: '① 審題開場', startStep: 0 },
+      { id: 1, label: '② 填好小計', startStep: 1 },
+      { id: 2, label: '③ 計出共計', startStep: 6 },
+      { id: 3, label: '④ 優惠與實付', startStep: 8 },
+      { id: 4, label: '✨ 高手思維', startStep: 11, isMaster: true }
+    ],
+    steps: [
+      // Step 0
+      {
+        phase: 0, dur: 2.2, hlClauses: [0, 1, 2, 3],
+        quote: '題目寫住：「根據購物清單和優惠券算一算，在方框中填一填。」',
+        thought: '先睇清楚，清單有五樣物品，仲有六個空白方框等我哋填。',
+        eq: [{ text: '準備開始：先睇清單，再睇優惠券', bg: '#f1f5f9', fg: '#475569' }],
+        sfx: 'pop'
+      },
+      // Step 1
+      {
+        phase: 1, dur: 2.8, hlClauses: [0],
+        quote: '清單頭兩行寫住：「4元，2個，小計8元；3元，1件，小計3元。」',
+        thought: '睇穿規律！買2個即係加兩次，4加4等於8；買1件就直接係3。',
+        eq: [
+          { text: '△ 4 + 4 = 8', bg: '#fff1e6', fg: '#c2410c' },
+          { text: '□ 3 = 3', bg: '#e6f8fc', fg: '#0e7490' }
+        ],
+        sfx: 'pop'
+      },
+      // Step 2 (Quiz 1)
+      {
+        phase: 1, dur: 2.4, hlClauses: [0, 2],
+        quote: '清單第三行寫住：「小熊單價2元，數量2個。」',
+        thought: '買2個即係兩個2元加埋，停一停，估吓小計係幾多？',
+        eq: [
+          { text: '◇ 小熊：2 + 2 = ?', bg: '#f3edfc', fg: '#6d28d9' }
+        ],
+        sfx: 'whoosh',
+        quiz: {
+          q: '停一停，估一估！小熊單價 2 元，買 2 個，小計係幾多元？',
+          options: [
+            { label: '2 元', ok: false, fb: '2 元只係買 1 個嘅價錢呀，清單買咗 2 個，再試吓！' },
+            { label: '4 元', ok: true,  fb: '答啱啦！2 加 2 等於 4 元，非常醒目！' },
+            { label: '5 元', ok: false, fb: '差少少！2 加 2 唔係 5 呀，試吓數多一次！' }
+          ]
+        }
+      },
+      // Step 3
+      {
+        phase: 1, dur: 2.2, hlClauses: [2, 3],
+        quote: '',
+        thought: '2加2等於4！草稿記好，即刻喺小熊小計方框填入4。',
+        eq: [
+          { text: '◇ 小熊：2 + 2 = 4 元', bg: '#f3edfc', fg: '#6d28d9' }
+        ],
+        sfx: 'ding'
+      },
+      // Step 4
+      {
+        phase: 1, dur: 2.3, hlClauses: [0, 3],
+        quote: '清單第四行寫住：「氣球單價1元，數量1個。」',
+        thought: '只買1個，小計直接係1元，喺方框填入1。',
+        eq: [
+          { text: '☆ 氣球：1 = 1 元', bg: '#fef7e0', fg: '#b45309' }
+        ],
+        sfx: 'pop'
+      },
+      // Step 5
+      {
+        phase: 1, dur: 2.4, hlClauses: [0, 3],
+        quote: '清單第五行寫住：「彩旗單價10元，數量1件。」',
+        thought: '買1件就係10元，喺方框填入10。五個小計全部齊晒！',
+        eq: [
+          { text: '▽ 彩旗：10 = 10 元', bg: '#fdebf1', fg: '#be185d' }
+        ],
+        sfx: 'pop'
+      },
+      // Step 6
+      {
+        phase: 2, dur: 2.8, hlClauses: [2],
+        quote: '清單寫住：「共計」。',
+        thought: '共計即係五個小計加埋！先計8加3等於11，再加4等於15。',
+        eq: [
+          { text: '8 + 3 = 11', bg: '#fff1e6', fg: '#c2410c' },
+          { text: '11 + 4 = 15', bg: '#f3edfc', fg: '#6d28d9' }
+        ],
+        sfx: 'whoosh'
+      },
+      // Step 7
+      {
+        phase: 2, dur: 2.8, hlClauses: [2, 3],
+        quote: '',
+        thought: '繼續加埋淨低兩個！15加1等於16，再加10等於26。共計填26！',
+        eq: [
+          { text: '15 + 1 = 16', bg: '#fef7e0', fg: '#b45309' },
+          { text: '16 + 10 = 26 元', bg: '#dbeafe', fg: '#1d4ed8' }
+        ],
+        sfx: 'ding'
+      },
+      // Step 8 (Quiz 2)
+      {
+        phase: 3, dur: 2.5, hlClauses: [1],
+        quote: '題目寫住：「和優惠券」。優惠券寫住：「3，滿20使用」。',
+        thought: '共計26元，比一比夠唔夠滿20元用呢張3元優惠券？',
+        eq: [
+          { text: '共計 26 元', bg: '#dbeafe', fg: '#1d4ed8' },
+          { text: 'vs 滿 20 使用（減 3 元）', bg: '#dcfce7', fg: '#15803d' }
+        ],
+        sfx: 'whoosh',
+        quiz: {
+          q: '停一停，估一估！共計 26 元，夠唔夠用「滿 20 減 3」優惠券？',
+          options: [
+            { label: '夠用，減 3 元', ok: true,  fb: '完全正確！26 大過 20，即刻可以用到 3 元優惠券！' },
+            { label: '唔夠用，減 0 元', ok: false, fb: '睇真啲呀，26 比 20 大，已經夠晒滿 20 元啦！' },
+            { label: '可以減 20 元', ok: false, fb: '20 係使用門檻唔係減價呀，上面大字寫住減 3 元！' }
+          ]
+        }
+      },
+      // Step 9
+      {
+        phase: 3, dur: 2.2, hlClauses: [1, 3],
+        quote: '清單寫住：「優惠券」。',
+        thought: '26大過20，達標！優惠券方框填入3。',
+        eq: [
+          { text: '26 > 20 ✓', bg: '#dcfce7', fg: '#15803d' },
+          { text: '優惠券 = 3 元', bg: '#dcfce7', fg: '#15803d' }
+        ],
+        sfx: 'ding'
+      },
+      // Step 10
+      {
+        phase: 3, dur: 2.6, hlClauses: [2, 3],
+        quote: '清單寫住：「實際支付」。',
+        thought: '用優惠券即係平咗、要做減法！26減3等於23，最後方框填23！',
+        eq: [
+          { text: '26 − 3 = 23 元', bg: '#dbeafe', fg: '#1d4ed8' }
+        ],
+        sfx: 'ding'
+      },
+      // Step 11 (Master Step 1)
+      {
+        phase: 4, dur: 2.8, hlClauses: [],
+        quote: '',
+        thought: '✨ 高手思維！將2個小熊拆返做2加2，拎1個2元配8元帽，啱好湊成10元！',
+        eq: [
+          { text: '✨ 湊十：8 + 2 = 10 元', bg: '#fffbeb', fg: '#b45309' }
+        ],
+        sfx: 'whoosh'
+      },
+      // Step 12 (Master Step 2)
+      {
+        phase: 4, dur: 2.6, hlClauses: [],
+        quote: '',
+        thought: '10元再配10元彩旗，一眼湊夠20元！未加完就知滿20，肯定用得券！',
+        eq: [
+          { text: '✨ 湊廿：10 + 10 = 20 元 ✓ 滿20', bg: '#dcfce7', fg: '#15803d' }
+        ],
+        sfx: 'ding'
+      },
+      // Step 13 (Master Step 3)
+      {
+        phase: 4, dur: 3.0, hlClauses: [],
+        quote: '',
+        thought: '最妙一招：用3元優惠券直接抵銷3元蠟燭！淨低20加2加1，秒計實付23元！',
+        eq: [
+          { text: '3元券 ✕ 3元蠟燭抵銷', bg: '#fee2e2', fg: '#b91c1c' },
+          { text: '實付 = 20 + 2 + 1 = 23 元', bg: '#fffbeb', fg: '#b45309' }
+        ],
+        sfx: 'ding'
+      },
+      // Step 14 (Celebration)
+      {
+        phase: 4, dur: 2.5, hlClauses: [3],
+        quote: '',
+        thought: '全部六個方框答啱晒！記住口訣，仲可以撳下面試玩挑戰類似題！',
+        eq: [
+          { text: '小計：4、1、10', bg: '#f3edfc', fg: '#6d28d9' },
+          { text: '共計：26', bg: '#dbeafe', fg: '#1d4ed8' },
+          { text: '優惠：3', bg: '#dcfce7', fg: '#15803d' },
+          { text: '實付：23', bg: '#fef3c7', fg: '#b45309' }
+        ],
+        sfx: 'chord'
+      }
+    ]
+  };
+
+  // =========================================================
+  // 2. AUDIO ENGINE (Web Audio API gentle SFX)
+  // =========================================================
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playSfx(type) {
+    if (state.muted) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    try {
+      if (type === 'pop') {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.12);
+      } else if (type === 'whoosh') {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(440, now + 0.14);
+        g.gain.setValueAtTime(0.06, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.17);
+      } else if (type === 'ding') {
+        [880, 1174.66].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          g.gain.setValueAtTime(0.09, now + i * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.25);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.26);
+        });
+      } else if (type === 'chord') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          g.gain.setValueAtTime(0.09, now + i * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.55);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.58);
+        });
+      }
+    } catch (e) {}
+  }
+
+  // =========================================================
+  // 3. CANTONESE TTS ENGINE (iPadOS Triple Safeguard)
+  // =========================================================
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  let selectedVoice = null;
+  function loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const vs = window.speechSynthesis.getVoices();
+    if (!vs.length) return;
+    selectedVoice =
+      vs.find(v => /zh[-_]HK/i.test(v.lang) && /Sinji|Tracy|Danny|Cantonese|粵/i.test(v.name)) ||
+      vs.find(v => /zh[-_]HK/i.test(v.lang)) ||
+      vs.find(v => /yue/i.test(v.lang)) ||
+      vs.find(v => /zh/i.test(v.lang)) ||
+      null;
+  }
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function cleanForTTS(raw) {
+    if (!raw) return '';
+    let s = raw
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}✨🎯🏆✏️🛍️🔊🔇🐌🐢🚶🏃⏮⏭▶⏸🔄]/gu, '')
+      .replace(/[△□◇☆▽|｜\[\]【】「」『』]/g, ' ')
+      .replace(/第\s*2/g, '第二')
+      .replace(/(^|[^\d第])2\s*(個|隻|位|支|粒|罐|塊|把|條|根|顆|份|組|邊|排|箱|瓶|杯|張|本|件|架|輛|棵|朵|次|倍|元|蚊)/g, '$1兩$2');
+
+    for (const [k, v] of CONFIG.HETERO_MAP) {
+      s = s.split(k).join(v);
+    }
+    s = s
+      .replace(/\+/g, '加')
+      .replace(/[−\-]/g, '減')
+      .replace(/×/g, '乘')
+      .replace(/÷/g, '除')
+      .replace(/=/g, '等於')
+      .replace(/>/g, '大過')
+      .replace(/</g, '細過')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return s;
+  }
+
+  function splitIntoChunks(text, speedObj) {
+    if (speedObj.uiRate > 0.75) return [text];
+    const parts = text.match(/[^，。、：；！？]+[，。、：；！？]?/g);
+    return parts ? parts.map(x => x.trim()).filter(Boolean) : [text];
+  }
+
+  // TTS playback state managed purely with rAF (zero setTimeout for animation/flow)
+  const ttsState = {
+    activeToken: 0,
+    chunks: [],
+    chunkIdx: 0,
+    waitingPauseUntil: 0,
+    speaking: false,
+    done: true,
+    fallbackEndAt: 0
+  };
+
+  function cancelTTS() {
+    ttsState.activeToken++;
+    ttsState.chunks = [];
+    ttsState.chunkIdx = 0;
+    ttsState.waitingPauseUntil = 0;
+    ttsState.speaking = false;
+    ttsState.done = true;
+    ttsState.fallbackEndAt = 0;
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+
+  function speakStep(stepIdx) {
+    cancelTTS();
+    const st = CONFIG.steps[stepIdx];
+    const fullText = cleanForTTS((st.quote || '') + ' ' + (st.thought || ''));
+    const speedObj = CONFIG.speeds[state.speedIdx];
+    const token = ++ttsState.activeToken;
+    const now = performance.now();
+
+    if (state.muted || !('speechSynthesis' in window) || !fullText) {
+      // Muted or unsupported: rAF timer based on character count
+      const estMs = Math.max(1800, (fullText.length * 165) / speedObj.animScale);
+      ttsState.done = false;
+      ttsState.speaking = false;
+      ttsState.fallbackEndAt = now + estMs;
+      return;
+    }
+
+    ttsState.chunks = splitIntoChunks(fullText, speedObj);
+    ttsState.chunkIdx = 0;
+    ttsState.done = false;
+    // Safety timeout prevents hang if speechSynthesis stalls on any browser
+    ttsState.fallbackEndAt = now + Math.max(5500, (fullText.length * 420) / speedObj.animScale);
+    speakNextChunk(token);
+  }
+
+  function speakNextChunk(token) {
+    if (token !== ttsState.activeToken) return;
+    if (ttsState.chunkIdx >= ttsState.chunks.length) {
+      ttsState.speaking = false;
+      ttsState.done = true;
+      return;
+    }
+    const text = ttsState.chunks[ttsState.chunkIdx];
+    const speedObj = CONFIG.speeds[state.speedIdx];
+    const u = new SpeechSynthesisUtterance(text);
+    // Triple safeguard #1: set lang & voice BEFORE rate
+    u.lang = 'zh-HK';
+    if (selectedVoice) u.voice = selectedVoice;
+    u.rate = isIOS ? speedObj.iosRate : speedObj.uiRate;
+    u.pitch = 1.02;
+
+    ttsState.speaking = true;
+    u.onend = () => {
+      if (token !== ttsState.activeToken) return;
+      ttsState.speaking = false;
+      ttsState.chunkIdx++;
+      if (ttsState.chunkIdx >= ttsState.chunks.length) {
+        ttsState.done = true;
+      } else if (speedObj.chunkPause > 0) {
+        // Triple safeguard #2: rAF breath pause between punctuation chunks
+        ttsState.waitingPauseUntil = performance.now() + speedObj.chunkPause * 1000;
+      } else {
+        speakNextChunk(token);
+      }
+    };
+    u.onerror = () => {
+      if (token !== ttsState.activeToken) return;
+      ttsState.speaking = false;
+      ttsState.done = true;
+    };
+    try {
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      ttsState.speaking = false;
+      ttsState.done = true;
+    }
+  }
+
+  // =========================================================
+  // 4. STATE MACHINE & PURE RENDERING HELPERS
+  // =========================================================
+  const state = {
+    stepIdx: 0,
+    p: 0, // 0..1 pure step progress
+    playing: false,
+    speedIdx: CONFIG.defaultSpeedIndex,
+    muted: false,
+    lastFrameTs: 0,
+    quizSolved: {}, // stepIdx -> true
+    quizActive: false,
+    autoAdvanceWait: 0,
+    confettiParticles: []
+  };
+
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const easeOut = t => 1 - Math.pow(1 - clamp01(t), 3);
+  const easeInOut = t => {
+    const x = clamp01(t);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  };
+  const seg = (p, a, b) => clamp01((p - a) / Math.max(0.0001, b - a));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  // 3-flash pulse pure function (flashes 3 times during t in 0..0.72, then settles to 0.35)
+  function flashAlpha(t) {
+    if (t <= 0) return 0;
+    if (t < 0.72) {
+      const wave = Math.sin((t / 0.72) * Math.PI * 6 - Math.PI / 2) * 0.5 + 0.5;
+      return 0.12 + wave * 0.55;
+    }
+    return 0.24;
+  }
+
+  // SVG element builder helper
+  function el(tag, attrs = {}, text = '') {
+    let s = `<${tag}`;
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v !== undefined && v !== null) s += ` ${k}="${v}"`;
+    }
+    if (text !== '') return `${s}>${text}</${tag}>`;
+    return `${s}/>`;
+  }
+
+  // =========================================================
+  // 5. ITEM ICON SVG GENERATORS (Faithful to Original Image)
+  // =========================================================
+  function drawItemIcon(id, cx, cy, scale = 1) {
+    const t = `translate(${cx},${cy}) scale(${scale})`;
+    if (id === 'hat') {
+      // Party hat with stripes & pom-pom
+      return `<g transform="${t}">
+        <circle cx="0" cy="-19" r="4.5" fill="#fb923c" stroke="#9a3412" stroke-width="1.5"/>
+        <polygon points="0,-16 -15,15 15,15" fill="#fdba74" stroke="#c2410c" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M-8,-1 Q0,4 8,-1" fill="none" stroke="#ea580c" stroke-width="2.2"/>
+        <path d="M-12,8 Q0,13 12,8" fill="none" stroke="#ea580c" stroke-width="2.2"/>
+        <circle cx="-4" cy="-7" r="1.8" fill="#fff"/>
+        <circle cx="4" cy="4" r="1.8" fill="#fff"/>
+      </g>`;
+    }
+    if (id === 'candle') {
+      // Pack of 5 birthday candles
+      let sticks = '';
+      for (let i = -2; i <= 2; i++) {
+        const x = i * 5.2;
+        sticks += `<rect x="${x - 2}" y="-7" width="4" height="22" rx="1.2" fill="${i % 2 === 0 ? '#67e8f9' : '#22d3ee'}" stroke="#0e7490" stroke-width="1.2"/>`;
+        sticks += `<path d="M${x},-15 Q${x + 2.5},-10 ${x},-7.5 Q${x - 2.5},-10 ${x},-15 Z" fill="#fbbf24" stroke="#d97706" stroke-width="0.9"/>`;
+      }
+      return `<g transform="${t}">${sticks}<rect x="-13" y="2" width="26" height="4" rx="1.5" fill="#0891b2" opacity="0.85"/></g>`;
+    }
+    if (id === 'bear') {
+      // Cute teddy bear
+      return `<g transform="${t}">
+        <circle cx="-10" cy="-12" r="5" fill="#c4b5fd" stroke="#6d28d9" stroke-width="1.6"/>
+        <circle cx="10" cy="-12" r="5" fill="#c4b5fd" stroke="#6d28d9" stroke-width="1.6"/>
+        <circle cx="-10" cy="-12" r="2.2" fill="#ede9fe"/>
+        <circle cx="10" cy="-12" r="2.2" fill="#ede9fe"/>
+        <ellipse cx="0" cy="8" rx="11" ry="10" fill="#c4b5fd" stroke="#6d28d9" stroke-width="1.6"/>
+        <ellipse cx="0" cy="9" rx="6" ry="5.5" fill="#ede9fe"/>
+        <circle cx="0" cy="-4" r="10.5" fill="#ddd6fe" stroke="#6d28d9" stroke-width="1.6"/>
+        <circle cx="-4" cy="-6" r="1.6" fill="#3b0764"/>
+        <circle cx="4" cy="-6" r="1.6" fill="#3b0764"/>
+        <ellipse cx="0" cy="-2" rx="3.2" ry="2.3" fill="#fff"/>
+        <circle cx="0" cy="-2.8" r="1.3" fill="#5b21b6"/>
+        <circle cx="-12" cy="7" r="3.5" fill="#c4b5fd" stroke="#6d28d9" stroke-width="1.4"/>
+        <circle cx="12" cy="7" r="3.5" fill="#c4b5fd" stroke="#6d28d9" stroke-width="1.4"/>
+      </g>`;
+    }
+    if (id === 'balloon') {
+      // Number 3 balloon with string
+      return `<g transform="${t}">
+        <path d="M-1,10 Q-5,16 1,21" fill="none" stroke="#92400e" stroke-width="1.5"/>
+        <text x="0" y="9" text-anchor="middle" font-size="30" font-weight="900" fill="#fcd34d" stroke="#b45309" stroke-width="2" paint-order="stroke">3</text>
+      </g>`;
+    }
+    if (id === 'banner') {
+      // Party bunting with 2 balloons and flags
+      return `<g transform="${t}">
+        <circle cx="-16" cy="-5" r="6.5" fill="#f472b6" stroke="#be185d" stroke-width="1.5"/>
+        <circle cx="16" cy="-5" r="6.5" fill="#f472b6" stroke="#be185d" stroke-width="1.5"/>
+        <path d="M-14,0 Q0,14 14,0" fill="none" stroke="#9d174d" stroke-width="1.8"/>
+        <polygon points="-10,3 -4,6 -7,12" fill="#fda4af" stroke="#be185d" stroke-width="1.1"/>
+        <polygon points="-3,6 3,6 0,14" fill="#fb7185" stroke="#be185d" stroke-width="1.1"/>
+        <polygon points="4,6 10,3 7,12" fill="#fda4af" stroke="#be185d" stroke-width="1.1"/>
+      </g>`;
+    }
+    return '';
+  }
+
+  function drawCoin(cx, cy, val, color, scale = 1, opacity = 1) {
+    return `<g transform="translate(${cx},${cy}) scale(${scale})" opacity="${opacity}">
+      <circle cx="0" cy="0" r="15" fill="#fef3c7" stroke="${color}" stroke-width="2.5"/>
+      <circle cx="0" cy="0" r="11.5" fill="none" stroke="${color}" stroke-width="1" stroke-dasharray="2,2" opacity="0.7"/>
+      <text x="0" y="5" text-anchor="middle" font-size="${val >= 10 ? 12 : 14}" font-weight="900" fill="${color}">${val}元</text>
+    </g>`;
+  }
+
+  // Single-layer numbered badge (strictly plain Arabic numeral, NO ①②③)
+  function drawBadge(cx, cy, num, color, scale = 1) {
+    if (scale <= 0.01) return '';
+    return `<g transform="translate(${cx},${cy}) scale(${scale})">
+      <circle cx="0" cy="0" r="12" fill="${color}" stroke="#fff" stroke-width="2"/>
+      <text x="0" y="4.5" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">${num}</text>
+    </g>`;
+  }
+
+  // Pencil-tip focus guide dot (ONLY ONE visible across A & B at any instant)
+  function drawPencilDot(x, y, opacity = 1) {
+    if (opacity <= 0.01) return '';
+    return `<g transform="translate(${x},${y})" opacity="${opacity}">
+      <circle cx="0" cy="0" r="11" fill="#1d4ed8" opacity="0.22"/>
+      <circle cx="0" cy="0" r="6" fill="#1d4ed8" stroke="#fff" stroke-width="2"/>
+    </g>`;
+  }
+
+  // =========================================================
+  // 6. PURE RENDERER FOR TRACK A (Concrete Stage)
+  // =========================================================
+  function renderTrackA(stepIdx, p) {
+    const svg = document.getElementById('svgA');
+    const titleEl = document.getElementById('trackATitle');
+    const subEl = document.getElementById('trackASub');
+
+    // Phase 4 (Steps 11, 12, 13): Pure Visual Master Insight Stage!
+    if (stepIdx >= 11 && stepIdx <= 13) {
+      titleEl.textContent = '✨ 高手秒殺思維（湊十湊廿＋3元抵銷）';
+      subEl.textContent = '睇圖一眼秒懂';
+      svg.innerHTML = renderMasterStageA(stepIdx, p);
+      return;
+    }
+
+    titleEl.textContent = '🛍️ 具象圖解舞台（原題購物清單＋優惠券）';
+    subEl.textContent = stepIdx === 14 ? '全部完成！' : '同步聯動算草紙';
+
+    let out = '';
+
+    // --- Left: Faithful Shopping List Receipt ---
+    out += `<rect x="12" y="10" width="356" height="430" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="2.2"/>`;
+    // Perforated holes along top (10 circles matching original image)
+    for (let i = 0; i < 10; i++) {
+      out += `<circle cx="${35 + i * 34.4}" cy="26" r="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.3"/>`;
+    }
+    // Header
+    out += `<text x="58" y="54" text-anchor="middle" font-size="16" font-weight="800" fill="#334155">物品</text>`;
+    out += `<text x="148" y="54" text-anchor="middle" font-size="16" font-weight="800" fill="#334155">單價</text>`;
+    out += `<text x="226" y="54" text-anchor="middle" font-size="16" font-weight="800" fill="#334155">數量</text>`;
+    out += `<text x="312" y="54" text-anchor="middle" font-size="16" font-weight="800" fill="#334155">小計</text>`;
+
+    // 5 item rows
+    const rowY = [88, 134, 180, 226, 272];
+    const boxAnswers = {
+      2: { val: '4',  showAtStep: 3 },
+      3: { val: '1',  showAtStep: 4 },
+      4: { val: '10', showAtStep: 5 }
+    };
+
+    let penA = null; // {x, y, op}
+
+    CONFIG.items.forEach((it, idx) => {
+      const cy = rowY[idx];
+      const top = cy - 22;
+
+      // Active highlight trilogy
+      let isActive = false;
+      if (stepIdx === 1 && (idx === 0 || idx === 1)) isActive = true;
+      if ((stepIdx === 2 || stepIdx === 3) && idx === 2) isActive = true;
+      if (stepIdx === 4 && idx === 3) isActive = true;
+      if (stepIdx === 5 && idx === 4) isActive = true;
+      if (stepIdx === 6 && idx <= 2) isActive = true;
+      if (stepIdx === 7 && idx >= 3) isActive = true;
+
+      if (isActive) {
+        const alpha = flashAlpha(p);
+        out += `<rect x="20" y="${top}" width="340" height="44" rx="8" fill="${it.color}" opacity="${alpha * 0.45}"/>`;
+        out += `<rect x="20" y="${top}" width="340" height="44" rx="8" fill="none" stroke="${it.color}" stroke-width="2.6"/>`;
+      }
+
+      // Row divider
+      out += `<line x1="22" y1="${cy + 22}" x2="358" y2="${cy + 22}" stroke="#cbd5e1" stroke-width="1.2"/>`;
+
+      // Icon
+      out += drawItemIcon(it.id, 56, cy, 0.85);
+
+      // Tiny symbol tag (hidden at step 0, appears once introduced)
+      const introStep = idx <= 1 ? 1 : (idx === 2 ? 2 : idx + 1);
+      if (stepIdx >= introStep) {
+        out += `<rect x="81" y="${cy - 11}" width="22" height="22" rx="6" fill="${it.soft}" stroke="${it.color}" stroke-width="1.5"/>`;
+        out += `<text x="92" y="${cy + 5}" text-anchor="middle" font-size="14" font-weight="900" fill="${it.color}">${it.sym}</text>`;
+      }
+
+      // Price & Qty
+      out += `<text x="148" y="${cy + 6}" text-anchor="middle" font-size="19" font-weight="800" fill="#1e293b">${it.price} 元</text>`;
+      out += `<text x="226" y="${cy + 6}" text-anchor="middle" font-size="19" font-weight="800" fill="#1e293b">${it.qty} ${it.unit}</text>`;
+
+      // Subtotal box
+      out += `<rect x="282" y="${cy - 15}" width="42" height="30" rx="4" fill="#fff" stroke="#475569" stroke-width="1.8"/>`;
+      out += `<text x="339" y="${cy + 6}" text-anchor="middle" font-size="18" font-weight="700" fill="#334155">元</text>`;
+
+      if (it.prefilled) {
+        out += `<text x="303" y="${cy + 7}" text-anchor="middle" font-size="21" font-weight="900" fill="#334155">${it.sub}</text>`;
+      } else {
+        const ans = boxAnswers[idx];
+        if (stepIdx > ans.showAtStep) {
+          out += `<text x="303" y="${cy + 7}" text-anchor="middle" font-size="22" font-weight="900" fill="${it.color}">${ans.val}</text>`;
+        } else if (stepIdx === ans.showAtStep) {
+          const writeT = easeOut(seg(p, 0.55, 0.92));
+          if (writeT > 0) {
+            out += `<text x="303" y="${cy + 7}" text-anchor="middle" font-size="22" font-weight="900" fill="${it.color}" opacity="${writeT}">${ans.val}</text>`;
+            penA = { x: lerp(290, 314, writeT), y: cy + 4, op: 1 - seg(p, 0.92, 1) };
+          }
+        }
+      }
+
+      // Badges during Step 6 & 7 summation
+      if (stepIdx === 6 && idx <= 2 && p > 0.65) {
+        out += drawBadge(356, cy - 12, idx + 1, it.color, easeOut(seg(p, 0.65, 0.85)));
+      }
+      if (stepIdx === 7 && idx >= 3 && p > 0.45 && p < 0.95) {
+        out += drawBadge(356, cy - 12, idx + 1, it.color, easeOut(seg(p, 0.45, 0.65)));
+      }
+    });
+
+    // Summary Rows: 共計 (y=320), 優惠券 (y=366), 實際支付 (y=412)
+    out += `<line x1="20" y1="296" x2="360" y2="296" stroke="#64748b" stroke-width="2"/>`;
+
+    const sumRows = [
+      { label: '共計',     y: 320, w: 68, val: '26', showAt: 7,  color: '#1d4ed8', hlSteps: [6, 7] },
+      { label: '優惠券',   y: 366, w: 46, val: '3',  showAt: 9,  color: '#27a35e', hlSteps: [8, 9] },
+      { label: '實際支付', y: 412, w: 68, val: '23', showAt: 10, color: '#d97706', hlSteps: [10] }
+    ];
+
+    sumRows.forEach((sr, i) => {
+      const isActive = sr.hlSteps.includes(stepIdx);
+      if (isActive) {
+        const a = flashAlpha(p);
+        out += `<rect x="20" y="${sr.y - 20}" width="340" height="40" rx="8" fill="${sr.color}" opacity="${a * 0.35}"/>`;
+        out += `<rect x="20" y="${sr.y - 20}" width="340" height="40" rx="8" fill="none" stroke="${sr.color}" stroke-width="2.4"/>`;
+      }
+      if (i < 2) {
+        out += `<line x1="22" y1="${sr.y + 22}" x2="358" y2="${sr.y + 22}" stroke="#cbd5e1" stroke-width="1.2"/>`;
+      }
+      out += `<text x="72" y="${sr.y + 7}" text-anchor="middle" font-size="19" font-weight="800" fill="#1e293b">${sr.label}</text>`;
+
+      const bx = sr.w === 68 ? 256 : 278;
+      out += `<rect x="${bx}" y="${sr.y - 15}" width="${sr.w}" height="30" rx="4" fill="${stepIdx === 14 ? '#fef9c3' : '#fff'}" stroke="${stepIdx === 14 ? sr.color : '#475569'}" stroke-width="${stepIdx === 14 ? 2.4 : 1.8}"/>`;
+      out += `<text x="339" y="${sr.y + 6}" text-anchor="middle" font-size="18" font-weight="700" fill="#334155">元</text>`;
+
+      const tx = bx + sr.w / 2;
+      if (stepIdx > sr.showAt) {
+        out += `<text x="${tx}" y="${sr.y + 7}" text-anchor="middle" font-size="22" font-weight="900" fill="${sr.color}">${sr.val}</text>`;
+      } else if (stepIdx === sr.showAt) {
+        const writeT = easeOut(seg(p, 0.58, 0.94));
+        if (writeT > 0) {
+          out += `<text x="${tx}" y="${sr.y + 7}" text-anchor="middle" font-size="22" font-weight="900" fill="${sr.color}" opacity="${writeT}">${sr.val}</text>`;
+          penA = { x: lerp(tx - 12, tx + 14, writeT), y: sr.y + 4, op: 1 - seg(p, 0.94, 1) };
+        }
+      }
+    });
+
+    // --- Right Bottom: Faithful Coupon Card ---
+    const cpActive = (stepIdx === 8 || stepIdx === 9 || stepIdx === 10);
+    const cpX = 392, cpY = 258, cpW = 172, cpH = 176;
+    if (cpActive) {
+      const a = flashAlpha(p);
+      out += `<rect x="${cpX - 6}" y="${cpY - 6}" width="${cpW + 12}" height="${cpH + 12}" rx="12" fill="#27a35e" opacity="${a * 0.45}"/>`;
+      out += `<rect x="${cpX - 6}" y="${cpY - 6}" width="${cpW + 12}" height="${cpH + 12}" rx="12" fill="none" stroke="#15803d" stroke-width="3" stroke-dasharray="7,4"/>`;
+    }
+    // Stamp serrated coupon body
+    out += `<g transform="translate(${cpX},${cpY})">
+      <rect x="0" y="0" width="${cpW}" height="${cpH}" rx="8" fill="#475569" stroke="#334155" stroke-width="2"/>
+      ${[18, 42, 66, 90, 114, 138, 160].map(ny =>
+        `<circle cx="0" cy="${ny}" r="5.5" fill="#ffffff"/><circle cx="${cpW}" cy="${ny}" r="5.5" fill="#ffffff"/>`
+      ).join('')}
+      <text x="${cpW/2}" y="66" text-anchor="middle" font-size="56" font-weight="900" fill="#ffffff">3</text>
+      <text x="34" y="112" text-anchor="middle" font-size="17" font-weight="800" fill="#e2e8f0">滿</text>
+      <rect x="52" y="88" width="52" height="32" rx="5" fill="#f1f5f9"/>
+      <text x="78" y="112" text-anchor="middle" font-size="24" font-weight="900" fill="#1e293b">20</text>
+      <text x="132" y="112" text-anchor="middle" font-size="17" font-weight="800" fill="#e2e8f0">使用</text>
+      <rect x="34" y="134" width="104" height="28" rx="5" fill="#cbd5e1"/>
+      <text x="${cpW/2}" y="154" text-anchor="middle" font-size="15" font-weight="800" fill="#475569">立即領取</text>
+    </g>`;
+
+    if (stepIdx >= 9) {
+      const popT = stepIdx === 9 ? easeOut(seg(p, 0.2, 0.55)) : 1;
+      out += `<g transform="translate(${cpX + cpW - 14}, ${cpY + 14}) scale(${popT})">
+        <circle cx="0" cy="0" r="18" fill="#16a34a" stroke="#fff" stroke-width="2.5"/>
+        <text x="0" y="6" text-anchor="middle" font-size="18" font-weight="900" fill="#fff">✓</text>
+      </g>`;
+    }
+
+    // --- Right Top: Concrete Pop-out Visualization Box (HIDDEN at Step 0!) ---
+    if (stepIdx >= 1) {
+      out += `<rect x="384" y="14" width="186" height="226" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8"/>`;
+      out += renderPopoutVisual(stepIdx, p);
+    }
+
+    // Pencil dot on Track A (only when active)
+    if (penA && penA.op > 0.02) {
+      out += drawPencilDot(penA.x, penA.y, penA.op);
+    }
+
+    svg.innerHTML = out;
+  }
+
+  function renderPopoutVisual(stepIdx, p) {
+    const cx = 477;
+    let s = '';
+    if (stepIdx === 1) {
+      // Show 2 hats (4+4=8) and 1 candle pack (3)
+      const t1 = easeOut(seg(p, 0.08, 0.5));
+      const t2 = easeOut(seg(p, 0.52, 0.9));
+      s += `<text x="${cx}" y="36" text-anchor="middle" font-size="14" font-weight="800" fill="#475569">先睇範例點計</text>`;
+      // Hats fly in
+      s += `<g opacity="${t1}">
+        ${drawItemIcon('hat', lerp(420, 434, t1), 78, 1.0)}
+        ${drawCoin(434, 114, 4, '#f4711f', t1)}
+        <text x="477" y="96" text-anchor="middle" font-size="22" font-weight="900" fill="#f4711f">+</text>
+        ${drawItemIcon('hat', lerp(535, 520, t1), 78, 1.0)}
+        ${drawCoin(520, 114, 4, '#f4711f', t1)}
+        <text x="${cx}" y="144" text-anchor="middle" font-size="16" font-weight="900" fill="#c2410c">4 + 4 = 8 元</text>
+      </g>`;
+      s += `<line x1="402" y1="156" x2="552" y2="156" stroke="#e2e8f0" stroke-width="1.5"/>`;
+      s += `<g opacity="${t2}">
+        ${drawItemIcon('candle', 442, 194, 0.95)}
+        ${drawCoin(492, 194, 3, '#0aa5c9', t2)}
+        <text x="536" y="200" text-anchor="middle" font-size="16" font-weight="900" fill="#0e7490">= 3元</text>
+      </g>`;
+    } else if (stepIdx === 2 || stepIdx === 3) {
+      const t = stepIdx === 2 ? easeOut(seg(p, 0.05, 0.65)) : 1;
+      const sumT = stepIdx === 3 ? easeOut(seg(p, 0.1, 0.55)) : 0;
+      s += `<text x="${cx}" y="38" text-anchor="middle" font-size="15" font-weight="800" fill="#6d28d9">◇ 小熊公仔（2個）</text>`;
+      // 2 teddy bears flying in along subtle arc
+      const bx1 = lerp(395, 432, t), by1 = lerp(130, 96, t) - Math.sin(t * Math.PI) * 18;
+      const bx2 = lerp(560, 522, t), by2 = lerp(130, 96, t) - Math.sin(t * Math.PI) * 18;
+      s += `<g opacity="${t}">
+        ${drawItemIcon('bear', bx1, by1, 1.15)}
+        ${drawCoin(bx1, by1 + 42, 2, '#8d5bd6', t)}
+        <text x="${cx}" y="114" text-anchor="middle" font-size="26" font-weight="900" fill="#8d5bd6">+</text>
+        ${drawItemIcon('bear', bx2, by2, 1.15)}
+        ${drawCoin(bx2, by2 + 42, 2, '#8d5bd6', t)}
+      </g>`;
+      if (stepIdx === 2) {
+        s += `<rect x="415" y="178" width="124" height="42" rx="10" fill="#f3edfc" stroke="#8d5bd6" stroke-width="2" stroke-dasharray="5,3"/>`;
+        s += `<text x="${cx}" y="206" text-anchor="middle" font-size="22" font-weight="900" fill="#6d28d9">2 + 2 = ?</text>`;
+      } else {
+        s += `<rect x="410" y="178" width="134" height="42" rx="10" fill="#8d5bd6" opacity="${0.15 + sumT * 0.85}"/>`;
+        s += `<text x="${cx}" y="206" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">2 + 2 = 4 元</text>`;
+      }
+    } else if (stepIdx === 4) {
+      const t = easeOut(seg(p, 0.08, 0.55));
+      const yPos = lerp(145, 102, t);
+      s += `<text x="${cx}" y="38" text-anchor="middle" font-size="15" font-weight="800" fill="#b45309">☆ 氣球（1個）</text>`;
+      s += `<g opacity="${t}">
+        ${drawItemIcon('balloon', 446, yPos, 1.35)}
+        ${drawCoin(510, yPos, 1, '#e09100', t * 1.15)}
+      </g>`;
+      s += `<rect x="415" y="176" width="124" height="42" rx="10" fill="#fef7e0" stroke="#e09100" stroke-width="2"/>`;
+      s += `<text x="${cx}" y="204" text-anchor="middle" font-size="21" font-weight="900" fill="#b45309">1個 = 1 元</text>`;
+    } else if (stepIdx === 5) {
+      const t = easeOut(seg(p, 0.08, 0.55));
+      const yPos = lerp(145, 98, t);
+      s += `<text x="${cx}" y="38" text-anchor="middle" font-size="15" font-weight="800" fill="#be185d">▽ 彩旗（1件）</text>`;
+      s += `<g opacity="${t}">
+        ${drawItemIcon('banner', cx, yPos, 1.45)}
+        ${drawCoin(cx, yPos + 46, 10, '#e8467c', t * 1.15)}
+      </g>`;
+      s += `<rect x="412" y="178" width="130" height="42" rx="10" fill="#fdebf1" stroke="#e8467c" stroke-width="2"/>`;
+      s += `<text x="${cx}" y="206" text-anchor="middle" font-size="21" font-weight="900" fill="#be185d">1件 = 10 元</text>`;
+    } else if (stepIdx === 6 || stepIdx === 7) {
+      s += `<text x="${cx}" y="36" text-anchor="middle" font-size="15" font-weight="800" fill="#1d4ed8">五個小計逐個加埋</text>`;
+      const blocks = [
+        { val: 8,  c: '#f4711f', step: 6, at: 0.1 },
+        { val: 3,  c: '#0aa5c9', step: 6, at: 0.3 },
+        { val: 4,  c: '#8d5bd6', step: 6, at: 0.6 },
+        { val: 1,  c: '#e09100', step: 7, at: 0.1 },
+        { val: 10, c: '#e8467c', step: 7, at: 0.4 }
+      ];
+      let curY = 205;
+      blocks.forEach((b) => {
+        let vis = 0;
+        if (stepIdx > b.step) vis = 1;
+        else if (stepIdx === b.step) vis = easeOut(seg(p, b.at, b.at + 0.25));
+        const h = Math.max(22, b.val * 5.2);
+        curY -= h + 3;
+        if (vis > 0) {
+          const dy = lerp(-24, 0, vis);
+          s += `<g transform="translate(0,${dy})" opacity="${vis}">
+            <rect x="418" y="${curY}" width="118" height="${h}" rx="7" fill="${b.c}"/>
+            <text x="${cx}" y="${curY + h / 2 + 6}" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">+ ${b.val} 元</text>
+          </g>`;
+        }
+      });
+      const running = stepIdx === 6
+        ? (p < 0.35 ? '8' : p < 0.65 ? '11' : '15')
+        : (p < 0.42 ? '16' : '26');
+      s += `<text x="${cx}" y="229" text-anchor="middle" font-size="17" font-weight="900" fill="#1d4ed8">累計：${running} 元</text>`;
+    } else if (stepIdx === 8 || stepIdx === 9) {
+      const t = stepIdx === 8 ? easeOut(seg(p, 0.1, 0.7)) : 1;
+      s += `<text x="${cx}" y="36" text-anchor="middle" font-size="15" font-weight="800" fill="#15803d">檢查優惠券門檻</text>`;
+      // Bar for 26 vs threshold line at 20
+      const maxH = 140;
+      const h26 = (26 / 30) * maxH * t;
+      const y20 = 198 - (20 / 30) * maxH;
+      s += `<rect x="425" y="${198 - h26}" width="54" height="${h26}" rx="8" fill="#3b82f6"/>`;
+      s += `<text x="452" y="${192 - h26}" text-anchor="middle" font-size="17" font-weight="900" fill="#1d4ed8">26元</text>`;
+      // Threshold dashed line at 20
+      s += `<line x1="400" y1="${y20}" x2="556" y2="${y20}" stroke="#16a34a" stroke-width="2.5" stroke-dasharray="6,4"/>`;
+      s += `<rect x="488" y="${y20 - 15}" width="72" height="28" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>`;
+      s += `<text x="524" y="${y20 + 4}" text-anchor="middle" font-size="13" font-weight="900" fill="#15803d">滿 20 線</text>`;
+      if (stepIdx === 9 || p > 0.7) {
+        s += `<text x="${cx}" y="226" text-anchor="middle" font-size="16" font-weight="900" fill="#15803d">26 &gt; 20 ✓ 減 3 元！</text>`;
+      }
+    } else if (stepIdx === 10) {
+      const cutT = easeInOut(seg(p, 0.15, 0.65));
+      s += `<text x="${cx}" y="38" text-anchor="middle" font-size="15" font-weight="800" fill="#b45309">扣減優惠券</text>`;
+      // 23 bar stays
+      s += `<rect x="404" y="88" width="112" height="52" rx="10" fill="#3b82f6"/>`;
+      s += `<text x="460" y="121" text-anchor="middle" font-size="21" font-weight="900" fill="#fff">實付 23</text>`;
+      // 3 chunk flies away to right & fades
+      const flyX = lerp(0, 38, cutT);
+      const flyY = lerp(0, -24, cutT);
+      s += `<g transform="translate(${flyX},${flyY}) scale(${lerp(1, 0.75, cutT)})" opacity="${1 - cutT * 0.65}">
+        <rect x="518" y="88" width="38" height="52" rx="8" fill="#27a35e"/>
+        <text x="537" y="120" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">-3</text>
+      </g>`;
+      s += `<rect x="404" y="172" width="146" height="44" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>`;
+      s += `<text x="${cx}" y="201" text-anchor="middle" font-size="21" font-weight="900" fill="#b45309">26 − 3 = 23 元</text>`;
+    } else if (stepIdx === 14) {
+      s += `<text x="${cx}" y="46" text-anchor="middle" font-size="17" font-weight="900" fill="#047857">🎉 完美解答！</text>`;
+      s += `<g transform="translate(${cx}, 118)">
+        <circle cx="0" cy="0" r="46" fill="#dcfce7" stroke="#16a34a" stroke-width="3"/>
+        <text x="0" y="-4" text-anchor="middle" font-size="15" font-weight="800" fill="#15803d">實際支付</text>
+        <text x="0" y="24" text-anchor="middle" font-size="28" font-weight="900" fill="#166534">23 元</text>
+      </g>`;
+      s += `<text x="${cx}" y="198" text-anchor="middle" font-size="14" font-weight="800" fill="#475569">6 個方框全部完成</text>`;
+      s += `<text x="${cx}" y="220" text-anchor="middle" font-size="14" font-weight="800" fill="#1d4ed8">快啲試玩「挑戰類似題」</text>`;
+    }
+    return s;
+  }
+
+  // =========================================================
+  // 7. PURE VISUAL MASTER STAGE (Phase 4: Steps 11–13)
+  // =========================================================
+  function renderMasterStageA(stepIdx, p) {
+    let out = '';
+    out += `<rect x="10" y="10" width="560" height="430" rx="16" fill="#fffdf7" stroke="#f59e0b" stroke-width="2.5"/>`;
+
+    // Title Banner inside SVG
+    const titles = {
+      11: '高手第 1 招：拆小熊・湊成 10 元！',
+      12: '高手第 2 招：湊成 20 元・秒驗優惠券！',
+      13: '高手第 3 招：3 元優惠券直接抵銷 3 元蠟燭！'
+    };
+    out += `<rect x="24" y="22" width="532" height="38" rx="10" fill="#fef3c7"/>`;
+    out += `<text x="290" y="47" text-anchor="middle" font-size="18" font-weight="900" fill="#b45309">${titles[stepIdx]}</text>`;
+
+    // Positions of visual items:
+    // Hat (8元): (96, 138)
+    // Bear 1 (2元): moves from (332, 138) -> (186, 138) in Step 11!
+    // Banner (10元): (316, 138)
+    // Candle (3元): (130, 318)
+    // Bear 2 (2元): (290, 318)
+    // Balloon (1元): (430, 318)
+
+    const t11 = stepIdx === 11 ? easeInOut(seg(p, 0.12, 0.62)) : 1;
+    const t12 = stepIdx === 12 ? easeOut(seg(p, 0.15, 0.65)) : (stepIdx > 12 ? 1 : 0);
+    const t13fly = stepIdx === 13 ? easeInOut(seg(p, 0.12, 0.52)) : 0;
+    const t13slash = stepIdx === 13 ? easeOut(seg(p, 0.55, 0.8)) : 0;
+
+    // Group 10 bracket (Hat + Bear 1)
+    const br10 = stepIdx === 11 ? easeOut(seg(p, 0.62, 0.92)) : 1;
+    if (br10 > 0) {
+      out += `<g opacity="${br10}">
+        <rect x="44" y="78" width="194" height="126" rx="16" fill="#fff7ed" stroke="#f4711f" stroke-width="2.8" stroke-dasharray="7,4"/>
+        <rect x="95" y="188" width="92" height="28" rx="14" fill="#f4711f"/>
+        <text x="141" y="207" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">湊成 10 元</text>
+      </g>`;
+    }
+
+    // Group 20 outer bracket (Group 10 + Banner 10)
+    if (t12 > 0) {
+      out += `<g opacity="${t12}">
+        <rect x="32" y="68" width="388" height="156" rx="20" fill="#ecfdf5" fill-opacity="0.45" stroke="#16a34a" stroke-width="3.2"/>
+        <rect x="434" y="84" width="120" height="122" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+        <text x="494" y="114" text-anchor="middle" font-size="16" font-weight="900" fill="#15803d">10 + 10</text>
+        <text x="494" y="148" text-anchor="middle" font-size="28" font-weight="900" fill="#166534">= 20 元</text>
+        <text x="494" y="176" text-anchor="middle" font-size="14" font-weight="900" fill="#15803d">✓ 夠滿 20！</text>
+        <text x="494" y="196" text-anchor="middle" font-size="13" font-weight="800" fill="#047857">即刻用得券</text>
+      </g>`;
+    }
+
+    // Hat (8元)
+    out += `<g>
+      ${drawItemIcon('hat', 96, 118, 1.2)}
+      ${drawCoin(96, 162, 8, '#f4711f', 1.05)}
+    </g>`;
+
+    // Bear 1 (2元) arcs from bottom-middle (290, 290) up to (186, 118) in Step 11!
+    const b1x = lerp(290, 186, t11);
+    const b1y = lerp(296, 118, t11) - Math.sin(t11 * Math.PI) * 35;
+    out += `<g>
+      ${drawItemIcon('bear', b1x, b1y, 1.15)}
+      ${drawCoin(b1x, b1y + 44, 2, '#8d5bd6', 1.05)}
+    </g>`;
+
+    // Banner (10元)
+    out += `<g>
+      <rect x="266" y="82" width="136" height="118" rx="14" fill="#fdf2f8" stroke="#e8467c" stroke-width="2.2"/>
+      ${drawItemIcon('banner', 334, 118, 1.3)}
+      ${drawCoin(334, 164, 10, '#e8467c', 1.1)}
+    </g>`;
+
+    // Bottom section divider
+    out += `<text x="58" y="254" font-size="15" font-weight="800" fill="#64748b">剩低物品：</text>`;
+
+    // Candle (3元) - gets cancelled in Step 13!
+    const candleFade = stepIdx === 13 ? lerp(1, 0.32, t13slash) : 1;
+    out += `<g opacity="${candleFade}">
+      <rect x="66" y="268" width="118" height="106" rx="14" fill="#ecfeff" stroke="#0aa5c9" stroke-width="2.2"/>
+      ${drawItemIcon('candle', 125, 304, 1.15)}
+      ${drawCoin(125, 348, 3, '#0aa5c9', 1.05)}
+    </g>`;
+
+    // Bear 2 (2元)
+    const glowRem = stepIdx === 13 && p > 0.7 ? 1 : 0;
+    out += `<g>
+      <rect x="210" y="268" width="118" height="106" rx="14" fill="${glowRem ? '#fef3c7' : '#f5f3ff'}" stroke="${glowRem ? '#d97706' : '#8d5bd6'}" stroke-width="${glowRem ? 3 : 2.2}"/>
+      ${drawItemIcon('bear', 269, 304, 1.15)}
+      ${drawCoin(269, 348, 2, '#8d5bd6', 1.05)}
+    </g>`;
+
+    // Balloon (1元)
+    out += `<g>
+      <rect x="354" y="268" width="118" height="106" rx="14" fill="${glowRem ? '#fef3c7' : '#fffbeb'}" stroke="${glowRem ? '#d97706' : '#e09100'}" stroke-width="${glowRem ? 3 : 2.2}"/>
+      ${drawItemIcon('balloon', 413, 304, 1.2)}
+      ${drawCoin(413, 348, 1, '#e09100', 1.05)}
+    </g>`;
+
+    // Step 13: 3元 Coupon flies directly onto 3元 Candle and slashes both!
+    if (stepIdx === 13) {
+      const cx = lerp(520, 125, t13fly);
+      const cy = lerp(310, 320, t13fly) - Math.sin(t13fly * Math.PI) * 45;
+      out += `<g transform="translate(${cx},${cy}) rotate(${lerp(8, -6, t13fly)})" opacity="${lerp(1, 0.45, t13slash)}">
+        <rect x="-46" y="-28" width="92" height="56" rx="8" fill="#16a34a" stroke="#fff" stroke-width="2.5"/>
+        <text x="0" y="-2" text-anchor="middle" font-size="13" font-weight="800" fill="#dcfce7">優惠券</text>
+        <text x="0" y="20" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">− 3 元</text>
+      </g>`;
+      // Red diagonal cancel slash
+      if (t13slash > 0) {
+        const sx2 = lerp(74, 176, t13slash);
+        const sy2 = lerp(366, 276, t13slash);
+        out += `<line x1="74" y1="366" x2="${sx2}" y2="${sy2}" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/>`;
+        out += `<rect x="86" y="378" width="78" height="24" rx="8" fill="#dc2626" opacity="${t13slash}"/>`;
+        out += `<text x="125" y="395" text-anchor="middle" font-size="13" font-weight="900" fill="#fff" opacity="${t13slash}">互相抵銷！</text>`;
+      }
+      // Final result pill
+      if (p > 0.72) {
+        const rT = easeOut(seg(p, 0.72, 0.96));
+        out += `<g opacity="${rT}">
+          <rect x="210" y="388" width="336" height="40" rx="12" fill="#1d4ed8"/>
+          <text x="378" y="415" text-anchor="middle" font-size="20" font-weight="900" fill="#fff">實付 = 20 + 2 + 1 = 23 元！</text>
+        </g>`;
+      }
+    } else {
+      // Bottom caption for steps 11 & 12
+      const cap = stepIdx === 11
+        ? '2 隻小熊拆做「2 + 2」，借 1 隻去同 8 元帽湊十！'
+        : '8 + 2 = 10，加 10 元彩旗 = 20 元（未加完已經滿 20！）';
+      out += `<rect x="44" y="390" width="492" height="36" rx="10" fill="#f1f5f9"/>`;
+      out += `<text x="290" y="414" text-anchor="middle" font-size="16" font-weight="800" fill="#334155">${cap}</text>`;
+    }
+
+    return out;
+  }
+
+  // =========================================================
+  // 8. PURE RENDERER FOR TRACK B (✏️ Real Exam Pencil Scratchpad)
+  // =========================================================
+  function strokeDraw(len, t) {
+    const off = len * (1 - clamp01(t));
+    return `stroke-dasharray="${len}" stroke-dashoffset="${off.toFixed(1)}"`;
+  }
+
+  function renderTrackB(stepIdx, p) {
+    const svg = document.getElementById('svgB');
+    let out = '';
+
+    // Grid lines (subtle exam scratchpad feel)
+    for (let x = 25; x < 430; x += 28) {
+      out += `<line x1="${x}" y1="0" x2="${x}" y2="450" stroke="#ece7d5" stroke-width="1"/>`;
+    }
+    for (let y = 25; y < 450; y += 28) {
+      out += `<line x1="0" y1="${y}" x2="430" y2="${y}" stroke="#ece7d5" stroke-width="1"/>`;
+    }
+
+    // Step 0: Strictly blank scratchpad!
+    if (stepIdx === 0) {
+      out += `<text x="215" y="220" text-anchor="middle" font-size="17" font-weight="700" fill="#a8a29e">（空白算草紙：讀到條件即刻落筆）</text>`;
+      svg.innerHTML = out;
+      return;
+    }
+
+    // Phase 4 (Steps 11–13): Show Master Shorthand on Scratchpad!
+    if (stepIdx >= 11 && stepIdx <= 13) {
+      out += renderMasterScratchB(stepIdx, p);
+      svg.innerHTML = out;
+      return;
+    }
+
+    let penB = null;
+
+    // Section 1: Small quantities with repeated minimalist symbols (NO ×, NO Chinese chars, NO ○/O)
+    // Helper for progressive appearance
+    const vis = (s, a = 0.05, b = 0.45) => stepIdx > s ? 1 : (stepIdx === s ? easeOut(seg(p, a, b)) : 0);
+
+    // Row 1 (△ △ -> 4+4=8) & Row 2 (□ -> 3) at Step 1
+    const v1a = vis(1, 0.1, 0.45);
+    const v1b = vis(1, 0.55, 0.88);
+    if (v1a > 0) {
+      out += `<g opacity="${v1a}">
+        <rect x="18" y="18" width="186" height="50" rx="8" fill="#fff1e6" stroke="#f4711f" stroke-width="1.6"/>
+        <text x="34" y="52" font-size="22" font-weight="900" fill="#f4711f">△ △</text>
+        <text x="41" y="32" text-anchor="middle" font-size="13" font-weight="900" fill="#c2410c">4</text>
+        <text x="69" y="32" text-anchor="middle" font-size="13" font-weight="900" fill="#c2410c">4</text>
+        <text x="95" y="51" font-size="22" font-weight="900" fill="#1e293b">4 + 4 = 8</text>
+      </g>`;
+      if (stepIdx === 1 && p < 0.5) penB = { x: lerp(34, 190, v1a), y: 48, op: 1 };
+    }
+    if (v1b > 0) {
+      out += `<g opacity="${v1b}">
+        <rect x="218" y="18" width="194" height="50" rx="8" fill="#e6f8fc" stroke="#0aa5c9" stroke-width="1.6"/>
+        <text x="236" y="52" font-size="22" font-weight="900" fill="#0aa5c9">□</text>
+        <text x="247" y="32" text-anchor="middle" font-size="13" font-weight="900" fill="#0e7490">3</text>
+        <text x="275" y="51" font-size="22" font-weight="900" fill="#1e293b">→  3</text>
+      </g>`;
+      if (stepIdx === 1 && p >= 0.5) penB = { x: lerp(236, 340, v1b), y: 48, op: 1 - seg(p, 0.9, 1) };
+    }
+
+    // Row 3 (◇ ◇ -> 2 + 2 = 4) at Step 2 (draft) & Step 3 (answer 4)
+    const v2 = vis(2, 0.15, 0.65);
+    const v3 = vis(3, 0.08, 0.48);
+    if (v2 > 0) {
+      out += `<g opacity="${v2}">
+        <rect x="18" y="80" width="394" height="54" rx="8" fill="#f3edfc" stroke="#8d5bd6" stroke-width="${stepIdx === 2 || stepIdx === 3 ? 2.4 : 1.6}"/>
+        <text x="36" y="116" font-size="24" font-weight="900" fill="#8d5bd6">◇ ◇</text>
+        <text x="46" y="95" text-anchor="middle" font-size="14" font-weight="900" fill="#6d28d9">2</text>
+        <text x="74" y="95" text-anchor="middle" font-size="14" font-weight="900" fill="#6d28d9">2</text>
+        <text x="116" y="116" font-size="25" font-weight="900" fill="#1e293b">2 + 2 = </text>
+        ${stepIdx === 2 ? `<text x="222" y="116" font-size="25" font-weight="900" fill="#8d5bd6">?</text>` : ''}
+      </g>`;
+      if (stepIdx === 2) penB = { x: lerp(40, 224, v2), y: 112, op: 1 - seg(p, 0.72, 0.9) };
+    }
+    if (v3 > 0) {
+      out += `<g opacity="${v3}">
+        <rect x="210" y="91" width="42" height="32" rx="6" fill="#fff" stroke="#8d5bd6" stroke-width="2.2"/>
+        <text x="231" y="116" text-anchor="middle" font-size="25" font-weight="900" fill="#6d28d9">4</text>
+      </g>`;
+      if (stepIdx === 3 && p < 0.52) penB = { x: lerp(218, 240, v3), y: 110, op: 1 };
+    }
+
+    // Row 4 (☆ -> 1) at Step 4 & Row 5 (▽ -> 10) at Step 5
+    const v4 = vis(4, 0.12, 0.5);
+    const v5 = vis(5, 0.12, 0.5);
+    if (v4 > 0) {
+      out += `<g opacity="${v4}">
+        <rect x="18" y="146" width="186" height="50" rx="8" fill="#fef7e0" stroke="#e09100" stroke-width="${stepIdx === 4 ? 2.4 : 1.6}"/>
+        <text x="34" y="180" font-size="24" font-weight="900" fill="#e09100">☆</text>
+        <text x="46" y="160" text-anchor="middle" font-size="13" font-weight="900" fill="#b45309">1</text>
+        <text x="78" y="180" font-size="24" font-weight="900" fill="#1e293b">→</text>
+        <rect x="114" y="156" width="38" height="30" rx="5" fill="#fff" stroke="#e09100" stroke-width="2"/>
+        <text x="133" y="179" text-anchor="middle" font-size="23" font-weight="900" fill="#b45309">1</text>
+      </g>`;
+      if (stepIdx === 4 && p < 0.52) penB = { x: lerp(38, 144, v4), y: 174, op: 1 };
+    }
+    if (v5 > 0) {
+      out += `<g opacity="${v5}">
+        <rect x="218" y="146" width="194" height="50" rx="8" fill="#fdebf1" stroke="#e8467c" stroke-width="${stepIdx === 5 ? 2.4 : 1.6}"/>
+        <text x="234" y="180" font-size="23" font-weight="900" fill="#e8467c">▽</text>
+        <text x="245" y="160" text-anchor="middle" font-size="13" font-weight="900" fill="#be185d">10</text>
+        <text x="278" y="180" font-size="24" font-weight="900" fill="#1e293b">→</text>
+        <rect x="314" y="156" width="48" height="30" rx="5" fill="#fff" stroke="#e8467c" stroke-width="2"/>
+        <text x="338" y="179" text-anchor="middle" font-size="23" font-weight="900" fill="#be185d">10</text>
+      </g>`;
+      if (stepIdx === 5 && p < 0.52) penB = { x: lerp(238, 354, v5), y: 174, op: 1 };
+    }
+
+    // Section 2: Progressive Addition for 共計 (Steps 6 & 7)
+    const v6a = vis(6, 0.15, 0.45);
+    const v6b = vis(6, 0.52, 0.85);
+    const v7a = vis(7, 0.1, 0.35);
+    const v7b = vis(7, 0.38, 0.58);
+
+    if (v6a > 0) {
+      out += `<line x1="18" y1="208" x2="412" y2="208" stroke="#cbd5e1" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+      out += `<g opacity="${v6a}">
+        <text x="28" y="242" font-size="24" font-weight="900" fill="#1e293b">
+          <tspan fill="#f4711f">8</tspan> + <tspan fill="#0aa5c9">3</tspan> = 11
+        </text>
+      </g>`;
+      if (stepIdx === 6 && p < 0.5) penB = { x: lerp(30, 165, v6a), y: 238, op: 1 };
+    }
+    if (v6b > 0) {
+      out += `<g opacity="${v6b}">
+        <text x="218" y="242" font-size="24" font-weight="900" fill="#1e293b">
+          11 + <tspan fill="#8d5bd6">4</tspan> = 15
+        </text>
+      </g>`;
+      if (stepIdx === 6 && p >= 0.5) penB = { x: lerp(220, 365, v6b), y: 238, op: 1 - seg(p, 0.88, 1) };
+    }
+    if (v7a > 0) {
+      out += `<g opacity="${v7a}">
+        <text x="28" y="284" font-size="24" font-weight="900" fill="#1e293b">
+          15 + <tspan fill="#e09100">1</tspan> = 16
+        </text>
+      </g>`;
+      if (stepIdx === 7 && p < 0.37) penB = { x: lerp(30, 175, v7a), y: 280, op: 1 };
+    }
+    if (v7b > 0) {
+      out += `<g opacity="${v7b}">
+        <text x="212" y="284" font-size="24" font-weight="900" fill="#1e293b">
+          16 + <tspan fill="#e8467c">10</tspan> =
+        </text>
+        <rect x="342" y="258" width="54" height="34" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.4"/>
+        <text x="369" y="284" text-anchor="middle" font-size="25" font-weight="900" fill="#1d4ed8">26</text>
+      </g>`;
+      if (stepIdx === 7 && p >= 0.37 && p < 0.58) penB = { x: lerp(216, 388, v7b), y: 280, op: 1 };
+    }
+
+    // Section 3: Coupon Comparison (Step 8 & 9)
+    const v8 = vis(8, 0.25, 0.72);
+    const v9 = vis(9, 0.1, 0.52);
+    if (v8 > 0) {
+      out += `<line x1="18" y1="306" x2="412" y2="306" stroke="#cbd5e1" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+      out += `<g opacity="${v8}">
+        <text x="28" y="346" font-size="25" font-weight="900" fill="#1d4ed8">26</text>
+        <text x="72" y="346" font-size="24" font-weight="900" fill="#64748b">${stepIdx === 8 ? '?' : '>'}</text>
+        <text x="102" y="346" font-size="25" font-weight="900" fill="#334155">20</text>
+      </g>`;
+      if (stepIdx === 8) penB = { x: lerp(32, 134, v8), y: 342, op: 1 - seg(p, 0.75, 0.92) };
+    }
+    if (v9 > 0) {
+      out += `<g opacity="${v9}">
+        <text x="148" y="346" font-size="24" font-weight="900" fill="#16a34a">✓  →  − 3</text>
+        <rect x="286" y="319" width="48" height="34" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="2.4"/>
+        <text x="310" y="345" text-anchor="middle" font-size="25" font-weight="900" fill="#15803d">3</text>
+      </g>`;
+      if (stepIdx === 9 && p < 0.56) penB = { x: lerp(152, 326, v9), y: 342, op: 1 };
+    }
+
+    // Section 4: Actual Pay (Step 10)
+    const v10 = vis(10, 0.1, 0.56);
+    if (v10 > 0) {
+      out += `<g opacity="${v10}">
+        <rect x="20" y="370" width="390" height="58" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2.4"/>
+        <text x="48" y="408" font-size="28" font-weight="900" fill="#1e293b">
+          <tspan fill="#1d4ed8">26</tspan> − <tspan fill="#16a34a">3</tspan> = <tspan fill="#b45309">23</tspan>
+        </text>
+        <line x1="212" y1="416" x2="260" y2="416" stroke="#b45309" stroke-width="3" ${strokeDraw(48, v10)}/>
+        <line x1="212" y1="422" x2="260" y2="422" stroke="#b45309" stroke-width="3" ${strokeDraw(48, v10)}/>
+      </g>`;
+      if (stepIdx === 10 && p < 0.56) penB = { x: lerp(50, 260, v10), y: 404, op: 1 };
+    }
+
+    if (penB && penB.op > 0.02) {
+      out += drawPencilDot(penB.x, penB.y, penB.op);
+    }
+
+    svg.innerHTML = out;
+  }
+
+  function renderMasterScratchB(stepIdx, p) {
+    let out = '';
+    const v11 = stepIdx > 11 ? 1 : easeOut(seg(p, 0.15, 0.72));
+    const v12 = stepIdx > 12 ? 1 : (stepIdx === 12 ? easeOut(seg(p, 0.15, 0.72)) : 0);
+    const v13a = stepIdx === 13 ? easeOut(seg(p, 0.1, 0.45)) : 0;
+    const v13b = stepIdx === 13 ? easeOut(seg(p, 0.5, 0.85)) : 0;
+
+    out += `<rect x="18" y="18" width="394" height="38" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.8"/>`;
+    out += `<text x="215" y="43" text-anchor="middle" font-size="17" font-weight="900" fill="#b45309">✨ 高手極簡速算草稿</text>`;
+
+    // Step 11: 8 + (2 + 2) -> pair 8 & 2 = 10
+    if (v11 > 0) {
+      out += `<g opacity="${v11}">
+        <text x="32" y="102" font-size="25" font-weight="900" fill="#1e293b">
+          <tspan fill="#f4711f">8</tspan>  <tspan fill="#0aa5c9">3</tspan>  <tspan fill="#8d5bd6">2</tspan> <tspan fill="#8d5bd6">2</tspan>  <tspan fill="#e09100">1</tspan>  <tspan fill="#e8467c">10</tspan>
+        </text>
+        <path d="M 40 110 Q 95 142 140 110" fill="none" stroke="#f4711f" stroke-width="3" ${strokeDraw(140, v11)}/>
+        <rect x="66" y="132" width="144" height="36" rx="8" fill="#fff1e6" stroke="#f4711f" stroke-width="2"/>
+        <text x="138" y="157" text-anchor="middle" font-size="22" font-weight="900" fill="#c2410c">8 + 2 = 10</text>
+      </g>`;
+    }
+
+    // Step 12: 10 + 10 = 20 ✓
+    if (v12 > 0) {
+      out += `<g opacity="${v12}">
+        <rect x="26" y="190" width="376" height="52" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2.2"/>
+        <text x="214" y="224" text-anchor="middle" font-size="24" font-weight="900" fill="#15803d">10 + 10 = 20  ✓ 滿20</text>
+      </g>`;
+    }
+
+    // Step 13: 20 + 3 + 2 + 1 - 3 (slash both 3s!) = 23
+    if (v13a > 0) {
+      out += `<g opacity="${v13a}">
+        <text x="32" y="294" font-size="25" font-weight="900" fill="#1e293b">
+          20 + <tspan fill="#0aa5c9">3</tspan> + <tspan fill="#8d5bd6">2</tspan> + <tspan fill="#e09100">1</tspan> <tspan fill="#16a34a">− 3</tspan>
+        </text>
+      </g>`;
+    }
+    if (v13b > 0) {
+      // Slash the two 3s cleanly
+      out += `<line x1="92" y1="302" x2="${lerp(92, 114, v13b)}" y2="${lerp(302, 268, v13b)}" stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>`;
+      out += `<line x1="258" y1="302" x2="${lerp(258, 282, v13b)}" y2="${lerp(302, 268, v13b)}" stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>`;
+      out += `<g opacity="${v13b}">
+        <rect x="26" y="330" width="376" height="62" rx="12" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.6"/>
+        <text x="214" y="370" text-anchor="middle" font-size="27" font-weight="900" fill="#1d4ed8">20 + 2 + 1 = 23</text>
+      </g>`;
+    }
+
+    let penM = null;
+    if (stepIdx === 11 && p > 0.15 && p < 0.78) penM = { x: lerp(40, 140, v11), y: 122, op: 1 - seg(p, 0.7, 0.78) };
+    if (stepIdx === 12 && p > 0.15 && p < 0.78) penM = { x: lerp(60, 350, v12), y: 222, op: 1 - seg(p, 0.7, 0.78) };
+    if (stepIdx === 13 && p > 0.5 && p < 0.9) penM = { x: lerp(92, 282, v13b), y: 282, op: 1 - seg(p, 0.82, 0.9) };
+    if (penM && penM.op > 0.02) out += drawPencilDot(penM.x, penM.y, penM.op);
+
+    return out;
+  }
+
+  // =========================================================
+  // 9. DOM UI UPDATERS
+  // =========================================================
+  function initStaticUI() {
+    // Question clauses
+    const qCn = document.getElementById('questionCn');
+    qCn.innerHTML = CONFIG.clauses.map((c, i) => `<span class="q-clause" data-ci="${i}">${c}</span>`).join('');
+
+    // Phase pills
+    const pills = document.getElementById('phasePills');
+    pills.innerHTML = CONFIG.phases.map(ph =>
+      `<button class="phase-pill ${ph.isMaster ? 'master-pill' : ''}" data-phase="${ph.id}" type="button">${ph.label}</button>`
+    ).join('');
+    pills.querySelectorAll('.phase-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pid = Number(btn.dataset.phase);
+        const ph = CONFIG.phases.find(x => x.id === pid);
+        if (ph) goToStep(ph.startStep, true);
+      });
+    });
+
+    // Mantra text
+    document.getElementById('mantraText').textContent = CONFIG.mantra;
+
+    // Speed button label
+    updateSpeedBtn();
+  }
+
+  function updateStepUI(stepIdx) {
+    const st = CONFIG.steps[stepIdx];
+
+    // Phase pills state
+    document.querySelectorAll('.phase-pill').forEach(btn => {
+      const pid = Number(btn.dataset.phase);
+      btn.classList.toggle('active', pid === st.phase);
+      btn.classList.toggle('done', pid < st.phase);
+    });
+
+    // Question clause highlight
+    document.querySelectorAll('.q-clause').forEach(sp => {
+      const ci = Number(sp.dataset.ci);
+      sp.classList.toggle('hl', st.hlClauses.includes(ci));
+    });
+
+    // Legend bar (only show symbols introduced up to current step; hidden at step 0)
+    const legendBar = document.getElementById('legendBar');
+    if (stepIdx === 0) {
+      legendBar.innerHTML = '';
+    } else {
+      const visibleItems = CONFIG.items.filter((_, idx) => {
+        const introStep = idx <= 1 ? 1 : (idx === 2 ? 2 : idx + 1);
+        return stepIdx >= introStep;
+      });
+      legendBar.innerHTML = visibleItems.map(it =>
+        `<span class="sym-badge" style="background:${it.soft}; color:${it.color}; border-color:${it.color};">${it.sym} ${it.name}</span>`
+      ).join('');
+    }
+
+    // Subtitle box (visually distinguishing verbatim quote vs thought)
+    const subBox = document.getElementById('subtitleBox');
+    let subHtml = '';
+    if (st.quote) subHtml += `<span class="sub-quote">${st.quote}</span>`;
+    if (st.thought) subHtml += `<span class="sub-thought">${st.thought}</span>`;
+    subBox.innerHTML = subHtml;
+
+    // Equation strip
+    const eqStrip = document.getElementById('eqStrip');
+    eqStrip.innerHTML = st.eq.map(c =>
+      `<span class="eq-chip" style="background:${c.bg}; color:${c.fg};">${c.text}</span>`
+    ).join('');
+
+    // Controls
+    document.getElementById('stepCounter').textContent = `${stepIdx} / ${CONFIG.steps.length - 1}`;
+    document.getElementById('prevBtn').disabled = stepIdx === 0;
+    document.getElementById('nextBtn').disabled = stepIdx === CONFIG.steps.length - 1;
+    document.getElementById('playBtn').textContent = state.playing ? '⏸' : '▶';
+
+    // Quiz bar handling (zero occlusion)
+    const quizBar = document.getElementById('quizBar');
+    if (st.quiz && !state.quizSolved[stepIdx]) {
+      state.quizActive = true;
+      quizBar.classList.add('show');
+      document.getElementById('quizQuestion').textContent = st.quiz.q;
+      document.getElementById('quizFeedback').textContent = '';
+      document.getElementById('quizFeedback').className = 'quiz-fb';
+      const opts = document.getElementById('quizOptions');
+      opts.innerHTML = st.quiz.options.map((op, i) =>
+        `<button class="quiz-btn" data-oi="${i}" type="button">${op.label}</button>`
+      ).join('');
+      opts.querySelectorAll('.quiz-btn').forEach(b => {
+        b.addEventListener('click', () => handleQuizChoice(stepIdx, Number(b.dataset.oi), b));
+      });
+    } else {
+      state.quizActive = false;
+      quizBar.classList.remove('show');
+    }
+
+    // Finish bar at last step
+    const finishBar = document.getElementById('finishBar');
+    finishBar.classList.toggle('show', stepIdx === CONFIG.steps.length - 1);
+  }
+
+  function handleQuizChoice(stepIdx, optIdx, btnEl) {
+    const q = CONFIG.steps[stepIdx].quiz;
+    const op = q.options[optIdx];
+    const fb = document.getElementById('quizFeedback');
+    if (op.ok) {
+      btnEl.classList.add('right');
+      fb.textContent = '🌟 ' + op.fb;
+      fb.className = 'quiz-fb ok';
+      playSfx('ding');
+      state.quizSolved[stepIdx] = true;
+      state.quizActive = false;
+      // Smoothly advance to next step via rAF wait
+      state.playing = true;
+      state.autoAdvanceWait = performance.now() + 950;
+      document.getElementById('playBtn').textContent = '⏸';
+    } else {
+      btnEl.classList.add('wrong');
+      fb.textContent = '💡 ' + op.fb;
+      fb.className = 'quiz-fb err';
+      playSfx('pop');
+    }
+  }
+
+  function updateSpeedBtn() {
+    document.getElementById('speedBtn').textContent = CONFIG.speeds[state.speedIdx].label;
+  }
+
+  // =========================================================
+  // 10. STEP NAVIGATION & CONFETTI
+  // =========================================================
+  function spawnConfetti() {
+    const colors = ['#f4711f', '#0aa5c9', '#8d5bd6', '#f0a500', '#e8467c', '#27a35e', '#2563eb'];
+    state.confettiParticles = [];
+    for (let i = 0; i < 85; i++) {
+      state.confettiParticles.push({
+        x: Math.random() * window.innerWidth,
+        y: -20 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 3.5,
+        vy: 2.2 + Math.random() * 3.8,
+        size: 6 + Math.random() * 6,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.2,
+        color: colors[i % colors.length],
+        life: 1
+      });
+    }
+  }
+
+  function updateConfetti(dt) {
+    const canvas = document.getElementById('confettiCanvas');
+    const ctx = canvas.getContext('2d');
+    if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!state.confettiParticles.length) return;
+
+    let alive = 0;
+    for (const pt of state.confettiParticles) {
+      pt.x += pt.vx * (dt * 60);
+      pt.y += pt.vy * (dt * 60);
+      pt.rot += pt.vrot * (dt * 60);
+      pt.vy += 0.035 * (dt * 60);
+      if (pt.y > canvas.height + 30) pt.life = 0;
+      if (pt.life > 0) {
+        alive++;
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(-pt.size / 2, -pt.size / 3, pt.size, pt.size * 0.65);
+        ctx.restore();
+      }
+    }
+    if (alive === 0) state.confettiParticles = [];
+  }
+
+  function goToStep(idx, autoPlay = false, speak = true) {
+    const target = Math.max(0, Math.min(CONFIG.steps.length - 1, idx));
+    state.stepIdx = target;
+    state.p = 0;
+    state.autoAdvanceWait = 0;
+    state.playing = autoPlay;
+    updateStepUI(target);
+    renderTrackA(target, 0);
+    renderTrackB(target, 0);
+
+    const st = CONFIG.steps[target];
+    if (st.sfx) playSfx(st.sfx);
+    if (target === CONFIG.steps.length - 1) spawnConfetti();
+    if (speak) speakStep(target);
+  }
+
+  // =========================================================
+  // 11. MAIN PURE-FUNCTION ANIMATION LOOP (rAF ONLY)
+  // =========================================================
+  function loop(ts) {
+    if (!state.lastFrameTs) state.lastFrameTs = ts;
+    const dt = Math.min(0.05, (ts - state.lastFrameTs) / 1000);
+    state.lastFrameTs = ts;
+
+    // Confetti physics
+    if (state.confettiParticles.length) updateConfetti(dt);
+
+    // Handle TTS rAF breath pause between chunks
+    if (ttsState.waitingPauseUntil > 0 && ts >= ttsState.waitingPauseUntil) {
+      ttsState.waitingPauseUntil = 0;
+      speakNextChunk(ttsState.activeToken);
+    }
+    // Handle TTS fallback timeout
+    if (!ttsState.done && ttsState.fallbackEndAt > 0 && ts >= ttsState.fallbackEndAt) {
+      ttsState.done = true;
+      ttsState.speaking = false;
+    }
+
+    // Advance step progress p (0..1)
+    const st = CONFIG.steps[state.stepIdx];
+    const speedObj = CONFIG.speeds[state.speedIdx];
+    if (state.p < 1) {
+      const rate = speedObj.animScale / Math.max(0.5, st.dur);
+      state.p = Math.min(1, state.p + dt * rate);
+      renderTrackA(state.stepIdx, state.p);
+      renderTrackB(state.stepIdx, state.p);
+    }
+
+    // Auto-advance when playing & animation finished & TTS finished & not blocked by unsolved quiz
+    if (state.playing && state.p >= 1) {
+      if (state.autoAdvanceWait > 0) {
+        if (ts >= state.autoAdvanceWait) {
+          state.autoAdvanceWait = 0;
+          if (state.stepIdx < CONFIG.steps.length - 1) {
+            goToStep(state.stepIdx + 1, true, true);
+          } else {
+            state.playing = false;
+            document.getElementById('playBtn').textContent = '▶';
+          }
+        }
+      } else if (state.quizActive) {
+        // Pause cleanly at interactive question while keeping full stage visible!
+        state.playing = false;
+        document.getElementById('playBtn').textContent = '▶';
+      } else if (ttsState.done) {
+        if (state.stepIdx < CONFIG.steps.length - 1) {
+          state.autoAdvanceWait = ts + 320;
+        } else {
+          state.playing = false;
+          document.getElementById('playBtn').textContent = '▶';
+        }
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  // =========================================================
+  // 12. EVENT LISTENERS & PRACTICE CHALLENGE
+  // =========================================================
+  document.getElementById('playBtn').addEventListener('click', () => {
+    getAudioCtx();
+    if (state.playing) {
+      state.playing = false;
+      cancelTTS();
+      document.getElementById('playBtn').textContent = '▶';
+    } else {
+      if (state.stepIdx === CONFIG.steps.length - 1 && state.p >= 1) {
+        goToStep(0, true, true);
+      } else {
+        state.playing = true;
+        document.getElementById('playBtn').textContent = '⏸';
+        if (state.p >= 1 || ttsState.done) {
+          speakStep(state.stepIdx);
+        }
+      }
+    }
+  });
+
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    getAudioCtx();
+    if (state.stepIdx > 0) goToStep(state.stepIdx - 1, false, true);
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    getAudioCtx();
+    if (state.stepIdx < CONFIG.steps.length - 1) goToStep(state.stepIdx + 1, false, true);
+  });
+
+  document.getElementById('replayBtn').addEventListener('click', () => {
+    getAudioCtx();
+    state.quizSolved = {};
+    goToStep(0, true, true);
+  });
+
+  document.getElementById('quizSkipBtn').addEventListener('click', () => {
+    state.quizSolved[state.stepIdx] = true;
+    state.quizActive = false;
+    document.getElementById('quizBar').classList.remove('show');
+    if (state.stepIdx < CONFIG.steps.length - 1) {
+      goToStep(state.stepIdx + 1, true, true);
+    }
+  });
+
+  // Triple Safeguard #3: Instant speed change re-speaks current step immediately!
+  document.getElementById('speedBtn').addEventListener('click', () => {
+    getAudioCtx();
+    state.speedIdx = (state.speedIdx + 1) % CONFIG.speeds.length;
+    updateSpeedBtn();
+    speakStep(state.stepIdx);
+  });
+
+  document.getElementById('muteBtn').addEventListener('click', () => {
+    state.muted = !state.muted;
+    const btn = document.getElementById('muteBtn');
+    btn.textContent = state.muted ? '🔇 已靜音' : '🔊 聲音開';
+    btn.classList.toggle('muted', state.muted);
+    if (state.muted) cancelTTS();
+    else speakStep(state.stepIdx);
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      document.getElementById('playBtn').click();
+    } else if (e.code === 'ArrowRight') {
+      e.preventDefault();
+      document.getElementById('nextBtn').click();
+    } else if (e.code === 'ArrowLeft') {
+      e.preventDefault();
+      document.getElementById('prevBtn').click();
+    } else if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault();
+      document.getElementById('replayBtn').click();
+    }
+  });
+
+  // Practice Challenge Handlers
+  document.getElementById('openPracticeBtn').addEventListener('click', () => {
+    const pp = document.getElementById('practicePanel');
+    pp.classList.add('show');
+    pp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  document.getElementById('closePracticeBtn').addEventListener('click', () => {
+    document.getElementById('practicePanel').classList.remove('show');
+  });
+  document.getElementById('toggleHintBtn').addEventListener('click', () => {
+    document.getElementById('pHintBox').classList.toggle('show');
+  });
+  document.getElementById('checkPracticeBtn').addEventListener('click', () => {
+    const expected = [6, 2, 10, 32, 4, 28];
+    let allOk = true;
+    expected.forEach((ans, i) => {
+      const inp = document.getElementById('pi' + (i + 1));
+      const v = Number(inp.value.trim());
+      if (inp.value.trim() !== '' && v === ans) {
+        inp.classList.remove('bad');
+        inp.classList.add('ok');
+      } else {
+        inp.classList.remove('ok');
+        inp.classList.add('bad');
+        allOk = false;
+      }
+    });
+    const msg = document.getElementById('pMsg');
+    if (allOk) {
+      msg.textContent = '';
+      document.getElementById('pVerifyBox').classList.add('show');
+      playSfx('chord');
+      spawnConfetti();
+    } else {
+      msg.textContent = '💡 紅色方框仲有少少誤差，可以撳「✏️ 睇草稿提示」再計一次！';
+      playSfx('pop');
+    }
+  });
+
+  // =========================================================
+  // 13. BOOT
+  // =========================================================
+  initStaticUI();
+  goToStep(0, false, false);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
