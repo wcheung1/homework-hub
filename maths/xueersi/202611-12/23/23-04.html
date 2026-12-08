@@ -949,6 +949,7 @@ const state = {
   stepStartTs: 0,
   audioCtx: null,
   hkVoice: null,
+  ttsActiveUtterance: null,
   practiceIdx: 0,
   practiceSolved: false
 };
@@ -1019,17 +1020,24 @@ function playSfx(type) {
 /* =========================================================================
    CANTONESE TTS ENGINE (異讀校準 + 兩/二規則 + iPad 三重慢速保險)
    ========================================================================= */
-function loadVoices() {
-  if (!('speechSynthesis' in window)) return;
+let cachedHKVoice = null;
+function pickHKVoice() {
+  if (!('speechSynthesis' in window)) return null;
   const voices = window.speechSynthesis.getVoices() || [];
-  state.hkVoice =
-    voices.find(v => /zh[-_]HK/i.test(v.lang)) ||
-    voices.find(v => /cantonese|hong kong|粵|廣東/i.test(v.name)) ||
-    voices.find(v => /zh/i.test(v.lang)) || null;
+  if (!voices.length) return cachedHKVoice;
+  cachedHKVoice =
+    voices.find(v => /^zh[-_]HK$/i.test(v.lang) && /sinji|sin-ji|siri|ting|yue|cantonese|香港/i.test(v.name)) ||
+    voices.find(v => /^zh[-_]HK$/i.test(v.lang)) ||
+    voices.find(v => /yue/i.test(v.lang)) ||
+    voices.find(v => /hong kong|cantonese|粵|廣東/i.test(v.name)) ||
+    voices.find(v => /^zh/i.test(v.lang)) ||
+    null;
+  state.hkVoice = cachedHKVoice;
+  return cachedHKVoice;
 }
 if ('speechSynthesis' in window) {
-  loadVoices();
-  window.speechSynthesis.onvoiceschanged = loadVoices;
+  pickHKVoice();
+  window.speechSynthesis.onvoiceschanged = () => { pickHKVoice(); };
 }
 
 function cleanForTTS(raw) {
@@ -1052,6 +1060,7 @@ function cleanForTTS(raw) {
 
 function stopSpeech() {
   state.speechToken++;
+  state.ttsActiveUtterance = null;
   if (state.waitRaf) { cancelAnimationFrame(state.waitRaf); state.waitRaf = null; }
   if ('speechSynthesis' in window) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
@@ -1099,7 +1108,7 @@ function speakStep(stepObj, onComplete) {
     return;
   }
 
-  loadVoices();
+  pickHKVoice();
   const useChunking = spd.val <= 0.75;
   const chunks = useChunking ? splitChunksForSlowMode(clean) : [clean];
   let idx = 0;
@@ -1118,11 +1127,13 @@ function speakStep(stepObj, onComplete) {
     if (token !== state.speechToken || finished) return;
     if (idx >= chunks.length) { finishOnce(); return; }
     const u = new SpeechSynthesisUtterance(chunks[idx]);
+    const voice = pickHKVoice();
     // 嚴格次序：先設 lang 與 voice，最後才設 rate（iPadOS 防失效關鍵）
     u.lang = 'zh-HK';
-    if (state.hkVoice) u.voice = state.hkVoice;
+    if (voice) u.voice = voice;
     u.rate = IS_IOS ? spd.iosRate : spd.val;
     u.pitch = 1.02;
+    u.volume = 1.0;
 
     const myIdx = idx;
     const chunkStart = performance.now();
@@ -1145,6 +1156,7 @@ function speakStep(stepObj, onComplete) {
     u.onend = proceed;
     u.onerror = proceed;
 
+    state.ttsActiveUtterance = u;
     try {
       window.speechSynthesis.speak(u);
     } catch (e) {

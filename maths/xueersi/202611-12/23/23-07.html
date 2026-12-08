@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="zh-Hant-HK">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -767,8 +767,8 @@ const CONFIG = {
   },
   defaultSpeed: 0.75,
   speeds: [
-    { val: 0.6,  label: '🐌 0.6x 超慢', iosRate: 0.45, stdRate: 0.62, pauseMs: 450 },
-    { val: 0.75, label: '🐢 0.75x 適中', iosRate: 0.62, stdRate: 0.76, pauseMs: 250 },
+    { val: 0.6,  label: '🐌 0.6x 超慢', iosRate: 0.45, stdRate: 0.60, pauseMs: 450 },
+    { val: 0.75, label: '🐢 0.75x 適中', iosRate: 0.62, stdRate: 0.75, pauseMs: 250 },
     { val: 1.0,  label: '🚶 1.0x 正常', iosRate: 0.92, stdRate: 1.00, pauseMs: 0   },
     { val: 1.2,  label: '🏃 1.2x 較快', iosRate: 1.15, stdRate: 1.20, pauseMs: 0   }
   ],
@@ -954,6 +954,7 @@ const state = {
   waitingClausePause: false,
   fallbackTimerRemaining: 0,
   onSpeechFinishCb: null,
+  ttsActiveUtterance: null,
   celebrated: false,
   practiceIdx: 0,
   practiceMode: false
@@ -966,19 +967,22 @@ const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 let cachedHKVoice = null;
-function loadHKVoice() {
+function pickHKVoice() {
   if (!('speechSynthesis' in window)) return null;
   const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return cachedHKVoice;
   cachedHKVoice =
+    voices.find(v => /^zh[-_]HK$/i.test(v.lang) && /sinji|sin-ji|siri|ting|yue|cantonese|香港/i.test(v.name)) ||
     voices.find(v => /^zh[-_]HK$/i.test(v.lang)) ||
-    voices.find(v => /cantonese|sinji|sin-ji|香港|粵/i.test(v.name)) ||
-    voices.find(v => /zh/i.test(v.lang)) ||
+    voices.find(v => /yue/i.test(v.lang)) ||
+    voices.find(v => /hong kong|cantonese|粵|廣東/i.test(v.name)) ||
+    voices.find(v => /^zh/i.test(v.lang)) ||
     null;
   return cachedHKVoice;
 }
 if ('speechSynthesis' in window) {
-  loadHKVoice();
-  window.speechSynthesis.onvoiceschanged = loadHKVoice;
+  pickHKVoice();
+  window.speechSynthesis.onvoiceschanged = () => { pickHKVoice(); };
 }
 
 function cleanForTTS(raw) {
@@ -1018,6 +1022,7 @@ function stopSpeech() {
   state.clauseQueue = [];
   state.fallbackTimerRemaining = 0;
   state.onSpeechFinishCb = null;
+  state.ttsActiveUtterance = null;
   if ('speechSynthesis' in window) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
@@ -1070,12 +1075,13 @@ function speakNextClause(gen) {
   const sp = CONFIG.speeds[state.speedIdx];
   const txt = state.clauseQueue[state.clauseIndex];
   const u = new SpeechSynthesisUtterance(txt);
-  const voice = cachedHKVoice || loadHKVoice();
+  const voice = pickHKVoice();
   // 先設 lang 與 voice，再設 rate（iPadOS 慢速校準）
   u.lang = 'zh-HK';
   if (voice) u.voice = voice;
   u.rate = isIOS ? sp.iosRate : sp.stdRate;
   u.pitch = 1.02;
+  u.volume = 1.0;
 
   u.onend = () => {
     if (gen !== state.speechGen) return;
@@ -1094,6 +1100,7 @@ function speakNextClause(gen) {
     speakNextClause(gen);
   };
 
+  state.ttsActiveUtterance = u;
   try {
     window.speechSynthesis.speak(u);
   } catch (e) {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="zh-Hant-HK">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -982,18 +982,23 @@
   ========================================================= */
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                 (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  let hkVoice = null;
-  function loadVoices() {
-    if (!('speechSynthesis' in window)) return;
-    const vs = window.speechSynthesis.getVoices() || [];
-    hkVoice = vs.find(v => /zh[-_]?HK/i.test(v.lang)) ||
-              vs.find(v => /cantonese|hong\s*kong|sin-?ji|sinji/i.test(v.name)) ||
-              vs.find(v => /zh[-_]?TW/i.test(v.lang)) ||
-              vs.find(v => /^zh/i.test(v.lang)) || null;
+  let cachedHKVoice = null;
+  function pickHKVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return cachedHKVoice;
+    cachedHKVoice =
+      voices.find(v => /^zh[-_]HK$/i.test(v.lang) && /sinji|sin-ji|siri|ting|yue|cantonese|香港/i.test(v.name)) ||
+      voices.find(v => /^zh[-_]HK$/i.test(v.lang)) ||
+      voices.find(v => /yue/i.test(v.lang)) ||
+      voices.find(v => /hong kong|cantonese|粵|廣東/i.test(v.name)) ||
+      voices.find(v => /^zh/i.test(v.lang)) ||
+      null;
+    return cachedHKVoice;
   }
-  loadVoices();
-  if ('speechSynthesis' in window && 'onvoiceschanged' in window.speechSynthesis) {
-    window.speechSynthesis.onvoiceschanged = loadVoices;
+  if ('speechSynthesis' in window) {
+    pickHKVoice();
+    window.speechSynthesis.onvoiceschanged = () => { pickHKVoice(); };
   }
 
   function cleanForTTS(raw) {
@@ -1034,7 +1039,8 @@
     active: false,
     done: false,
     pauseLeftMs: 0,
-    watchdogMs: 0
+    watchdogMs: 0,
+    activeUtterance: null
   };
 
   function stopTTS() {
@@ -1044,6 +1050,7 @@
     tts.clauses = [];
     tts.pauseLeftMs = 0;
     tts.watchdogMs = 0;
+    tts.activeUtterance = null;
     if ('speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch (e) {}
     }
@@ -1069,7 +1076,7 @@
       return;
     }
 
-    loadVoices();
+    pickHKVoice();
     tts.clauses = sc.val <= 0.75 ? splitClauses(cleaned) : [cleaned];
     tts.idx = 0;
     tts.pauseLeftMs = 0;
@@ -1086,11 +1093,13 @@
     const sc = getSpeedCfg();
     const phrase = tts.clauses[tts.idx];
     const u = new SpeechSynthesisUtterance(phrase);
+    const voice = pickHKVoice();
     // 必須先設 lang 與 voice，再設 rate（iPad Safari 規則）
     u.lang = 'zh-HK';
-    if (hkVoice) u.voice = hkVoice;
+    if (voice) u.voice = voice;
     u.rate = isIOS ? sc.iosRate : sc.deskRate;
     u.pitch = 1.02;
+    u.volume = 1.0;
 
     // 防卡死安全超時（純 RAF 扣減）
     tts.watchdogMs = Math.max(2600, (phrase.length * 360) / sc.val + 1800);
@@ -1115,6 +1124,7 @@
       tts.active = false;
       tts.done = true;
     };
+    tts.activeUtterance = u;
     try {
       window.speechSynthesis.speak(u);
     } catch (e) {
