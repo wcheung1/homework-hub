@@ -1,0 +1,2526 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>拓展練習 6｜公交車全程收入（香港廣東話互動視覺化教學）</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --border: #dce4f0;
+    --primary: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --orange: #f4711f;
+    --teal: #0aa5c9;
+    --purple: #8d5bd6;
+    --amber: #f0a500;
+    --rose: #e8467c;
+    --green: #33b26a;
+    --paper: #fffdf5;
+    --paper-grid: #ece6d4;
+    --pen: #1e3a8a;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang HK", "PingFang TC", "Hiragino Sans GB", "Microsoft JhengHei", sans-serif;
+    overflow: hidden;
+  }
+
+  .app {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 6px 10px 8px;
+    gap: 6px;
+  }
+
+  /* ── Top Compact Header (38-44px) ── */
+  .topbar {
+    flex: 0 0 auto;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px 10px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    position: relative;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .brand-badge {
+    background: #1e3a8a;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+
+  .phase-tabs {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .phase-tabs::-webkit-scrollbar { display: none; }
+
+  .phase-tab {
+    border: 1.5px solid var(--border);
+    background: #f8fafc;
+    color: #475569;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.18s ease;
+  }
+  .phase-tab:hover { background: #eef2ff; border-color: #93c5fd; }
+  .phase-tab.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(29, 78, 216, 0.28);
+  }
+  .phase-tab.master-tab {
+    border-color: #d8b4fe;
+    color: #6b21a8;
+    background: #faf5ff;
+  }
+  .phase-tab.master-tab.active {
+    background: linear-gradient(135deg, #7c3aed, #a855f7);
+    border-color: #7c3aed;
+    color: #fff;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .mini-btn {
+    border: 1.5px solid var(--border);
+    background: #f8fafc;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+  }
+  .mini-btn:active { transform: scale(0.96); }
+  .mini-btn.muted { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
+
+  .voice-badge {
+    border: 1.5px solid #86efac;
+    background: #f0fdf4;
+    color: #15803d;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    min-height: 30px;
+  }
+  .voice-badge.warn {
+    border-color: #fcd34d;
+    background: #fffbeb;
+    color: #b45309;
+  }
+
+  .voice-tip {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 10px;
+    z-index: 40;
+    background: #1e293b;
+    color: #f8fafc;
+    font-size: 12.5px;
+    line-height: 1.45;
+    padding: 7px 12px;
+    border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+    max-width: 440px;
+    display: none;
+  }
+  .voice-tip.show { display: block; }
+
+  /* ── Question Card ── */
+  .q-card {
+    flex: 0 0 auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 14px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    position: relative;
+  }
+
+  .q-top-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .q-text {
+    font-size: 19px;
+    line-height: 1.6;
+    font-weight: 600;
+    color: #1e293b;
+    flex: 1 1 auto;
+  }
+
+  .q-clause {
+    display: inline;
+    padding: 2px 3px;
+    border-radius: 6px;
+    transition: background-color 0.2s, box-shadow 0.2s;
+  }
+  .q-clause.active {
+    background: #fef08a;
+    box-shadow: inset 0 -3px 0 #f4711f;
+    color: #0f172a;
+    font-weight: 800;
+  }
+  .q-clause.done {
+    background: #f1f5f9;
+  }
+
+  .sup-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 5px;
+    vertical-align: super;
+    margin: 0 2px;
+    color: #fff;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: opacity 0.22s, transform 0.22s;
+    pointer-events: none;
+  }
+  .sup-tag.show {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .q-right-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .en-toggle {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .en-toggle.active { background: #1e293b; color: #fff; border-color: #1e293b; }
+
+  .q-en {
+    display: none;
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px dashed #e2e8f0;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: #475569;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  .q-en.show { display: block; }
+
+  .ans-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 3px 10px;
+    font-size: 16px;
+    font-weight: 800;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .ans-pill.filled {
+    background: #f0fdf4;
+    border-color: #33b26a;
+    color: #15803d;
+  }
+  .ans-slot {
+    display: inline-block;
+    min-width: 44px;
+    text-align: center;
+    border-bottom: 2.5px solid #1e3a8a;
+    font-size: 20px;
+    font-weight: 900;
+    color: #15803d;
+    line-height: 1.1;
+    padding: 0 3px;
+  }
+
+  /* ── Dual-Track Main Stage ── */
+  .stage-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.32fr 1fr;
+    gap: 8px;
+    position: relative;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+
+  .panel.paper-panel {
+    background: var(--paper);
+    border-color: #e5dcc5;
+  }
+
+  .panel-hdr {
+    flex: 0 0 auto;
+    height: 28px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 800;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+    color: #334155;
+    background: rgba(248, 250, 252, 0.85);
+  }
+  .panel.paper-panel .panel-hdr {
+    background: #faf4e1;
+    color: #78350f;
+    border-bottom-color: #e8dec2;
+  }
+
+  .panel-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    position: relative;
+  }
+
+  .panel-body svg {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    display: block;
+  }
+
+  /* ── Bottom Subtitle / Inline Quiz Area ── */
+  .bottom-dock {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .narration-box {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 14px;
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  }
+
+  .narration-box.quiz-mode {
+    background: #fffbeb;
+    border-color: #f59e0b;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+
+  .subtitle-text {
+    font-size: 17.5px;
+    line-height: 1.45;
+    font-weight: 600;
+    color: #0f172a;
+    flex: 1 1 auto;
+  }
+
+  .quote-chip {
+    display: inline;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+    border-radius: 6px;
+    padding: 1px 6px;
+    margin-right: 6px;
+    font-weight: 800;
+  }
+
+  .mnemonic-banner {
+    display: none;
+    background: linear-gradient(90deg, #f0fdf4, #eff6ff);
+    border: 1.5px solid #33b26a;
+    border-radius: 10px;
+    padding: 5px 12px;
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #166534;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .mnemonic-banner.show { display: flex; }
+
+  /* ── Inline Non-Blocking Quiz Bar ── */
+  .quiz-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .quiz-q {
+    font-size: 17px;
+    font-weight: 800;
+    color: #92400e;
+  }
+  .quiz-skip-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .quiz-skip-btn.go-next {
+    background: #16a34a;
+    border-color: #15803d;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(22, 163, 74, 0.32);
+  }
+
+  .quiz-opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .quiz-opt {
+    flex: 1 1 180px;
+    min-height: 40px;
+    border: 2px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 16.5px;
+    font-weight: 800;
+    padding: 6px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform 0.12s, background-color 0.15s, border-color 0.15s;
+  }
+  .quiz-opt:active { transform: scale(0.98); }
+  .quiz-opt.correct { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .quiz-opt.wrong { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+  .quiz-fb {
+    font-size: 15.5px;
+    font-weight: 700;
+    min-height: 20px;
+  }
+  .quiz-fb.ok { color: #15803d; }
+  .quiz-fb.err { color: #b91c1c; }
+
+  /* ── Controls Bar ── */
+  .controls-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 5px 12px;
+  }
+
+  .ctrl-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .round-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s, background-color 0.15s;
+  }
+  .round-btn:active { transform: scale(0.94); }
+  .round-btn.play-btn {
+    width: 48px;
+    height: 48px;
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    font-size: 20px;
+    box-shadow: 0 3px 10px rgba(29, 78, 216, 0.3);
+  }
+  .round-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .step-progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .step-counter {
+    font-size: 14px;
+    font-weight: 800;
+    color: #475569;
+    white-space: nowrap;
+  }
+
+  .dots {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #cbd5e1;
+    cursor: pointer;
+    border: none;
+    padding: 0;
+    transition: transform 0.15s, background-color 0.15s;
+  }
+  .dot.done { background: #93c5fd; }
+  .dot.active { background: var(--primary); transform: scale(1.3); }
+  .dot.master { background: #e9d5ff; }
+  .dot.master.active { background: #7c3aed; }
+
+  .ctrl-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .challenge-btn {
+    display: none;
+    border: none;
+    background: linear-gradient(135deg, #f4711f, #e8467c);
+    color: #fff;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(232, 70, 124, 0.3);
+    white-space: nowrap;
+  }
+  .challenge-btn.show { display: inline-flex; align-items: center; gap: 5px; }
+
+  .kbd-hint {
+    font-size: 12px;
+    color: #94a3b8;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* ── Confetti Canvas ── */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 60;
+  }
+
+  /* ── Practice Similar Question Drawer / Overlay (Only opened when clicking 挑戰類似題) ── */
+  .practice-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(15, 23, 42, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  .practice-overlay.show { display: flex; }
+
+  .practice-card {
+    background: #fff;
+    border-radius: 18px;
+    width: 100%;
+    max-width: 740px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    padding: 18px 20px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .practice-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .practice-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: #1e3a8a;
+  }
+  .close-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .practice-q {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 18.5px;
+    line-height: 1.55;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .practice-hint-box {
+    display: none;
+    background: var(--paper);
+    border: 1.5px dashed #d97706;
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+  .practice-hint-box.show { display: block; }
+
+  .practice-verify-box {
+    display: none;
+    background: #f0fdf4;
+    border: 1.5px solid #33b26a;
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+  .practice-verify-box.show { display: block; }
+
+  @media (pointer: coarse) {
+    .kbd-hint { display: none; }
+  }
+
+  @media (max-width: 820px) {
+    html, body { overflow: auto; height: auto; }
+    .app { height: auto; min-height: 100dvh; }
+    .stage-grid { grid-template-columns: 1fr; }
+    .panel-body { min-height: 270px; }
+    .q-text { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">拓展練習 6</span>
+      <span>公交車全程收入</span>
+    </div>
+
+    <nav class="phase-tabs" id="phaseTabs" aria-label="解題階段"></nav>
+
+    <div class="top-actions">
+      <button class="mini-btn" id="speedBtn" type="button" title="切換語速">🐢 0.75x 適中</button>
+      <button class="mini-btn" id="muteBtn" type="button" title="靜音開關">🔊 有聲</button>
+      <button class="voice-badge" id="voiceBadge" type="button" title="粵語聲線狀態">✓ 粵語</button>
+    </div>
+
+    <div class="voice-tip" id="voiceTip"></div>
+  </header>
+
+  <!-- Question Card -->
+  <section class="q-card">
+    <div class="q-top-row">
+      <div class="q-text" id="qText">
+        <span class="q-clause" data-clause="0">公交車在<span class="sup-tag" id="supA" style="background:#f4711f">A</span>第一站有 15 位乘客<span class="sup-tag" id="supUp1" style="background:#f4711f">↑</span>上車，</span><span class="q-clause" data-clause="1">到達<span class="sup-tag" id="supB" style="background:#0aa5c9">B</span>第二站後，有 10 位乘客<span class="sup-tag" id="supDn" style="background:#e8467c">↓</span>下車，</span><span class="q-clause" data-clause="2">同時有 15 位乘客<span class="sup-tag" id="supUp2" style="background:#0aa5c9">↑</span>上車，</span><span class="q-clause" data-clause="3">然後到達<span class="sup-tag" id="supE" style="background:#33b26a">E</span>終點站。</span><span class="q-clause" data-clause="4">若車費是每位乘客<span class="sup-tag" id="supFee" style="background:#f0a500">$2</span> 2 元，</span><span class="q-clause" data-clause="5">問公交車全程收入是多少元？</span>
+      </div>
+      <div class="q-right-tools">
+        <div class="ans-pill" id="ansPill">
+          <span>答：</span><span class="ans-slot" id="ansSlot">&nbsp;</span><span>元</span>
+        </div>
+        <button class="en-toggle" id="enToggle" type="button">EN</button>
+      </div>
+    </div>
+    <div class="q-en" id="qEn">
+      At the first stop of the bus, 15 passengers board the bus. Upon reaching the second stop, 10 passengers disembark, while at the same time, 15 passengers board the bus. The bus then arrives at the final stop. If the fare per passenger is 2 dollars, what is the total revenue of the bus for the entire trip?
+    </div>
+  </section>
+
+  <!-- Dual-Track Stage -->
+  <main class="stage-grid">
+    <!-- Track A: Concrete Visual Animation -->
+    <section class="panel">
+      <div class="panel-hdr">
+        <span id="stageALabel">🚌 具象理解舞台（睇清上落車同錢箱）</span>
+        <span id="stageATag" style="color:#64748b;font-weight:700;">小一至小二視覺圖解</span>
+      </div>
+      <div class="panel-body">
+        <svg id="svgStageA" viewBox="0 0 640 420" preserveAspectRatio="xMidYMid meet" aria-label="具象動畫舞台"></svg>
+      </div>
+    </section>
+
+    <!-- Track B: Pencil Scratchpad -->
+    <section class="panel paper-panel">
+      <div class="panel-hdr">
+        <span>✏️ 實戰鉛筆算草紙（最快落筆・零混淆）</span>
+        <span style="color:#92400e;font-weight:700;">一枝鉛筆搞掂</span>
+      </div>
+      <div class="panel-body">
+        <svg id="svgStageB" viewBox="0 0 460 420" preserveAspectRatio="xMidYMid meet" aria-label="實戰鉛筆算草紙"></svg>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Dock: Narration / Inline Quiz + Controls -->
+  <footer class="bottom-dock">
+    <div class="mnemonic-banner" id="mnemonicBanner">
+      <span>💡 考場口訣：上車即收錢，落車唔退錢；數晒上車人，連加計車費！</span>
+      <button class="challenge-btn show" id="bannerChallengeBtn" type="button">🎯 挑戰類似題</button>
+    </div>
+
+    <div class="narration-box" id="narrationBox">
+      <div class="subtitle-text" id="subtitleText"></div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="ctrl-left">
+        <button class="round-btn" id="prevBtn" type="button" title="上一步" aria-label="上一步">⏮</button>
+        <button class="round-btn play-btn" id="playBtn" type="button" title="播放或暫停" aria-label="播放或暫停">▶</button>
+        <button class="round-btn" id="nextBtn" type="button" title="下一步" aria-label="下一步">⏭</button>
+        <button class="round-btn" id="replayBtn" type="button" title="重播此步" aria-label="重播">🔄</button>
+      </div>
+
+      <div class="step-progress">
+        <span class="step-counter" id="stepCounter">第 1 / 11 步</span>
+        <div class="dots" id="stepDots"></div>
+      </div>
+
+      <div class="ctrl-right">
+        <span class="kbd-hint">空白鍵：播/停　←/→：上/下一步</span>
+        <button class="challenge-btn" id="challengeBtn" type="button">🎯 挑戰類似題</button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- Practice Similar Question Overlay (Only when user clicks 挑戰類似題) -->
+<div class="practice-overlay" id="practiceOverlay" role="dialog" aria-modal="true" aria-label="挑戰類似題">
+  <div class="practice-card">
+    <div class="practice-hdr">
+      <div class="practice-title">🎯 實戰類似題（自己用草稿紙計吓！）</div>
+      <button class="close-btn" id="closePracticeBtn" type="button" aria-label="關閉">✕</button>
+    </div>
+
+    <div class="practice-q" id="practiceQText">
+      小巴在第一站有 12 位乘客上車，到達第二站後，有 8 位乘客下車，同時有 12 位乘客上車，然後到達終點站。若車費是每位乘客 2 元，問小巴全程收入是多少元？
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button class="mini-btn" id="practiceHintBtn" type="button" style="background:#fef3c7;border-color:#f59e0b;color:#92400e;">✏️ 睇草稿提示</button>
+      <span style="font-size:13.5px;color:#64748b;font-weight:600;">試吓唔睇公仔，直接用符號算草計出答案！</span>
+    </div>
+
+    <div class="practice-hint-box" id="practiceHintBox">
+      <svg viewBox="0 0 560 120" style="width:100%;height:auto;max-height:115px;display:block;">
+        <rect x="2" y="2" width="556" height="116" rx="10" fill="#fffdf5" stroke="#e5dcc5" stroke-width="2"/>
+        <text x="20" y="34" font-size="22" font-weight="800" fill="#f4711f">A : ↑12</text>
+        <line x1="60" y1="40" x2="105" y2="40" stroke="#f4711f" stroke-width="3" stroke-linecap="round"/>
+        <text x="155" y="34" font-size="22" font-weight="800" fill="#94a3b8">B : ↓8</text>
+        <line x1="192" y1="42" x2="230" y2="14" stroke="#e8467c" stroke-width="3.5" stroke-linecap="round"/>
+        <text x="242" y="34" font-size="22" font-weight="800" fill="#0aa5c9">↑12</text>
+        <line x1="258" y1="40" x2="296" y2="40" stroke="#0aa5c9" stroke-width="3" stroke-linecap="round"/>
+        <text x="340" y="34" font-size="22" font-weight="800" fill="#33b26a">E : ↑0</text>
+        <line x1="18" y1="56" x2="540" y2="56" stroke="#e2d9c2" stroke-width="1.5" stroke-dasharray="5,5"/>
+        <text x="20" y="92" font-size="22" font-weight="800" fill="#8d5bd6">上車：12 + 12 = 24</text>
+        <text x="285" y="92" font-size="22" font-weight="800" fill="#f0a500">收：$24 + $24 = ?</text>
+      </svg>
+    </div>
+
+    <div class="quiz-opts" id="practiceOpts"></div>
+    <div class="quiz-fb" id="practiceFb"></div>
+
+    <div class="practice-verify-box" id="practiceVerifyBox">
+      <div style="font-size:15.5px;font-weight:800;color:#15803d;margin-bottom:6px;">🎉 實物錢箱驗證（完全正確！）</div>
+      <svg viewBox="0 0 600 132" style="width:100%;height:auto;max-height:132px;display:block;">
+        <rect x="10" y="10" width="165" height="92" rx="12" fill="#fff7ed" stroke="#f4711f" stroke-width="2.5"/>
+        <text x="92" y="35" text-anchor="middle" font-size="15" font-weight="800" fill="#c2410c">第一站上 12 位</text>
+        <text x="92" y="62" text-anchor="middle" font-size="18" font-weight="900" fill="#f4711f">12 + 12 = $24</text>
+        <text x="92" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#9a3412">🔒 鎖入錢箱</text>
+
+        <rect x="195" y="20" width="120" height="72" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,4"/>
+        <text x="255" y="48" text-anchor="middle" font-size="14" font-weight="800" fill="#64748b">落車 8 位</text>
+        <text x="255" y="72" text-anchor="middle" font-size="14" font-weight="800" fill="#e8467c">唔退錢！</text>
+        <line x1="205" y1="84" x2="305" y2="28" stroke="#e8467c" stroke-width="3" opacity="0.7"/>
+
+        <rect x="335" y="10" width="165" height="92" rx="12" fill="#ecfeff" stroke="#0aa5c9" stroke-width="2.5"/>
+        <text x="417" y="35" text-anchor="middle" font-size="15" font-weight="800" fill="#0e7490">第二站上 12 位</text>
+        <text x="417" y="62" text-anchor="middle" font-size="18" font-weight="900" fill="#0aa5c9">一模一樣 $24</text>
+        <text x="417" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#155e75">🔒 再鎖入錢箱</text>
+
+        <text x="548" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#15803d">合共</text>
+        <text x="548" y="80" text-anchor="middle" font-size="26" font-weight="900" fill="#15803d">$48</text>
+        <text x="300" y="124" text-anchor="middle" font-size="14" font-weight="800" fill="#166534">總付費人數：12 + 12 = 24 位　→　總收入：24 + 24 = 48 元！</text>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     集中 CONFIG（題目數據、階段、步驟、異讀映射表、語速與配色）
+     ============================================================ */
+  const CONFIG = {
+    COLORS: ['#f4711f', '#0aa5c9', '#8d5bd6', '#f0a500', '#e8467c', '#33b26a'],
+    SPEEDS: [
+      { key: '0.6x',  label: '🐌 0.6x 超慢', iosRate: 0.45, stdRate: 0.60, pauseMs: 450, animScale: 0.78 },
+      { key: '0.75x', label: '🐢 0.75x 適中', iosRate: 0.62, stdRate: 0.75, pauseMs: 250, animScale: 0.92 },
+      { key: '1.0x',  label: '🚶 1.0x 正常', iosRate: 0.92, stdRate: 1.00, pauseMs: 0,   animScale: 1.08 },
+      { key: '1.2x',  label: '🏃 1.2x 較快', iosRate: 1.15, stdRate: 1.20, pauseMs: 0,   animScale: 1.28 }
+    ],
+    DEFAULT_SPEED_IDX: 1, // 固定預設 0.75x
+
+    HETERO_MAP: [
+      ['第一名', '第一明'],
+      ['第二名', '第二明'],
+      ['第幾名', '第幾明'],
+      ['最後一名', '最後一明'],
+      ['一排', '一牌'],
+      ['兩排', '兩牌'],
+      ['數一數', '嫂一嫂'],
+      ['數清楚', '嫂清楚'],
+      ['數晒', '嫂晒'],
+      ['數吓', '嫂吓'],
+      ['點數', '點嫂'],
+      ['畫走', '劃走'],
+      ['畫條', '劃條'],
+      ['畫個', '劃個'],
+      ['畫斜線', '劃斜線'],
+      ['畫底線', '劃底線'],
+      ['畫出', '劃出'],
+      ['畫好', '劃好'],
+      ['重複', '蟲複']
+    ],
+
+    PHASES: [
+      { id: 0, title: '1. 順讀記條件', startStep: 0, isMaster: false },
+      { id: 1, title: '2. 破陷阱計人數', startStep: 7, isMaster: false },
+      { id: 2, title: '3. 連加寫答案', startStep: 8, isMaster: false },
+      { id: 3, title: '✨ 高手思維', startStep: 9, isMaster: true }
+    ],
+
+    STEPS: [
+      {
+        id: 0, phase: 0, clause: -1, durationMs: 2200,
+        quotePrefix: '', quote: '',
+        explain: '今日一齊睇拓展練習 6！呢題有個巴士大陷阱，按播放一齊拆解啦！',
+        sfx: null
+      },
+      {
+        id: 1, phase: 0, clause: 0, durationMs: 3600,
+        quotePrefix: '題目話：',
+        quote: '公交車在第一站有 15 位乘客上車，',
+        explain: '喺草稿紙速記第一站上 15 位，劃底線打包，每人一上車就俾錢！',
+        sfx: 'pop'
+      },
+      {
+        id: 2, phase: 0, clause: 1, durationMs: 3600,
+        quotePrefix: '題目跟住話：',
+        quote: '到達第二站後，有 10 位乘客下車，',
+        explain: '車到第二站，10 位乘客落車行開，草稿紙先順手記低落 10 位。',
+        sfx: 'whoosh'
+      },
+      {
+        id: 3, phase: 0, clause: 2, durationMs: 3400,
+        quotePrefix: '題目又寫住：',
+        quote: '同時有 15 位乘客上車，',
+        explain: '又有 15 位新乘客上車，草稿紙補記上 15 位，一樣要俾錢！',
+        sfx: 'pop'
+      },
+      {
+        id: 4, phase: 0, clause: 3, durationMs: 2800,
+        quotePrefix: '題目話：',
+        quote: '然後到達終點站。',
+        explain: '架車駛到終點站就收工，冇新乘客再上車，草稿紙記上 0 位。',
+        sfx: 'whoosh'
+      },
+      {
+        id: 5, phase: 0, clause: 4, durationMs: 3200,
+        quotePrefix: '題目指明：',
+        quote: '若車費是每位乘客 2 元，',
+        explain: '每位乘客要俾 2 元，即係 1 元加 1 元，草稿紙記低每位 2 元。',
+        sfx: 'ding'
+      },
+      {
+        id: 6, phase: 0, clause: 5, durationMs: 2800,
+        quotePrefix: '題目問：',
+        quote: '問公交車全程收入是多少元？',
+        explain: '問全程收入，唔係問剩幾多人！先估吓落車嗰 10 位要唔要減？',
+        sfx: 'ding',
+        quiz: {
+          question: '停一停，估一估！第二站有 10 位乘客落車，計全程收入時要唔要減走佢哋？',
+          options: [
+            {
+              text: '唔使減！落車唔會退錢',
+              correct: true,
+              feedback: '啱晒！落車唔會退車費，錢箱鎖實晒，只要數有幾多位上過車就得！'
+            },
+            {
+              text: '要減！車上少咗 10 位乘客',
+              correct: false,
+              feedback: '差啲中伏啦！搭巴士落車唔會退錢㗎，錢一早入咗錢箱，再揀過！'
+            }
+          ]
+        }
+      },
+      {
+        id: 7, phase: 1, clause: -1, durationMs: 3800,
+        quotePrefix: '', quote: '',
+        explain: '落車唔退錢，一筆劃走佢！只計上車：15 加 15 等於 30 位！',
+        sfx: 'ding',
+        quiz: {
+          question: '停一停，估一估！一共 30 位乘客上車，每位俾 2 元，全程收入係幾多元？',
+          options: [
+            {
+              text: '32 元（30 + 2）',
+              correct: false,
+              feedback: '唔係淨加 2 元喎！係 30 位每人都俾 2 個 1 元，即係兩份 30 元，再試吓！'
+            },
+            {
+              text: '60 元（30 + 30）',
+              correct: true,
+              feedback: '好叻呀！每人俾 2 個 1 元，即係 30 加 30，一共收咗 60 元！'
+            },
+            {
+              text: '40 元（20 + 20）',
+              correct: false,
+              feedback: '唔好減錯落車嗰 10 位呀！上車總共係 30 位，每位 2 元，再計一次！'
+            }
+          ]
+        }
+      },
+      {
+        id: 8, phase: 2, clause: 5, durationMs: 4000,
+        quotePrefix: '', quote: '',
+        explain: '每人俾兩個 1 元，30 加 30 等於 60 元，親筆填番答案 60！',
+        sfx: 'ding'
+      },
+      {
+        id: 9, phase: 3, clause: -1, durationMs: 3800,
+        quotePrefix: '', quote: '',
+        explain: '高手睇法：第一站上 15 位，錢箱即刻鎖住 15 加 15 等於 30 元！',
+        sfx: 'pop'
+      },
+      {
+        id: 10, phase: 3, clause: -1, durationMs: 4200,
+        quotePrefix: '', quote: '',
+        explain: '落車唔開箱，第二站一樣上 15 位，直接多一箱 30 元，合共 60 元！',
+        sfx: 'celebrate',
+        isFinal: true
+      }
+    ],
+
+    PRACTICE: {
+      options: [
+        { text: '32 元', correct: false, feedback: '哎呀，係咪唔小心減咗落車嗰 8 位？落車唔退錢，上車總共有 12 + 12 = 24 位呀！' },
+        { text: '48 元', correct: true,  feedback: '完全啱晒！上車一共 12 + 12 = 24 位，每人 2 元，24 + 24 = 48 元！' },
+        { text: '26 元', correct: false, feedback: '差少少！24 位係每位俾 2 元，唔係加 2 元，應該計 24 + 24，再揀一次！' }
+      ]
+    }
+  };
+
+  /* ============================================================
+     iPad Safari 100% 鎖死香港粵語聲線（嚴格遵守四層篩選・零普通話兜底）
+     ============================================================ */
+  const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  let cachedHKVoice = null;
+
+  function pickHKVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return cachedHKVoice;
+
+    const hkPool = voices.filter(v => {
+      const lang = v.lang || '';
+      const name = v.name || '';
+      if (/zh[-_](CN|TW|SG)|cmn/i.test(lang)) return false;
+      if (/mandarin|putonghua|tingting|meijia|普通話|國語/i.test(name)) return false;
+      return true;
+    });
+
+    const found =
+      hkPool.find(v => /^zh[-_](Hant[-_])?HK$/i.test(v.lang || '') &&
+        /sin[-_ ]?ji|善怡|siri|ting|tracy|hiugaai|hiumaan|yue|cantonese|香港/i.test(v.name || '')) ||
+      hkPool.find(v => /^zh[-_](Hant[-_])?HK$/i.test(v.lang || '')) ||
+      hkPool.find(v => /yue/i.test(v.lang || '')) ||
+      hkPool.find(v => /sin[-_ ]?ji|善怡|tracy|hiugaai|hiumaan|hong\s*kong|cantonese|粵|廣東/i.test(v.name || '')) ||
+      null;
+
+    cachedHKVoice = found;
+    return cachedHKVoice;
+  }
+
+  function cleanForTTS(raw) {
+    if (!raw) return '';
+    let t = String(raw);
+    // 剝除 Emoji、方框、引號與符號
+    t = t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '');
+    t = t.replace(/[□△◇☆|｜「」『』【】✓⚠️✨🎯🐌🐢🚶🏃✏️🔒]/g, ' ');
+    // $數字 -> 數字元
+    t = t.replace(/\$\s*(\d+)/g, '$1元');
+    // 算術符號轉口語
+    t = t.replace(/[−–-]/g, '減');
+    t = t.replace(/\+/g, '加');
+    t = t.replace(/×/g, '乘');
+    t = t.replace(/÷/g, '除');
+    t = t.replace(/=/g, '等於');
+    // 1. 先鎖定序數 第2 -> 第二
+    t = t.replace(/第\s*2/g, '第二');
+    // 2. 非數字且非「第」前面的單獨 2 + 常見量詞 -> 兩（無 lookbehind，全兼容 Safari）
+    t = t.replace(/(^|[^0-9０-９第])2\s*(個|隻|位|支|粒|罐|塊|把|條|根|顆|份|組|邊|排|箱|瓶|杯|張|本|件|架|輛|棵|朵|次|倍|元|角|毫|蚊|枚|筆|段|對|疊)/g, '$1兩$2');
+    // 3. 廣東話異讀與變調校對表
+    for (const [src, dst] of CONFIG.HETERO_MAP) {
+      t = t.split(src).join(dst);
+    }
+    return t.replace(/\s+/g, ' ').trim();
+  }
+
+  function splitIntoChunks(text, pauseMs) {
+    const clean = cleanForTTS(text);
+    if (!clean) return [];
+    if (!pauseMs || pauseMs <= 0) return [clean];
+    const parts = clean.split(/([，。！？：；、]+)/);
+    const chunks = [];
+    let buf = '';
+    for (let i = 0; i < parts.length; i += 2) {
+      const seg = (parts[i] || '').trim();
+      const punc = (parts[i + 1] || '');
+      if (!seg && !punc) continue;
+      buf += seg + punc;
+      if (buf.length >= 6) {
+        chunks.push(buf.trim());
+        buf = '';
+      }
+    }
+    if (buf.trim()) {
+      if (chunks.length && buf.trim().length <= 3) {
+        chunks[chunks.length - 1] += buf.trim();
+      } else {
+        chunks.push(buf.trim());
+      }
+    }
+    return chunks.length ? chunks : [clean];
+  }
+
+  /* ============================================================
+     柔和 Web Audio API 音效
+     ============================================================ */
+  let audioCtx = null;
+  function ensureAudioCtx() {
+    if (state.muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playSfx(type) {
+    if (!type || state.muted) return;
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    if (type === 'pop') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(420, now);
+      o.frequency.exponentialRampToValueAtTime(720, now + 0.09);
+      g.gain.setValueAtTime(0.11, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.12);
+    } else if (type === 'whoosh') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(340, now);
+      o.frequency.exponentialRampToValueAtTime(160, now + 0.18);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.2);
+    } else if (type === 'ding') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(784, now);
+      o.frequency.setValueAtTime(1046.5, now + 0.08);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.34);
+    } else if (type === 'wrong') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(300, now);
+      o.frequency.linearRampToValueAtTime(220, now + 0.18);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.24);
+    } else if (type === 'celebrate') {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle';
+        const t = now + idx * 0.08;
+        o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.09, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t + 0.47);
+      });
+    }
+  }
+
+  /* ============================================================
+     全域狀態與純 rAF 語音／動畫引擎
+     ============================================================ */
+  const state = {
+    stepIdx: 0,
+    p: 1,
+    playing: false,
+    speedIdx: CONFIG.DEFAULT_SPEED_IDX,
+    muted: false,
+    lastFrameTs: 0,
+    // Quiz state
+    quizActive: false,
+    quizSolved: false,
+    quizAdvanceDeadline: 0,
+    quizStepId: -1,
+    // TTS chunk queue (pure rAF driven)
+    ttsActiveUtterance: null,
+    ttsSessionId: 0,
+    ttsChunks: [],
+    ttsChunkIdx: 0,
+    ttsSpeaking: false,
+    ttsDone: true,
+    ttsPauseUntil: 0,
+    ttsChunkDeadline: 0,
+    ttsOnComplete: null,
+    // Auto-next pause between steps
+    autoNextUntil: 0,
+    // Confetti
+    confettiFired: false,
+    confettiParticles: [],
+    // Practice state
+    practiceSolved: false
+  };
+
+  function getSpeed() { return CONFIG.SPEEDS[state.speedIdx]; }
+
+  function updateVoiceBadge() {
+    const badge = document.getElementById('voiceBadge');
+    const tip = document.getElementById('voiceTip');
+    const v = pickHKVoice();
+    if (v) {
+      badge.textContent = '✓ 粵語';
+      badge.classList.remove('warn');
+      tip.textContent = `已鎖定香港粵語聲線：${v.name}（${v.lang}）`;
+    } else {
+      badge.textContent = '⚠️ 下載粵語';
+      badge.classList.add('warn');
+      tip.textContent = '未偵測到香港粵語聲線。請到「iPad 設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文（香港）」下載粵語聲線（如善怡 / Sin-ji）。';
+    }
+  }
+
+  function stopTTS() {
+    state.ttsSessionId++;
+    state.ttsChunks = [];
+    state.ttsChunkIdx = 0;
+    state.ttsSpeaking = false;
+    state.ttsDone = true;
+    state.ttsPauseUntil = 0;
+    state.ttsChunkDeadline = 0;
+    state.ttsOnComplete = null;
+    state.ttsActiveUtterance = null;
+    if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+
+  // 嚴格同步發聲：每小句即時呼叫 pickHKVoice()，按次序設 u.lang -> u.voice -> u.rate -> u.pitch -> u.volume
+  function speakCurrentChunk(sessionId) {
+    if (sessionId !== state.ttsSessionId) return;
+    if (state.muted || !('speechSynthesis' in window)) {
+      state.ttsSpeaking = false;
+      state.ttsDone = true;
+      const cb = state.ttsOnComplete;
+      state.ttsOnComplete = null;
+      if (cb) cb();
+      return;
+    }
+    const chunkText = state.ttsChunks[state.ttsChunkIdx];
+    if (!chunkText) {
+      state.ttsSpeaking = false;
+      state.ttsDone = true;
+      const cb = state.ttsOnComplete;
+      state.ttsOnComplete = null;
+      if (cb) cb();
+      return;
+    }
+
+    const speedObj = getSpeed();
+    const voice = pickHKVoice();
+    updateVoiceBadge();
+
+    const u = new SpeechSynthesisUtterance(chunkText);
+    u.lang = voice ? (voice.lang || 'zh-HK') : 'zh-HK';
+    if (voice) u.voice = voice;
+    u.rate = isIOS ? speedObj.iosRate : speedObj.stdRate;
+    u.pitch = 1.02;
+    u.volume = 1.0;
+    state.ttsActiveUtterance = u;
+    state.ttsSpeaking = true;
+
+    const estSec = Math.max(1.4, (chunkText.length * 0.29) / Math.max(0.45, speedObj.stdRate));
+    state.ttsChunkDeadline = performance.now() + (estSec + 2.4) * 1000;
+
+    const finishChunk = () => {
+      if (sessionId !== state.ttsSessionId) return;
+      if (!state.ttsSpeaking) return;
+      state.ttsSpeaking = false;
+      state.ttsChunkDeadline = 0;
+      state.ttsChunkIdx++;
+      if (state.ttsChunkIdx < state.ttsChunks.length) {
+        if (speedObj.pauseMs > 0) {
+          state.ttsPauseUntil = performance.now() + speedObj.pauseMs;
+        } else {
+          speakCurrentChunk(sessionId);
+        }
+      } else {
+        state.ttsDone = true;
+        state.ttsActiveUtterance = null;
+        const cb = state.ttsOnComplete;
+        state.ttsOnComplete = null;
+        if (cb) cb();
+      }
+    };
+
+    u.onend = finishChunk;
+    u.onerror = finishChunk;
+
+    try {
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      finishChunk();
+    }
+  }
+
+  // 必須可於 click 事件同步堆疊內直接呼叫，第 1 小句即時同步 speak()
+  function speakTextSync(text, onComplete) {
+    stopTTS();
+    const sessionId = state.ttsSessionId;
+    const speedObj = getSpeed();
+    const chunks = splitIntoChunks(text, speedObj.pauseMs);
+    if (!chunks.length || state.muted || !('speechSynthesis' in window)) {
+      state.ttsDone = true;
+      if (onComplete) onComplete();
+      return 0;
+    }
+    state.ttsChunks = chunks;
+    state.ttsChunkIdx = 0;
+    state.ttsDone = false;
+    state.ttsOnComplete = onComplete || null;
+    speakCurrentChunk(sessionId);
+
+    const totalChars = chunks.reduce((s, c) => s + c.length, 0);
+    const estMs = ((totalChars * 0.29) / Math.max(0.45, speedObj.stdRate)) * 1000 +
+                  Math.max(0, chunks.length - 1) * speedObj.pauseMs;
+    return estMs;
+  }
+
+  function getStepSpeechText(step) {
+    if (step.quote) {
+      return `${step.quotePrefix}${step.quote} ${step.explain}`;
+    }
+    return step.explain;
+  }
+
+  /* ============================================================
+     純函數數學補間與高亮三部曲工具
+     ============================================================ */
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+  const seg = (p, a, b) => clamp((p - a) / (b - a), 0, 1);
+  const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInOut = t => {
+    const x = clamp(t, 0, 1);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  };
+
+  // 區域高亮三部曲（閃 3 下 → 定住淡色）
+  function flash3Opacity(localP) {
+    if (localP <= 0) return 0;
+    if (localP >= 0.75) return 0.22;
+    const wave = 0.5 - 0.5 * Math.cos((localP / 0.75) * Math.PI * 6);
+    return 0.14 + 0.52 * wave;
+  }
+
+  function strokeDash(len, t) {
+    const prog = easeOut(t);
+    return `${len} ${len}`;
+  }
+  function strokeOffset(len, t) {
+    return len * (1 - easeOut(t));
+  }
+
+  /* ============================================================
+     SVG 靜態結構初始化（Track A & Track B）
+     ============================================================ */
+  function svgEl(tag, attrs = {}, textContent = null) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, v);
+    }
+    if (textContent !== null) el.textContent = textContent;
+    return el;
+  }
+
+  function initTrackA() {
+    const svg = document.getElementById('svgStageA');
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#e0f2fe"/>
+          <stop offset="100%" stop-color="#f8fafc"/>
+        </linearGradient>
+        <linearGradient id="busBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3b82f6"/>
+          <stop offset="100%" stop-color="#1d4ed8"/>
+        </linearGradient>
+        <linearGradient id="boxGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fef3c7"/>
+          <stop offset="100%" stop-color="#fde68a"/>
+        </linearGradient>
+        <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+          <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.12"/>
+        </filter>
+      </defs>
+
+      <!-- Upper Scene: Road & Bus Stops -->
+      <rect x="8" y="8" width="624" height="190" rx="14" fill="url(#skyGrad)" stroke="#dbeafe" stroke-width="1.5"/>
+      <!-- Road -->
+      <rect x="14" y="148" width="612" height="44" rx="10" fill="#475569"/>
+      <line x1="30" y1="170" x2="610" y2="170" stroke="#e2e8f0" stroke-width="3" stroke-dasharray="18,14" opacity="0.7"/>
+
+      <!-- Stop 1: 第一站 (A) -->
+      <g id="aStop1">
+        <rect id="aStop1Hl" x="52" y="18" width="116" height="128" rx="12" fill="#f4711f" opacity="0"/>
+        <rect id="aStop1Box" x="52" y="18" width="116" height="128" rx="12" fill="none" stroke="#f4711f" stroke-width="2.5" opacity="0"/>
+        <line x1="110" y1="68" x2="110" y2="148" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+        <rect x="66" y="28" width="88" height="40" rx="10" fill="#f4711f" filter="url(#softShadow)"/>
+        <text x="110" y="53" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">第一站</text>
+        <g id="aStop1Badge" opacity="0">
+          <circle cx="154" cy="28" r="13" fill="#f4711f" stroke="#fff" stroke-width="2"/>
+          <text x="154" y="33" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">1</text>
+        </g>
+      </g>
+
+      <!-- Stop 2: 第二站 (B) -->
+      <g id="aStop2">
+        <rect id="aStop2Hl" x="262" y="18" width="116" height="128" rx="12" fill="#0aa5c9" opacity="0"/>
+        <rect id="aStop2Box" x="262" y="18" width="116" height="128" rx="12" fill="none" stroke="#0aa5c9" stroke-width="2.5" opacity="0"/>
+        <line x1="320" y1="68" x2="320" y2="148" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+        <rect x="276" y="28" width="88" height="40" rx="10" fill="#0aa5c9" filter="url(#softShadow)"/>
+        <text x="320" y="53" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">第二站</text>
+        <g id="aStop2Badge" opacity="0">
+          <circle cx="364" cy="28" r="13" fill="#0aa5c9" stroke="#fff" stroke-width="2"/>
+          <text x="364" y="33" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">2</text>
+        </g>
+      </g>
+
+      <!-- Stop 3: 終點站 (E) -->
+      <g id="aStop3">
+        <rect id="aStop3Hl" x="472" y="18" width="116" height="128" rx="12" fill="#33b26a" opacity="0"/>
+        <rect id="aStop3Box" x="472" y="18" width="116" height="128" rx="12" fill="none" stroke="#33b26a" stroke-width="2.5" opacity="0"/>
+        <line x1="530" y1="68" x2="530" y2="148" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+        <rect x="486" y="28" width="88" height="40" rx="10" fill="#33b26a" filter="url(#softShadow)"/>
+        <text x="530" y="53" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">終點站</text>
+        <g id="aStop3Badge" opacity="0">
+          <circle cx="574" cy="28" r="13" fill="#33b26a" stroke="#fff" stroke-width="2"/>
+          <text x="574" y="33" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">3</text>
+        </g>
+      </g>
+
+      <!-- Animated Bus -->
+      <g id="aBus" transform="translate(38, 92)" filter="url(#softShadow)">
+        <rect x="0" y="0" width="144" height="64" rx="14" fill="url(#busBody)"/>
+        <rect x="12" y="10" width="32" height="24" rx="5" fill="#dbeafe"/>
+        <rect x="50" y="10" width="32" height="24" rx="5" fill="#dbeafe"/>
+        <rect x="88" y="10" width="24" height="24" rx="5" fill="#dbeafe"/>
+        <rect x="118" y="10" width="18" height="44" rx="4" fill="#fef08a" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="127" y="37" text-anchor="middle" font-size="11" font-weight="900" fill="#92400e">門</text>
+        <rect x="10" y="40" width="98" height="15" rx="4" fill="#1e3a8a"/>
+        <text x="59" y="51" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" id="aBusLabel">公交車</text>
+        <!-- Wheels -->
+        <circle cx="32" cy="64" r="12" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+        <circle cx="32" cy="64" r="4" fill="#cbd5e1"/>
+        <circle cx="110" cy="64" r="12" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+        <circle cx="110" cy="64" r="4" fill="#cbd5e1"/>
+      </g>
+
+      <!-- Moving Passenger Groups (fly in / fly out along arcs) -->
+      <g id="aPaxBoard1" opacity="0">
+        <rect x="-46" y="-20" width="92" height="36" rx="18" fill="#fff7ed" stroke="#f4711f" stroke-width="2.5"/>
+        <circle cx="-26" cy="-5" r="5" fill="#f4711f"/><path d="M-33,8 Q-26,0 -19,8" fill="#f4711f"/>
+        <text x="10" y="5" text-anchor="middle" font-size="15" font-weight="900" fill="#c2410c">上 15 位</text>
+      </g>
+
+      <g id="aPaxOff2" opacity="0">
+        <rect x="-46" y="-20" width="92" height="36" rx="18" fill="#fff1f2" stroke="#e8467c" stroke-width="2.5"/>
+        <circle cx="-26" cy="-5" r="5" fill="#e8467c"/><path d="M-33,8 Q-26,0 -19,8" fill="#e8467c"/>
+        <text x="10" y="5" text-anchor="middle" font-size="15" font-weight="900" fill="#be123c">落 10 位</text>
+      </g>
+
+      <g id="aPaxBoard2" opacity="0">
+        <rect x="-46" y="-20" width="92" height="36" rx="18" fill="#ecfeff" stroke="#0aa5c9" stroke-width="2.5"/>
+        <circle cx="-26" cy="-5" r="5" fill="#0aa5c9"/><path d="M-33,8 Q-26,0 -19,8" fill="#0aa5c9"/>
+        <text x="10" y="5" text-anchor="middle" font-size="15" font-weight="900" fill="#0e7490">上 15 位</text>
+      </g>
+
+      <!-- Lower Zone: Standard Fare Box & Calculation View -->
+      <g id="aLowerStandard">
+        <rect x="8" y="208" width="624" height="204" rx="14" fill="#ffffff" stroke="#dce4f0" stroke-width="1.5"/>
+        <text x="24" y="232" font-size="15" font-weight="900" fill="#334155">🔒 單向車費錢箱（入錢箱鎖實・落車唔退錢）</text>
+
+        <!-- Fare per passenger badge (shown from step 5) -->
+        <g id="aFareTag" opacity="0">
+          <rect x="444" y="214" width="176" height="28" rx="14" fill="#fef3c7" stroke="#f0a500" stroke-width="2"/>
+          <text x="532" y="233" text-anchor="middle" font-size="14" font-weight="900" fill="#b45309">每位 2 元（$1 + $1）</text>
+        </g>
+
+        <!-- Card 1: Stop 1 Board 15 -->
+        <g id="aCard1" opacity="0">
+          <rect id="aCard1Hl" x="22" y="248" width="184" height="72" rx="12" fill="#f4711f" opacity="0"/>
+          <rect x="22" y="248" width="184" height="72" rx="12" fill="#fff7ed" stroke="#f4711f" stroke-width="2.5"/>
+          <text x="114" y="272" text-anchor="middle" font-size="14" font-weight="800" fill="#c2410c">第一站・上車</text>
+          <text x="114" y="304" text-anchor="middle" font-size="25" font-weight="900" fill="#f4711f">15 位 🪙</text>
+        </g>
+
+        <!-- Card 2: Stop 2 Off 10 (Distractor) -->
+        <g id="aCardOff" opacity="0">
+          <rect id="aCardOffHl" x="228" y="248" width="184" height="72" rx="12" fill="#e8467c" opacity="0"/>
+          <rect id="aCardOffRect" x="228" y="248" width="184" height="72" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6,4"/>
+          <text x="320" y="272" text-anchor="middle" font-size="14" font-weight="800" fill="#64748b">第二站・落車</text>
+          <text x="320" y="303" text-anchor="middle" font-size="23" font-weight="900" fill="#64748b">10 位</text>
+          <!-- Cross-out slash & lock badge -->
+          <g id="aCardOffSlash" opacity="0">
+            <line id="aOffSlashLine" x1="238" y1="312" x2="402" y2="256" stroke="#e8467c" stroke-width="5" stroke-linecap="round"/>
+            <rect x="260" y="294" width="120" height="24" rx="12" fill="#e8467c"/>
+            <text x="320" y="311" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">🔒 落車唔退錢</text>
+          </g>
+        </g>
+
+        <!-- Card 3: Stop 2 Board 15 -->
+        <g id="aCard2" opacity="0">
+          <rect id="aCard2Hl" x="434" y="248" width="184" height="72" rx="12" fill="#0aa5c9" opacity="0"/>
+          <rect x="434" y="248" width="184" height="72" rx="12" fill="#ecfeff" stroke="#0aa5c9" stroke-width="2.5"/>
+          <text x="526" y="272" text-anchor="middle" font-size="14" font-weight="800" fill="#0e7490">第二站・上車</text>
+          <text x="526" y="304" text-anchor="middle" font-size="25" font-weight="900" fill="#0aa5c9">15 位 🪙</text>
+        </g>
+
+        <!-- Merge Bar: Total 30 Paying Passengers (Step 7) -->
+        <g id="aTotalPaxBar" opacity="0">
+          <rect x="22" y="330" width="596" height="34" rx="10" fill="#f3e8ff" stroke="#8d5bd6" stroke-width="2"/>
+          <text x="320" y="353" text-anchor="middle" font-size="17" font-weight="900" fill="#6b21a8">總付費乘客：15 位 ＋ 15 位 ＝ 30 位</text>
+        </g>
+
+        <!-- Two Rows of $1 Coins = 30 + 30 = 60 (Step 8) -->
+        <g id="aCoinCalc" opacity="0">
+          <rect x="22" y="330" width="286" height="34" rx="9" fill="#fef9c3" stroke="#f0a500" stroke-width="2"/>
+          <text x="165" y="352" text-anchor="middle" font-size="15.5" font-weight="900" fill="#a16207">每人第 1 個 $1 → 30 元</text>
+
+          <rect x="332" y="330" width="286" height="34" rx="9" fill="#fef9c3" stroke="#f0a500" stroke-width="2"/>
+          <text x="475" y="352" text-anchor="middle" font-size="15.5" font-weight="900" fill="#a16207">每人第 2 個 $1 → 30 元</text>
+
+          <rect id="aFinalBanner" x="92" y="370" width="456" height="34" rx="10" fill="#dcfce7" stroke="#33b26a" stroke-width="2.5" opacity="0"/>
+          <text id="aFinalText" x="320" y="393" text-anchor="middle" font-size="19" font-weight="900" fill="#15803d" opacity="0">全程總收入：30 元 ＋ 30 元 ＝ 60 元！</text>
+        </g>
+      </g>
+
+      <!-- Lower Zone: Master Symmetry View (Steps 9-10) -->
+      <g id="aLowerMaster" opacity="0">
+        <rect x="8" y="208" width="624" height="204" rx="14" fill="#faf5ff" stroke="#c084fc" stroke-width="2"/>
+        <text x="24" y="233" font-size="16" font-weight="900" fill="#6b21a8">✨ 高手秒殺思維：鎖實錢箱・兩站對稱打包法</text>
+
+        <!-- Box 1: Stop 1 Locked $30 -->
+        <g id="mBox1" opacity="0">
+          <rect id="mBox1Hl" x="24" y="246" width="196" height="106" rx="14" fill="#f4711f" opacity="0"/>
+          <rect x="24" y="246" width="196" height="106" rx="14" fill="#fff7ed" stroke="#f4711f" stroke-width="3"/>
+          <text x="122" y="271" text-anchor="middle" font-size="15" font-weight="900" fill="#c2410c">第一站上 15 位</text>
+          <text x="122" y="297" text-anchor="middle" font-size="16" font-weight="800" fill="#9a3412">每人 $1 + $1</text>
+          <rect x="44" y="308" width="156" height="34" rx="10" fill="#f4711f"/>
+          <text x="122" y="331" text-anchor="middle" font-size="18" font-weight="900" fill="#fff">🔒 15+15 = $30</text>
+        </g>
+
+        <!-- Middle: Stop 2 Off Bounce -->
+        <g id="mBoxMid" opacity="0">
+          <rect x="236" y="262" width="168" height="74" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6,4"/>
+          <text x="320" y="290" text-anchor="middle" font-size="15" font-weight="900" fill="#64748b">落車 10 位</text>
+          <text x="320" y="317" text-anchor="middle" font-size="15" font-weight="900" fill="#e8467c">🔒 錢箱唔會開！</text>
+        </g>
+
+        <!-- Box 2: Stop 2 Symmetric Clone $30 -->
+        <g id="mBox2" opacity="0">
+          <rect id="mBox2Hl" x="420" y="246" width="196" height="106" rx="14" fill="#0aa5c9" opacity="0"/>
+          <rect x="420" y="246" width="196" height="106" rx="14" fill="#ecfeff" stroke="#0aa5c9" stroke-width="3"/>
+          <text x="518" y="271" text-anchor="middle" font-size="15" font-weight="900" fill="#0e7490">第二站一樣上 15 位</text>
+          <text x="518" y="297" text-anchor="middle" font-size="16" font-weight="800" fill="#155e75">同第一站完全對稱！</text>
+          <rect x="440" y="308" width="156" height="34" rx="10" fill="#0aa5c9"/>
+          <text x="518" y="331" text-anchor="middle" font-size="18" font-weight="900" fill="#fff">🔒 直接複製 $30</text>
+        </g>
+
+        <!-- Symmetry Arc -->
+        <path id="mSymArc" d="M 122 246 Q 320 212 518 246" fill="none" stroke="#8d5bd6" stroke-width="3.5" stroke-dasharray="8,5" opacity="0"/>
+
+        <!-- Final Master Sum -->
+        <g id="mFinalSum" opacity="0">
+          <rect x="86" y="364" width="468" height="38" rx="12" fill="#dcfce7" stroke="#33b26a" stroke-width="2.5"/>
+          <text x="320" y="389" text-anchor="middle" font-size="20" font-weight="900" fill="#15803d">兩箱一樣：$30 ＋ $30 ＝ $60（秒殺＋雙重驗算！）</text>
+        </g>
+      </g>
+
+      <!-- Single Blue Guide Dot on Track A (mutually exclusive with Track B) -->
+      <g id="penDotA" opacity="0">
+        <circle cx="0" cy="0" r="11" fill="#1d4ed8" opacity="0.22"/>
+        <circle cx="0" cy="0" r="6" fill="#1e3a8a" stroke="#fff" stroke-width="2"/>
+      </g>
+    `;
+  }
+
+  function initTrackB() {
+    const svg = document.getElementById('svgStageB');
+    // Generate subtle notebook grid lines
+    let grid = '';
+    for (let x = 24; x < 460; x += 28) {
+      grid += `<line x1="${x}" y1="0" x2="${x}" y2="420" stroke="#ece6d4" stroke-width="1"/>`;
+    }
+    for (let y = 24; y < 420; y += 28) {
+      grid += `<line x1="0" y1="${y}" x2="460" y2="${y}" stroke="#ece6d4" stroke-width="1"/>`;
+    }
+
+    svg.innerHTML = `
+      <defs>
+        <filter id="penGlow" x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="#1d4ed8" flood-opacity="0.45"/>
+        </filter>
+      </defs>
+
+      <!-- Paper Background & Grid -->
+      <rect x="0" y="0" width="460" height="420" fill="#fffdf5"/>
+      ${grid}
+      <line x1="36" y1="0" x2="36" y2="420" stroke="#f5c6c6" stroke-width="1.5" opacity="0.75"/>
+
+      <!-- Corner Mini Legend (revealed progressively, zero confusion) -->
+      <g id="bLegend" font-size="13.5" font-weight="800">
+        <g id="bLegA" opacity="0">
+          <rect x="46" y="10" width="84" height="24" rx="6" fill="#fff7ed" stroke="#f4711f" stroke-width="1.5"/>
+          <text x="88" y="27" text-anchor="middle" fill="#c2410c">A=第一站</text>
+        </g>
+        <g id="bLegB" opacity="0">
+          <rect x="136" y="10" width="84" height="24" rx="6" fill="#ecfeff" stroke="#0aa5c9" stroke-width="1.5"/>
+          <text x="178" y="27" text-anchor="middle" fill="#0e7490">B=第二站</text>
+        </g>
+        <g id="bLegE" opacity="0">
+          <rect x="226" y="10" width="84" height="24" rx="6" fill="#f0fdf4" stroke="#33b26a" stroke-width="1.5"/>
+          <text x="268" y="27" text-anchor="middle" fill="#15803d">E=終點站</text>
+        </g>
+        <g id="bLegArr" opacity="0">
+          <rect x="316" y="10" width="132" height="24" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="382" y="27" text-anchor="middle" fill="#475569">↑上車  ↓下車</text>
+        </g>
+      </g>
+
+      <!-- Main Scratchpad Notes -->
+      <g id="bStandardNotes">
+        <!-- Row 1: A : ↑15 (with fast underline) -->
+        <g id="bRowA" opacity="0">
+          <rect id="bRowAHl" x="48" y="48" width="168" height="44" rx="8" fill="#f4711f" opacity="0"/>
+          <text x="58" y="80" font-size="28" font-weight="900" fill="#f4711f">A : ↑15</text>
+          <path id="bLineA" d="M 116 88 L 172 88" stroke="#f4711f" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <!-- Row 2: B : ↓10  ↑15 -->
+        <g id="bRowB1" opacity="0">
+          <rect id="bRowB1Hl" x="48" y="102" width="154" height="44" rx="8" fill="#e8467c" opacity="0"/>
+          <text x="58" y="134" font-size="28" font-weight="900" fill="#64748b">B : ↓10</text>
+          <!-- Diagonal slash over ↓10 in Step 7 -->
+          <path id="bSlashOff" d="M 106 142 L 166 106" stroke="#e8467c" stroke-width="4.5" stroke-linecap="round" fill="none" opacity="0"/>
+        </g>
+
+        <g id="bRowB2" opacity="0">
+          <rect id="bRowB2Hl" x="210" y="102" width="110" height="44" rx="8" fill="#0aa5c9" opacity="0"/>
+          <text x="220" y="134" font-size="28" font-weight="900" fill="#0aa5c9">↑15</text>
+          <path id="bLineB" d="M 238 142 L 288 142" stroke="#0aa5c9" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <!-- Row 3: E : ↑0 -->
+        <g id="bRowE" opacity="0">
+          <text x="58" y="186" font-size="26" font-weight="900" fill="#33b26a">E : ↑0</text>
+        </g>
+
+        <!-- Row 4: Fare note 1位 -> $2 ($1+$1) -->
+        <g id="bRowFee" opacity="0">
+          <line x1="48" y1="204" x2="438" y2="204" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,5"/>
+          <rect id="bRowFeeHl" x="48" y="214" width="320" height="40" rx="8" fill="#f0a500" opacity="0"/>
+          <text x="58" y="244" font-size="24" font-weight="900" fill="#b45309">1位 → $2  ($1 + $1)</text>
+        </g>
+
+        <!-- Row 5: Total Paying Passengers 15 + 15 = 30 -->
+        <g id="bRowSumPax" opacity="0">
+          <rect id="bRowPaxHl" x="48" y="264" width="380" height="44" rx="8" fill="#8d5bd6" opacity="0"/>
+          <text x="58" y="295" font-size="26" font-weight="900" fill="#7c3aed">↑合計：15 + 15 = 30</text>
+          <path id="bLinePax" d="M 304 303 L 352 303" stroke="#7c3aed" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <!-- Row 6: Total Revenue $30 + $30 = $60 -->
+        <g id="bRowRev" opacity="0">
+          <rect id="bRowRevHl" x="48" y="318" width="390" height="46" rx="8" fill="#33b26a" opacity="0"/>
+          <text x="58" y="350" font-size="27" font-weight="900" fill="#15803d">收：$30 + $30 = $60</text>
+          <path id="bLineRev1" d="M 304 358 L 368 358" stroke="#15803d" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+          <path id="bLineRev2" d="M 304 364 L 368 364" stroke="#15803d" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <!-- Answer Box on Scratchpad (Step 8) -->
+        <g id="bAnsBox" opacity="0">
+          <rect x="48" y="372" width="210" height="38" rx="10" fill="#dcfce7" stroke="#33b26a" stroke-width="2.5"/>
+          <text x="64" y="398" font-size="22" font-weight="900" fill="#15803d">答：60 元 ✓</text>
+        </g>
+      </g>
+
+      <!-- Master Shortcut Overlay on Scratchpad (Steps 9-10) -->
+      <g id="bMasterNotes" opacity="0">
+        <rect x="46" y="48" width="398" height="356" rx="14" fill="#fffdf5" stroke="#a855f7" stroke-width="2.5"/>
+        <rect x="46" y="48" width="398" height="38" rx="12" fill="#f3e8ff"/>
+        <text x="245" y="73" text-anchor="middle" font-size="18" font-weight="900" fill="#6b21a8">✨ 高手極速算草（鎖箱對稱法）</text>
+
+        <g id="bMaster1" opacity="0">
+          <rect x="64" y="104" width="362" height="62" rx="10" fill="#fff7ed" stroke="#f4711f" stroke-width="2.5"/>
+          <text x="80" y="132" font-size="22" font-weight="900" fill="#c2410c">A箱 (↑15)：15 + 15 = $30</text>
+          <text x="80" y="156" font-size="15" font-weight="800" fill="#9a3412">🔒 上車即鎖入錢箱</text>
+        </g>
+
+        <g id="bMaster2" opacity="0">
+          <text x="80" y="198" font-size="20" font-weight="800" fill="#94a3b8">B落 (↓10)</text>
+          <path id="bMasterSlash" d="M 76 204 L 182 178" stroke="#e8467c" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <text x="196" y="198" font-size="16" font-weight="800" fill="#e8467c">唔開箱，直接無視！</text>
+
+          <rect x="64" y="218" width="362" height="66" rx="10" fill="#ecfeff" stroke="#0aa5c9" stroke-width="2.5"/>
+          <text x="80" y="248" font-size="22" font-weight="900" fill="#0e7490">B箱 (↑15) = A箱 = $30</text>
+          <text x="80" y="273" font-size="15" font-weight="800" fill="#155e75">✨ 人數完全一樣，一秒抄數！</text>
+        </g>
+
+        <g id="bMaster3" opacity="0">
+          <rect x="64" y="302" width="362" height="80" rx="12" fill="#dcfce7" stroke="#33b26a" stroke-width="3"/>
+          <text x="245" y="338" text-anchor="middle" font-size="27" font-weight="900" fill="#15803d">$30 + $30 = $60</text>
+          <text x="245" y="368" text-anchor="middle" font-size="16" font-weight="800" fill="#166534">快狠準！仲順便驗算埋答案 ✓</text>
+        </g>
+      </g>
+
+      <!-- Single Blue Guide Dot on Track B (mutually exclusive with Track A) -->
+      <g id="penDotB" opacity="0" filter="url(#penGlow)">
+        <circle cx="0" cy="0" r="11" fill="#1d4ed8" opacity="0.22"/>
+        <circle cx="0" cy="0" r="6" fill="#1e3a8a" stroke="#fff" stroke-width="2"/>
+      </g>
+    `;
+  }
+
+  /* ============================================================
+     純函數渲染器：render(stepIdx, p) — 100% 無副作用、完美支援撤銷
+     ============================================================ */
+  function setOp(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.setAttribute('opacity', clamp(val, 0, 1).toFixed(3));
+  }
+  function setTf(id, tf) {
+    const el = document.getElementById(id);
+    if (el) el.setAttribute('transform', tf);
+  }
+  function setStrokeProg(id, len, prog) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const t = easeOut(clamp(prog, 0, 1));
+    el.setAttribute('stroke-dasharray', `${len} ${len}`);
+    el.setAttribute('stroke-dashoffset', (len * (1 - t)).toFixed(2));
+  }
+
+  function showPen(track, x, y, visible) {
+    const dotA = document.getElementById('penDotA');
+    const dotB = document.getElementById('penDotB');
+    if (!visible) {
+      dotA.setAttribute('opacity', '0');
+      dotB.setAttribute('opacity', '0');
+      return;
+    }
+    if (track === 'A') {
+      dotA.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+      dotA.setAttribute('opacity', '1');
+      dotB.setAttribute('opacity', '0');
+    } else {
+      dotB.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+      dotB.setAttribute('opacity', '1');
+      dotA.setAttribute('opacity', '0');
+    }
+  }
+
+  function render(stepIdx, p) {
+    const s = stepIdx;
+    const pp = clamp(p, 0, 1);
+
+    // 1. Update Question Clause Highlight & Superscript Tags (hidden at step 0!)
+    const curStep = CONFIG.STEPS[s];
+    document.querySelectorAll('.q-clause').forEach(el => {
+      const cIdx = Number(el.dataset.clause);
+      el.classList.remove('active', 'done');
+      if (curStep.clause === cIdx) el.classList.add('active');
+      else if (s > 0 && cIdx < curStep.clause && s <= 6) el.classList.add('done');
+    });
+
+    const showTag = (id, cond) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('show', Boolean(cond));
+    };
+    showTag('supA',   s >= 1 && (s > 1 || pp > 0.15));
+    showTag('supUp1', s >= 1 && (s > 1 || pp > 0.15));
+    showTag('supB',   s >= 2 && (s > 2 || pp > 0.15));
+    showTag('supDn',  s >= 2 && (s > 2 || pp > 0.15));
+    showTag('supUp2', s >= 3 && (s > 3 || pp > 0.15));
+    showTag('supE',   s >= 4 && (s > 4 || pp > 0.15));
+    showTag('supFee', s >= 5 && (s > 5 || pp > 0.15));
+
+    // Answer Pill (only filled on Step 8+ when writing finishes)
+    const ansSlot = document.getElementById('ansSlot');
+    const ansPill = document.getElementById('ansPill');
+    if (s > 8 || (s === 8 && pp >= 0.78)) {
+      ansSlot.textContent = '60';
+      ansPill.classList.add('filled');
+    } else if (s === 8 && pp >= 0.65) {
+      ansSlot.textContent = '6';
+      ansPill.classList.remove('filled');
+    } else {
+      ansSlot.innerHTML = '&nbsp;';
+      ansPill.classList.remove('filled');
+    }
+
+    // Mnemonic Banner & Challenge Button
+    const finished = (s === CONFIG.STEPS.length - 1 && pp >= 0.85);
+    document.getElementById('mnemonicBanner').classList.toggle('show', finished);
+    document.getElementById('challengeBtn').classList.toggle('show', s >= 8);
+
+    // Stage A Header
+    document.getElementById('stageALabel').textContent =
+      s >= 9 ? '✨ 高手視覺圖解（鎖箱對稱秒殺）' : '🚌 具象理解舞台（睇清上落車同錢箱）';
+
+    // 2. Bus Position on Road (smoothly driven across stops)
+    let busX = 38;
+    if (s === 0) busX = 38;
+    else if (s === 1) busX = 38;
+    else if (s === 2) busX = lerp(38, 248, easeInOut(seg(pp, 0, 0.35)));
+    else if (s === 3) busX = 248;
+    else if (s === 4) busX = lerp(248, 458, easeInOut(seg(pp, 0, 0.52)));
+    else busX = 458;
+    setTf('aBus', `translate(${busX.toFixed(1)}, 92)`);
+
+    // 3. Stop Highlights (Three-part flash + badge after flash)
+    const hl1 = (s === 1) ? flash3Opacity(seg(pp, 0, 0.55)) : 0;
+    const hl2 = (s === 2 || s === 3) ? flash3Opacity(seg(pp, 0, 0.55)) : 0;
+    const hl3 = (s === 4) ? flash3Opacity(seg(pp, 0, 0.55)) : 0;
+    setOp('aStop1Hl', hl1);
+    setOp('aStop1Box', s === 1 ? 0.9 : (s >= 1 ? 0.25 : 0));
+    setOp('aStop1Badge', s > 1 || (s === 1 && pp >= 0.42) ? 1 : 0);
+
+    setOp('aStop2Hl', hl2);
+    setOp('aStop2Box', (s === 2 || s === 3) ? 0.9 : (s >= 2 ? 0.25 : 0));
+    setOp('aStop2Badge', s > 2 || (s === 2 && pp >= 0.42) ? 1 : 0);
+
+    setOp('aStop3Hl', hl3);
+    setOp('aStop3Box', s === 4 ? 0.9 : (s >= 4 ? 0.25 : 0));
+    setOp('aStop3Badge', s > 4 || (s === 4 && pp >= 0.42) ? 1 : 0);
+
+    // 4. Moving Passengers (Real Arc Entry & Exit!)
+    // Stop 1 Boarding (Step 1: p 0.1..0.52)
+    if (s === 1 && pp >= 0.08 && pp <= 0.62) {
+      const t = easeInOut(seg(pp, 0.08, 0.56));
+      const x = lerp(108, 165, t);
+      const y = lerp(74, 124, t) - Math.sin(t * Math.PI) * 28;
+      const sc = lerp(0.85, 1.05, Math.sin(t * Math.PI)) * (1 - seg(pp, 0.52, 0.62) * 0.4);
+      setTf('aPaxBoard1', `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${sc.toFixed(2)})`);
+      setOp('aPaxBoard1', 1 - seg(pp, 0.52, 0.62));
+    } else {
+      setOp('aPaxBoard1', 0);
+    }
+
+    // Stop 2 Disembarking (Step 2: p 0.35..0.82 -> flies OUT and fades away!)
+    if (s === 2 && pp >= 0.32 && pp <= 0.88) {
+      const t = easeOut(seg(pp, 0.32, 0.85));
+      const x = lerp(272, 185, t);
+      const y = lerp(124, 72, t) - Math.sin(t * Math.PI) * 22;
+      const sc = lerp(1.0, 0.65, t);
+      setTf('aPaxOff2', `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${sc.toFixed(2)})`);
+      setOp('aPaxOff2', 1 - seg(pp, 0.65, 0.88));
+    } else {
+      setOp('aPaxOff2', 0);
+    }
+
+    // Stop 2 Boarding (Step 3: p 0.08..0.58)
+    if (s === 3 && pp >= 0.08 && pp <= 0.64) {
+      const t = easeInOut(seg(pp, 0.08, 0.56));
+      const x = lerp(320, 375, t);
+      const y = lerp(74, 124, t) - Math.sin(t * Math.PI) * 28;
+      const sc = lerp(0.85, 1.05, Math.sin(t * Math.PI)) * (1 - seg(pp, 0.54, 0.64) * 0.4);
+      setTf('aPaxBoard2', `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${sc.toFixed(2)})`);
+      setOp('aPaxBoard2', 1 - seg(pp, 0.54, 0.64));
+    } else {
+      setOp('aPaxBoard2', 0);
+    }
+
+    // 5. Lower Track A: Standard vs Master View
+    const isMaster = s >= 9;
+    setOp('aLowerStandard', isMaster ? 0 : 1);
+    setOp('aLowerMaster', isMaster ? 1 : 0);
+
+    if (!isMaster) {
+      setOp('aFareTag', s >= 5 ? (s > 5 ? 1 : easeOut(seg(pp, 0.1, 0.45))) : 0);
+
+      // Card 1 (Stop 1 Board 15)
+      const c1Vis = s > 1 ? 1 : (s === 1 ? easeOut(seg(pp, 0.4, 0.65)) : 0);
+      setOp('aCard1', c1Vis);
+      const c1Pulse = (s === 1 && pp >= 0.5) ? flash3Opacity(seg(pp, 0.5, 0.95))
+                    : (s === 7 && pp >= 0.45) ? flash3Opacity(seg(pp, 0.45, 0.85)) : 0;
+      setOp('aCard1Hl', c1Pulse);
+
+      // Card Off (Stop 2 Off 10)
+      const cOffVis = s > 2 ? (s >= 7 ? 0.58 : 1) : (s === 2 ? easeOut(seg(pp, 0.45, 0.72)) : 0);
+      setOp('aCardOff', cOffVis);
+      const cOffPulse = (s === 7 && pp < 0.45) ? flash3Opacity(seg(pp, 0.02, 0.42)) : 0;
+      setOp('aCardOffHl', cOffPulse);
+      const slashVis = s > 7 ? 1 : (s === 7 ? easeOut(seg(pp, 0.15, 0.42)) : 0);
+      setOp('aCardOffSlash', slashVis);
+      setStrokeProg('aOffSlashLine', 180, s > 7 ? 1 : seg(pp, 0.15, 0.42));
+
+      // Card 2 (Stop 2 Board 15)
+      const c2Vis = s > 3 ? 1 : (s === 3 ? easeOut(seg(pp, 0.4, 0.65)) : 0);
+      setOp('aCard2', c2Vis);
+      const c2Pulse = (s === 3 && pp >= 0.5) ? flash3Opacity(seg(pp, 0.5, 0.95))
+                    : (s === 7 && pp >= 0.45) ? flash3Opacity(seg(pp, 0.45, 0.85)) : 0;
+      setOp('aCard2Hl', c2Pulse);
+
+      // Total Pax Bar (Step 7)
+      setOp('aTotalPaxBar', s === 7 ? easeOut(seg(pp, 0.55, 0.85)) : 0);
+
+      // Coin Calc (Step 8)
+      setOp('aCoinCalc', s === 8 ? easeOut(seg(pp, 0.05, 0.35)) : 0);
+      const finVis = s === 8 ? easeOut(seg(pp, 0.42, 0.68)) : 0;
+      setOp('aFinalBanner', finVis);
+      setOp('aFinalText', finVis);
+    } else {
+      // Master Symmetry View (Steps 9 & 10)
+      const mb1 = s > 9 ? 1 : easeOut(seg(pp, 0.06, 0.45));
+      setOp('mBox1', mb1);
+      setOp('mBox1Hl', s === 9 ? flash3Opacity(seg(pp, 0.15, 0.85)) : 0);
+
+      const mbMid = s === 10 ? easeOut(seg(pp, 0.04, 0.28)) : 0;
+      setOp('mBoxMid', mbMid);
+
+      const mb2 = s === 10 ? easeOut(seg(pp, 0.25, 0.58)) : 0;
+      setOp('mBox2', mb2);
+      setOp('mBox2Hl', s === 10 ? flash3Opacity(seg(pp, 0.30, 0.78)) : 0);
+
+      const arcP = s === 10 ? seg(pp, 0.26, 0.62) : 0;
+      setOp('mSymArc', arcP > 0 ? 1 : 0);
+      setStrokeProg('mSymArc', 440, arcP);
+
+      setOp('mFinalSum', s === 10 ? easeOut(seg(pp, 0.62, 0.88)) : 0);
+    }
+
+    // 6. Track B: Pencil Scratchpad (100% pure function, completely blank at step 0!)
+    setOp('bStandardNotes', isMaster ? 0 : 1);
+    setOp('bMasterNotes', isMaster ? 1 : 0);
+
+    // Progressive corner legend
+    setOp('bLegA', s >= 1 ? 1 : 0);
+    setOp('bLegArr', s >= 1 ? 1 : 0);
+    setOp('bLegB', s >= 2 ? 1 : 0);
+    setOp('bLegE', s >= 4 ? 1 : 0);
+
+    if (!isMaster) {
+      // Row A: Step 1 (p 0.50..0.92)
+      const rA = s > 1 ? 1 : (s === 1 ? easeOut(seg(pp, 0.50, 0.78)) : 0);
+      setOp('bRowA', rA);
+      setOp('bRowAHl', s === 1 ? flash3Opacity(seg(pp, 0.50, 0.92)) : (s === 7 ? flash3Opacity(seg(pp, 0.45, 0.85)) : 0));
+      setStrokeProg('bLineA', 60, s > 1 ? 1 : seg(pp, 0.68, 0.94));
+
+      // Row B1 (↓10): Step 2 (p 0.50..0.90)
+      const rB1 = s > 2 ? 1 : (s === 2 ? easeOut(seg(pp, 0.50, 0.82)) : 0);
+      setOp('bRowB1', rB1);
+      setOp('bRowB1Hl', s === 7 ? flash3Opacity(seg(pp, 0.04, 0.42)) : 0);
+
+      // Slash over ↓10: Step 7 (p 0.16..0.44)
+      const slP = s > 7 ? 1 : (s === 7 ? seg(pp, 0.16, 0.44) : 0);
+      setOp('bSlashOff', slP > 0 ? 1 : 0);
+      setStrokeProg('bSlashOff', 76, slP);
+
+      // Row B2 (↑15): Step 3 (p 0.50..0.92)
+      const rB2 = s > 3 ? 1 : (s === 3 ? easeOut(seg(pp, 0.50, 0.78)) : 0);
+      setOp('bRowB2', rB2);
+      setOp('bRowB2Hl', s === 3 ? flash3Opacity(seg(pp, 0.50, 0.92)) : (s === 7 ? flash3Opacity(seg(pp, 0.45, 0.85)) : 0));
+      setStrokeProg('bLineB', 55, s > 3 ? 1 : seg(pp, 0.68, 0.94));
+
+      // Row E (↑0): Step 4 (p 0.52..0.88)
+      setOp('bRowE', s > 4 ? 1 : (s === 4 ? easeOut(seg(pp, 0.52, 0.85)) : 0));
+
+      // Row Fee: Step 5 (p 0.48..0.90)
+      setOp('bRowFee', s > 5 ? 1 : (s === 5 ? easeOut(seg(pp, 0.48, 0.82)) : 0));
+      setOp('bRowFeeHl', s === 5 ? flash3Opacity(seg(pp, 0.48, 0.92)) : 0);
+
+      // Row Sum Pax: Step 7 (p 0.55..0.95)
+      setOp('bRowSumPax', s > 7 ? 1 : (s === 7 ? easeOut(seg(pp, 0.55, 0.82)) : 0));
+      setOp('bRowPaxHl', s === 7 ? flash3Opacity(seg(pp, 0.55, 0.96)) : 0);
+      setStrokeProg('bLinePax', 52, s > 7 ? 1 : seg(pp, 0.76, 0.96));
+
+      // Row Rev & Ans: Step 8 (p 0.35..0.95)
+      setOp('bRowRev', s > 8 ? 1 : (s === 8 ? easeOut(seg(pp, 0.35, 0.65)) : 0));
+      setOp('bRowRevHl', s === 8 ? flash3Opacity(seg(pp, 0.35, 0.82)) : 0);
+      setStrokeProg('bLineRev1', 68, s > 8 ? 1 : seg(pp, 0.56, 0.72));
+      setStrokeProg('bLineRev2', 68, s > 8 ? 1 : seg(pp, 0.64, 0.80));
+      setOp('bAnsBox', s > 8 ? 1 : (s === 8 ? easeOut(seg(pp, 0.74, 0.94)) : 0));
+    } else {
+      // Master Scratchpad Notes
+      setOp('bMaster1', s > 9 ? 1 : easeOut(seg(pp, 0.48, 0.86)));
+      setOp('bMaster2', s === 10 ? easeOut(seg(pp, 0.32, 0.66)) : 0);
+      setStrokeProg('bMasterSlash', 120, s === 10 ? seg(pp, 0.16, 0.38) : 0);
+      setOp('bMaster3', s === 10 ? easeOut(seg(pp, 0.68, 0.94)) : 0);
+    }
+
+    // 7. Single Blue Pen Guide Dot (strictly mutually exclusive between A & B!)
+    if (s === 0) {
+      showPen('A', 0, 0, false);
+    } else if (s === 1) {
+      if (pp < 0.50) showPen('A', lerp(110, 155, seg(pp, 0.05, 0.48)), lerp(48, 120, seg(pp, 0.05, 0.48)), true);
+      else showPen('B', lerp(58, 174, seg(pp, 0.50, 0.94)), 88, true);
+    } else if (s === 2) {
+      if (pp < 0.50) showPen('A', lerp(110, 320, seg(pp, 0, 0.38)), 120, true);
+      else showPen('B', lerp(58, 162, seg(pp, 0.50, 0.88)), 134, true);
+    } else if (s === 3) {
+      if (pp < 0.50) showPen('A', lerp(320, 370, seg(pp, 0.05, 0.48)), lerp(50, 120, seg(pp, 0.05, 0.48)), true);
+      else showPen('B', lerp(220, 290, seg(pp, 0.50, 0.94)), 142, true);
+    } else if (s === 4) {
+      if (pp < 0.52) showPen('A', lerp(320, 530, seg(pp, 0, 0.52)), 120, true);
+      else showPen('B', lerp(58, 146, seg(pp, 0.52, 0.88)), 186, true);
+    } else if (s === 5) {
+      if (pp < 0.48) showPen('A', 532, 228, true);
+      else showPen('B', lerp(58, 340, seg(pp, 0.48, 0.88)), 244, true);
+    } else if (s === 6) {
+      showPen('A', 320, 285, pp < 0.95);
+    } else if (s === 7) {
+      if (pp < 0.45) {
+        const t = seg(pp, 0.16, 0.44);
+        showPen('B', lerp(106, 166, t), lerp(142, 106, t), true);
+      } else {
+        showPen('B', lerp(58, 354, seg(pp, 0.55, 0.95)), 298, true);
+      }
+    } else if (s === 8) {
+      if (pp < 0.35) showPen('A', lerp(120, 480, seg(pp, 0.05, 0.35)), 347, true);
+      else if (pp < 0.74) showPen('B', lerp(58, 368, seg(pp, 0.35, 0.74)), 358, true);
+      else showPen('B', lerp(64, 240, seg(pp, 0.74, 0.95)), 392, true);
+    } else if (s === 9) {
+      if (pp < 0.48) showPen('A', 122, 320, true);
+      else showPen('B', lerp(80, 390, seg(pp, 0.48, 0.88)), 132, true);
+    } else if (s === 10) {
+      if (pp < 0.45) showPen('A', lerp(122, 518, seg(pp, 0.22, 0.45)), 246, true);
+      else if (pp < 0.95) showPen('B', lerp(80, 380, seg(pp, 0.45, 0.92)), 340, true);
+      else showPen('A', 0, 0, false);
+    }
+  }
+
+  /* ============================================================
+     介面更新、互動停頓（零遮擋內嵌條 ＋ 雙軌保底自動繼續）
+     ============================================================ */
+  function renderPhaseTabs() {
+    const nav = document.getElementById('phaseTabs');
+    nav.innerHTML = '';
+    const curPhase = CONFIG.STEPS[state.stepIdx].phase;
+    CONFIG.PHASES.forEach(ph => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'phase-tab' + (ph.isMaster ? ' master-tab' : '') + (ph.id === curPhase ? ' active' : '');
+      btn.textContent = ph.title;
+      btn.addEventListener('click', () => {
+        ensureAudioCtx();
+        goToStep(ph.startStep, true, true);
+      });
+      nav.appendChild(btn);
+    });
+  }
+
+  function renderDots() {
+    const wrap = document.getElementById('stepDots');
+    wrap.innerHTML = '';
+    CONFIG.STEPS.forEach((st, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'dot' +
+        (st.phase === 3 ? ' master' : '') +
+        (idx < state.stepIdx ? ' done' : '') +
+        (idx === state.stepIdx ? ' active' : '');
+      b.title = `第 ${idx + 1} 步`;
+      b.addEventListener('click', () => {
+        ensureAudioCtx();
+        goToStep(idx, state.playing, true);
+      });
+      wrap.appendChild(b);
+    });
+    document.getElementById('stepCounter').textContent = `第 ${state.stepIdx + 1} / ${CONFIG.STEPS.length} 步`;
+    document.getElementById('prevBtn').disabled = state.stepIdx === 0;
+    document.getElementById('nextBtn').disabled = state.stepIdx === CONFIG.STEPS.length - 1;
+    document.getElementById('playBtn').textContent = state.playing ? '⏸' : '▶';
+  }
+
+  function renderSubtitleNormal() {
+    const box = document.getElementById('narrationBox');
+    box.classList.remove('quiz-mode');
+    const step = CONFIG.STEPS[state.stepIdx];
+    const quoteHtml = step.quote
+      ? `<span class="quote-chip">${step.quotePrefix}「${step.quote}」</span>`
+      : '';
+    box.innerHTML = `<div class="subtitle-text" id="subtitleText">${quoteHtml}${step.explain}</div>`;
+  }
+
+  function showInlineQuiz(step) {
+    state.quizActive = true;
+    state.quizSolved = false;
+    state.quizAdvanceDeadline = 0;
+    state.quizStepId = step.id;
+    state.playing = false;
+    renderDots();
+
+    const box = document.getElementById('narrationBox');
+    box.classList.add('quiz-mode');
+    box.innerHTML = `
+      <div class="quiz-row-top">
+        <div class="quiz-q">🤔 ${step.quiz.question}</div>
+        <button class="quiz-skip-btn" id="quizSkipBtn" type="button">跳過 ▶</button>
+      </div>
+      <div class="quiz-opts" id="quizOpts"></div>
+      <div class="quiz-fb" id="quizFb"></div>
+    `;
+
+    const skipBtn = document.getElementById('quizSkipBtn');
+    skipBtn.addEventListener('click', () => {
+      ensureAudioCtx();
+      advanceAfterQuiz(true);
+    });
+
+    const optsWrap = document.getElementById('quizOpts');
+    const fbEl = document.getElementById('quizFb');
+
+    step.quiz.options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quiz-opt';
+      btn.textContent = opt.text;
+      btn.addEventListener('click', () => {
+        ensureAudioCtx();
+        if (state.quizSolved) return;
+
+        if (opt.correct) {
+          state.quizSolved = true;
+          btn.classList.add('correct');
+          playSfx('ding');
+          fbEl.className = 'quiz-fb ok';
+          fbEl.textContent = `✅ ${opt.feedback}`;
+          // 同步把跳過掣變成醒目「繼續下一步 ▶」
+          skipBtn.textContent = '繼續下一步 ▶';
+          skipBtn.classList.add('go-next');
+
+          // 點擊內即時同步發聲 ＋ 雙軌保底自動繼續（onend + 純 rAF 計時器）
+          const estMs = speakTextSync(opt.feedback, () => {
+            if (state.quizActive && state.quizSolved && state.quizStepId === step.id) {
+              advanceAfterQuiz(false);
+            }
+          });
+          const fallbackMs = state.muted ? 1100 : (estMs + 800);
+          state.quizAdvanceDeadline = performance.now() + fallbackMs;
+        } else {
+          btn.classList.add('wrong');
+          playSfx('wrong');
+          fbEl.className = 'quiz-fb err';
+          fbEl.textContent = `💡 ${opt.feedback}`;
+          // 點擊內即時同步發聲，按鈕保持隨時可重選
+          speakTextSync(opt.feedback, null);
+        }
+      });
+      optsWrap.appendChild(btn);
+    });
+  }
+
+  function advanceAfterQuiz(fromUserClick) {
+    if (!state.quizActive) return;
+    state.quizActive = false;
+    state.quizSolved = false;
+    state.quizAdvanceDeadline = 0;
+    const nextIdx = Math.min(CONFIG.STEPS.length - 1, state.stepIdx + 1);
+    goToStep(nextIdx, true, true);
+  }
+
+  function goToStep(idx, autoPlay, speakNow) {
+    state.stepIdx = clamp(idx, 0, CONFIG.STEPS.length - 1);
+    state.p = (state.stepIdx === 0 && !autoPlay) ? 1 : 0;
+    state.playing = Boolean(autoPlay);
+    state.quizActive = false;
+    state.quizSolved = false;
+    state.quizAdvanceDeadline = 0;
+    state.autoNextUntil = 0;
+    if (state.stepIdx < CONFIG.STEPS.length - 1) state.confettiFired = false;
+
+    const step = CONFIG.STEPS[state.stepIdx];
+    renderPhaseTabs();
+    renderDots();
+    renderSubtitleNormal();
+    render(state.stepIdx, state.p);
+
+    if (step.sfx && autoPlay) playSfx(step.sfx);
+
+    if (speakNow) {
+      speakTextSync(getStepSpeechText(step), null);
+    } else {
+      stopTTS();
+    }
+  }
+
+  /* ============================================================
+     慶祝彩紙（純 rAF 驅動）
+     ============================================================ */
+  function fireConfetti() {
+    if (state.confettiFired) return;
+    state.confettiFired = true;
+    const canvas = document.getElementById('confettiCanvas');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const colors = CONFIG.COLORS;
+    const list = [];
+    for (let i = 0; i < 95; i++) {
+      list.push({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 160,
+        vx: (Math.random() - 0.5) * 3.4,
+        vy: 2.2 + Math.random() * 3.8,
+        w: 7 + Math.random() * 6,
+        h: 5 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.2,
+        color: colors[i % colors.length],
+        life: 1
+      });
+    }
+    state.confettiParticles = list;
+  }
+
+  function tickConfetti() {
+    if (!state.confettiParticles.length) return;
+    const canvas = document.getElementById('confettiCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = 0;
+    for (const pt of state.confettiParticles) {
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.vy += 0.05;
+      pt.rot += pt.vrot;
+      if (pt.y > canvas.height + 30) pt.life = 0;
+      if (pt.life > 0) {
+        alive++;
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(-pt.w / 2, -pt.h / 2, pt.w, pt.h);
+        ctx.restore();
+      }
+    }
+    if (!alive) {
+      state.confettiParticles = [];
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  /* ============================================================
+     單一純 rAF 主循環（動畫 ＋ 語音分段停頓 ＋ Watchdog ＋ 互動保底）
+     ============================================================ */
+  function tick(ts) {
+    const dt = state.lastFrameTs ? Math.min(80, ts - state.lastFrameTs) : 16;
+    state.lastFrameTs = ts;
+
+    // 1. TTS inter-chunk breath pause
+    if (state.ttsPauseUntil > 0 && ts >= state.ttsPauseUntil) {
+      state.ttsPauseUntil = 0;
+      speakCurrentChunk(state.ttsSessionId);
+    }
+
+    // 2. TTS per-chunk watchdog (防 iPad Safari onend 遺失)
+    if (state.ttsSpeaking && state.ttsChunkDeadline > 0 && ts >= state.ttsChunkDeadline) {
+      const sid = state.ttsSessionId;
+      state.ttsSpeaking = false;
+      state.ttsChunkDeadline = 0;
+      state.ttsChunkIdx++;
+      if (state.ttsChunkIdx < state.ttsChunks.length) {
+        speakCurrentChunk(sid);
+      } else {
+        state.ttsDone = true;
+        state.ttsActiveUtterance = null;
+        const cb = state.ttsOnComplete;
+        state.ttsOnComplete = null;
+        if (cb) cb();
+      }
+    }
+
+    // 3. Quiz solved dual-track rAF fallback auto-advance
+    if (state.quizActive && state.quizSolved && state.quizAdvanceDeadline > 0 && ts >= state.quizAdvanceDeadline) {
+      advanceAfterQuiz(false);
+    }
+
+    // 4. Step progress animation
+    const step = CONFIG.STEPS[state.stepIdx];
+    const speedObj = getSpeed();
+
+    if (state.playing && !state.quizActive) {
+      if (state.p < 1) {
+        const dur = step.durationMs / speedObj.animScale;
+        state.p = clamp(state.p + dt / dur, 0, 1);
+        render(state.stepIdx, state.p);
+        if (step.isFinal && state.p >= 0.85 && !state.confettiFired) {
+          fireConfetti();
+        }
+      } else if (state.ttsDone) {
+        if (step.quiz) {
+          showInlineQuiz(step);
+        } else if (state.stepIdx < CONFIG.STEPS.length - 1) {
+          if (state.autoNextUntil === 0) {
+            state.autoNextUntil = ts + 520;
+          } else if (ts >= state.autoNextUntil) {
+            state.autoNextUntil = 0;
+            goToStep(state.stepIdx + 1, true, true);
+          }
+        } else {
+          // Completed all steps!
+          state.playing = false;
+          if (!state.confettiFired) fireConfetti();
+          renderDots();
+        }
+      }
+    } else if (!state.playing && state.p < 1 && !state.quizActive) {
+      // Smoothly finish visual transition even when stepping manually
+      state.p = clamp(state.p + dt / 650, 0, 1);
+      render(state.stepIdx, state.p);
+      if (step.isFinal && state.p >= 0.85 && !state.confettiFired) {
+        fireConfetti();
+      }
+    }
+
+    tickConfetti();
+    requestAnimationFrame(tick);
+  }
+
+  /* ============================================================
+     事件綁定與類似題互動
+     ============================================================ */
+  function initPractice() {
+    const wrap = document.getElementById('practiceOpts');
+    const fb = document.getElementById('practiceFb');
+    const verifyBox = document.getElementById('practiceVerifyBox');
+    wrap.innerHTML = '';
+
+    CONFIG.PRACTICE.options.forEach(opt => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'quiz-opt';
+      b.textContent = opt.text;
+      b.addEventListener('click', () => {
+        ensureAudioCtx();
+        if (opt.correct) {
+          state.practiceSolved = true;
+          b.classList.add('correct');
+          playSfx('celebrate');
+          fb.className = 'quiz-fb ok';
+          fb.textContent = `✅ ${opt.feedback}`;
+          verifyBox.classList.add('show');
+          speakTextSync(opt.feedback, null);
+        } else {
+          b.classList.add('wrong');
+          playSfx('wrong');
+          fb.className = 'quiz-fb err';
+          fb.textContent = `💡 ${opt.feedback}`;
+          speakTextSync(opt.feedback, null);
+        }
+      });
+      wrap.appendChild(b);
+    });
+
+    document.getElementById('practiceHintBtn').addEventListener('click', () => {
+      document.getElementById('practiceHintBox').classList.toggle('show');
+    });
+
+    const openPractice = () => {
+      ensureAudioCtx();
+      state.playing = false;
+      stopTTS();
+      renderDots();
+      document.getElementById('practiceOverlay').classList.add('show');
+      speakTextSync('實戰類似題！試吓唔睇公仔，用草稿紙計一計呢題小巴全程收入係幾多元？', null);
+    };
+
+    document.getElementById('challengeBtn').addEventListener('click', openPractice);
+    document.getElementById('bannerChallengeBtn').addEventListener('click', openPractice);
+    document.getElementById('closePracticeBtn').addEventListener('click', () => {
+      stopTTS();
+      document.getElementById('practiceOverlay').classList.remove('show');
+    });
+  }
+
+  function bindEvents() {
+    // Play / Pause
+    document.getElementById('playBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      if (state.quizActive) {
+        advanceAfterQuiz(true);
+        return;
+      }
+      if (state.playing) {
+        state.playing = false;
+        stopTTS();
+        renderDots();
+      } else {
+        if (state.stepIdx === 0 && state.p >= 1) {
+          goToStep(1, true, true);
+        } else if (state.stepIdx === CONFIG.STEPS.length - 1 && state.p >= 1) {
+          goToStep(0, true, true);
+        } else {
+          state.playing = true;
+          state.autoNextUntil = 0;
+          renderDots();
+          if (state.ttsDone) {
+            speakTextSync(getStepSpeechText(CONFIG.STEPS[state.stepIdx]), null);
+          }
+        }
+      }
+    });
+
+    // Prev
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      if (state.stepIdx > 0) {
+        goToStep(state.stepIdx - 1, false, true);
+      }
+    });
+
+    // Next
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      if (state.quizActive) {
+        advanceAfterQuiz(true);
+      } else if (state.stepIdx < CONFIG.STEPS.length - 1) {
+        goToStep(state.stepIdx + 1, false, true);
+      }
+    });
+
+    // Replay current step
+    document.getElementById('replayBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      goToStep(state.stepIdx, true, true);
+    });
+
+    // Speed toggle -> 即時同步以新語速重讀當前步驟
+    document.getElementById('speedBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      state.speedIdx = (state.speedIdx + 1) % CONFIG.SPEEDS.length;
+      const sp = getSpeed();
+      document.getElementById('speedBtn').textContent = sp.label;
+      if (!state.quizActive) {
+        speakTextSync(getStepSpeechText(CONFIG.STEPS[state.stepIdx]), null);
+      }
+    });
+
+    // Mute toggle
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      state.muted = !state.muted;
+      const btn = document.getElementById('muteBtn');
+      btn.classList.toggle('muted', state.muted);
+      btn.textContent = state.muted ? '🔇 靜音' : '🔊 有聲';
+      if (state.muted) stopTTS();
+    });
+
+    // Clickable Cantonese voice badge
+    document.getElementById('voiceBadge').addEventListener('click', () => {
+      pickHKVoice();
+      updateVoiceBadge();
+      document.getElementById('voiceTip').classList.toggle('show');
+    });
+
+    // EN toggle
+    document.getElementById('enToggle').addEventListener('click', () => {
+      const btn = document.getElementById('enToggle');
+      const en = document.getElementById('qEn');
+      btn.classList.toggle('active');
+      en.classList.toggle('show');
+    });
+
+    // Keyboard shortcuts (desktop)
+    window.addEventListener('keydown', e => {
+      if (document.getElementById('practiceOverlay').classList.contains('show')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        document.getElementById('playBtn').click();
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        document.getElementById('nextBtn').click();
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        document.getElementById('prevBtn').click();
+      }
+    });
+
+    // SpeechSynthesis voice list listener
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        pickHKVoice();
+        updateVoiceBadge();
+      };
+    }
+  }
+
+  /* ============================================================
+     啟動初始化
+     ============================================================ */
+  initTrackA();
+  initTrackB();
+  initPractice();
+  bindEvents();
+  pickHKVoice();
+  updateVoiceBadge();
+  renderPhaseTabs();
+  renderDots();
+  renderSubtitleNormal();
+  render(0, 1);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2612 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>拓展練習 3｜高矮比較視覺化動畫教學（小一至小二）</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --border: #dce5f0;
+    --orange: #f4711f;
+    --orange-soft: #fff2e8;
+    --cyan: #0aa5c9;
+    --cyan-soft: #e6f8fc;
+    --purple: #8d5bd6;
+    --purple-soft: #f3ecff;
+    --amber: #f0a500;
+    --amber-soft: #fff8e1;
+    --green: #22a06b;
+    --green-soft: #e6f9f0;
+    --pink: #e8467c;
+    --blue-pen: #1d4ed8;
+    --paper: #fffdf4;
+    --paper-line: #e9e4d0;
+    --radius: 14px;
+    --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang HK", "PingFang TC", "Hiragino Sans CNS", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
+  }
+
+  .app {
+    height: 100dvh;
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    position: relative;
+  }
+
+  /* Row 1: Compact Header */
+  .topbar {
+    flex: 0 0 auto;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px 10px;
+    box-shadow: var(--shadow);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .brand-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #334155;
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 4px 10px;
+    border-radius: 8px;
+  }
+
+  .grade-pill {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e40af;
+    background: #dbeafe;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .phase-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0;
+  }
+  .phase-bar::-webkit-scrollbar { display: none; }
+
+  .phase-btn {
+    border: 1.5px solid var(--border);
+    background: #f8fafc;
+    color: #475569;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.18s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .phase-btn:hover { background: #eff6ff; border-color: #93c5fd; }
+  .phase-btn.active {
+    background: var(--blue-pen);
+    color: #fff;
+    border-color: var(--blue-pen);
+    box-shadow: 0 2px 8px rgba(29, 78, 216, 0.25);
+  }
+  .phase-btn.master {
+    border-color: #d8b4fe;
+    color: #6b21a8;
+    background: #faf5ff;
+  }
+  .phase-btn.master.active {
+    background: linear-gradient(135deg, #7c3aed, #a855f7);
+    color: #fff;
+    border-color: #7c3aed;
+  }
+  .phase-btn.done:not(.active) {
+    background: var(--green-soft);
+    border-color: #86efac;
+    color: #166534;
+  }
+
+  .practice-top-btn {
+    border: 1.5px solid #f59e0b;
+    background: #fffbeb;
+    color: #b45309;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 800;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+  .practice-top-btn.pulse {
+    background: linear-gradient(135deg, #f59e0b, #f97316);
+    color: #fff;
+    border-color: #ea580c;
+    box-shadow: 0 3px 10px rgba(249, 115, 22, 0.35);
+    animation: gentlePulse 1.6s infinite;
+  }
+  @keyframes gentlePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+
+  /* Row 2: Question Banner */
+  .q-card {
+    flex: 0 0 auto;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 14px;
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+
+  .q-main-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .q-text {
+    font-size: clamp(18.5px, 2.2vw, 22px);
+    font-weight: 700;
+    line-height: 1.55;
+    color: #0f172a;
+    letter-spacing: 0.3px;
+  }
+
+  .q-seg {
+    display: inline;
+    padding: 2px 4px;
+    border-radius: 6px;
+    transition: background-color 0.22s ease, box-shadow 0.22s ease;
+  }
+  .q-seg.active-0 {
+    background: #ffedd5;
+    box-shadow: inset 0 -3px 0 var(--orange);
+  }
+  .q-seg.active-1 {
+    background: #cffafe;
+    box-shadow: inset 0 -3px 0 var(--cyan);
+  }
+  .q-seg.active-2 {
+    background: #ede9fe;
+    box-shadow: inset 0 -3px 0 var(--purple);
+  }
+  .q-seg.done {
+    color: #334155;
+  }
+
+  .char-tag {
+    position: relative;
+    display: inline-block;
+  }
+  .sym-sup {
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.6);
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1;
+    padding: 1px 4px;
+    border-radius: 5px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    white-space: nowrap;
+  }
+  .sym-sup.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  .sym-sup.dong { color: #c2410c; background: #ffedd5; border: 1px solid #fdba74; }
+  .sym-sup.gwan { color: #0f766e; background: #ccfbf1; border: 1px solid #5eead4; }
+  .sym-sup.hung { color: #0369a1; background: #e0f2fe; border: 1px solid #7dd3fc; }
+
+  .en-toggle {
+    flex-shrink: 0;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 2px;
+  }
+  .en-toggle.open {
+    background: #e0f2fe;
+    border-color: #38bdf8;
+    color: #0369a1;
+  }
+
+  .en-box {
+    display: none;
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px dashed #cbd5e1;
+    font-size: 14px;
+    color: #475569;
+    line-height: 1.35;
+  }
+  .en-box.show { display: block; }
+
+  /* Row 3: Dual-Track Stage */
+  .stage-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 10px;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .panel.scratchpad {
+    background: var(--paper);
+    border-color: #e5dec5;
+  }
+
+  .panel-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 12px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+    font-size: 14px;
+    font-weight: 800;
+    color: #334155;
+    background: rgba(248, 250, 252, 0.85);
+  }
+  .panel.scratchpad .panel-head {
+    background: rgba(254, 249, 231, 0.9);
+    color: #78350f;
+    border-bottom-color: #e9e0c3;
+  }
+
+  .panel-tag {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+  }
+  .panel.scratchpad .panel-tag {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .svg-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .svg-wrap svg {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    display: block;
+  }
+
+  /* Practice Mode View (replaces stage-grid inside same flex space) */
+  .practice-view {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: none;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 10px;
+  }
+  .practice-view.active {
+    display: grid;
+  }
+
+  .prac-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .prac-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .prac-q {
+    font-size: clamp(19px, 2.2vw, 22px);
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.55;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+
+  .prac-opts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .prac-opt-btn {
+    border: 2px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 800;
+    padding: 12px 10px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    min-height: 54px;
+  }
+  .prac-opt-btn:hover { border-color: #3b82f6; background: #eff6ff; }
+  .prac-opt-btn.correct { background: #dcfce7; border-color: #16a34a; color: #166534; }
+  .prac-opt-btn.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+
+  .prac-feedback {
+    font-size: 16.5px;
+    font-weight: 700;
+    min-height: 28px;
+    line-height: 1.45;
+    padding: 6px 10px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .prac-feedback.ok { background: #dcfce7; color: #166534; }
+  .prac-feedback.err { background: #fef2f2; color: #b91c1c; }
+
+  .prac-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .btn-pill {
+    border: 1.5px solid #cbd5e1;
+    background: #fff;
+    color: #1e293b;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-pill.primary {
+    background: var(--blue-pen);
+    color: #fff;
+    border-color: var(--blue-pen);
+  }
+  .btn-pill.hint {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #f59e0b;
+  }
+
+  /* Row 4: Subtitle / Inline Quiz Bar (ZERO Overlay!) */
+  .bottom-strip {
+    flex: 0 0 auto;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 14px;
+    box-shadow: var(--shadow);
+    min-height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .bottom-strip.quiz-mode {
+    background: #fffbeb;
+    border-color: #f59e0b;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    padding: 8px 12px;
+  }
+
+  .sub-text {
+    font-size: clamp(16.5px, 1.9vw, 18.5px);
+    font-weight: 600;
+    line-height: 1.45;
+    color: #1e293b;
+    flex: 1 1 auto;
+  }
+
+  .sub-quote {
+    display: inline;
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 6px;
+    margin: 0 3px;
+  }
+
+  .sub-tag {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 800;
+    color: #fff;
+    background: var(--blue-pen);
+    padding: 2px 8px;
+    border-radius: 6px;
+    margin-right: 7px;
+    vertical-align: 1px;
+  }
+  .sub-tag.master {
+    background: linear-gradient(135deg, #7c3aed, #a855f7);
+  }
+
+  .quiz-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .quiz-q {
+    font-size: clamp(16.5px, 1.9vw, 18.5px);
+    font-weight: 800;
+    color: #92400e;
+  }
+
+  .quiz-opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .quiz-btn {
+    flex: 1 1 180px;
+    border: 2px solid #fbbf24;
+    background: #fff;
+    color: #1e293b;
+    font-family: inherit;
+    font-size: clamp(16px, 1.75vw, 17.5px);
+    font-weight: 800;
+    padding: 8px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    min-height: 44px;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+  .quiz-btn:hover { background: #fef9c3; }
+  .quiz-btn.correct {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #166534;
+  }
+  .quiz-btn.wrong {
+    background: #fee2e2;
+    border-color: #ef4444;
+    color: #991b1b;
+  }
+
+  .quiz-skip-btn {
+    flex-shrink: 0;
+    border: 1.5px solid #cbd5e1;
+    background: #fff;
+    color: #475569;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 800;
+    padding: 6px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    min-height: 38px;
+    white-space: nowrap;
+  }
+  .quiz-skip-btn.go-next {
+    background: #16a34a;
+    color: #fff;
+    border-color: #15803d;
+    box-shadow: 0 2px 8px rgba(22, 163, 74, 0.35);
+  }
+
+  .quiz-fb {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #b91c1c;
+    display: none;
+  }
+  .quiz-fb.show { display: block; }
+  .quiz-fb.ok { color: #166534; }
+
+  /* Row 5: Control Bar */
+  .controls {
+    flex: 0 0 auto;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    position: relative;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .ctrl-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    min-width: 46px;
+    min-height: 46px;
+    padding: 0 13px;
+    border-radius: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .ctrl-btn:hover { background: #eff6ff; border-color: #93c5fd; }
+  .ctrl-btn:active { transform: scale(0.96); }
+  .ctrl-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .ctrl-btn.play {
+    background: var(--blue-pen);
+    color: #fff;
+    border-color: var(--blue-pen);
+    min-width: 108px;
+    box-shadow: 0 3px 10px rgba(29, 78, 216, 0.25);
+  }
+  .ctrl-btn.play.paused-state {
+    background: #0f766e;
+    border-color: #0f766e;
+  }
+
+  .step-counter {
+    font-size: 14px;
+    font-weight: 800;
+    color: #475569;
+    background: #f1f5f9;
+    padding: 6px 10px;
+    border-radius: 9px;
+    min-width: 68px;
+    text-align: center;
+  }
+
+  .voice-pill {
+    border: 1.5px solid #86efac;
+    background: #f0fdf4;
+    color: #166534;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 0 10px;
+    min-height: 40px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .voice-pill.warn {
+    border-color: #fbbf24;
+    background: #fffbeb;
+    color: #b45309;
+  }
+
+  .voice-tip {
+    position: absolute;
+    right: 12px;
+    bottom: 60px;
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 8px 13px;
+    border-radius: 10px;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28);
+    display: none;
+    z-index: 40;
+    max-width: min(92vw, 560px);
+    line-height: 1.4;
+  }
+  .voice-tip.show { display: block; }
+
+  .kbd-hint {
+    font-size: 12px;
+    color: #94a3b8;
+    font-weight: 600;
+    margin-left: 4px;
+  }
+  @media (hover: none), (pointer: coarse) {
+    .kbd-hint { display: none; }
+  }
+
+  /* Confetti Layer (non-blocking) */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 50;
+  }
+
+  /* Portrait fallback for narrow screens */
+  @media (max-width: 780px) {
+    .stage-grid, .practice-view.active {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1.08fr 0.92fr;
+    }
+    .grade-pill { display: none; }
+    .ctrl-btn .btn-lbl { display: none; }
+    .ctrl-btn.play .btn-lbl { display: inline; }
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app">
+  <!-- Row 1: Top Header & Clickable Phase Portals -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">
+        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M2 18L18 2V18H2Z" stroke="#fff" stroke-width="2" fill="rgba(255,255,255,0.2)"/>
+          <path d="M9 14L14 9V14H9Z" fill="#334155"/>
+        </svg>
+        拓展練習 3
+      </span>
+      <span class="grade-pill">小一至小二・高矮比較</span>
+    </div>
+
+    <nav class="phase-bar" id="phaseBar" aria-label="解題階段"></nav>
+
+    <button class="practice-top-btn" id="btnPracticeMode" type="button">🎯 挑戰類似題</button>
+  </header>
+
+  <!-- Row 2: Original Question Card -->
+  <section class="q-card" id="questionCard">
+    <div class="q-main-row">
+      <div class="q-text" id="questionText">
+        <span class="q-seg" id="qSeg0"><span class="char-tag">小冬<span class="sym-sup dong" id="supDong1">△</span></span>比<span class="char-tag">小軍<span class="sym-sup gwan" id="supGwan1">□</span></span>高 22 厘米，</span><span class="q-seg" id="qSeg1"><span class="char-tag">小紅<span class="sym-sup hung" id="supHung1">◇</span></span>比<span class="char-tag">小軍<span class="sym-sup gwan" id="supGwan2">□</span></span>高 12 厘米，</span><span class="q-seg" id="qSeg2"><span class="char-tag">小冬<span class="sym-sup dong" id="supDong2">△</span></span>比<span class="char-tag">小紅<span class="sym-sup hung" id="supHung2">◇</span></span>高多少厘米？</span>
+      </div>
+      <button class="en-toggle" id="btnEnToggle" type="button" aria-expanded="false">EN</button>
+    </div>
+    <div class="en-box" id="enBox">
+      Tony is 22 centimeters taller than Jack, Andy is 12 centimeters taller than Jack. How many centimeters taller is Tony than Andy?
+    </div>
+  </section>
+
+  <!-- Row 3A: Dual-Track Stage (Concrete + Scratchpad) -->
+  <main class="stage-grid" id="stageGrid">
+    <!-- Track A: Concrete Visual Stage -->
+    <section class="panel">
+      <div class="panel-head">
+        <span>🎨 具象動畫舞台</span>
+        <span class="panel-tag" id="stageTag">準備讀題</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgStage" viewBox="0 0 560 390" preserveAspectRatio="xMidYMid meet" role="img" aria-label="具象高矮比較動畫">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f8fbff"/>
+              <stop offset="100%" stop-color="#eef5ff"/>
+            </linearGradient>
+            <linearGradient id="groundGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#d9f0df"/>
+              <stop offset="100%" stop-color="#bde5c8"/>
+            </linearGradient>
+            <filter id="glowBlue" x="-40%" y="-40%" width="180%" height="180%">
+              <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#1d4ed8" flood-opacity="0.65"/>
+            </filter>
+            <marker id="arrowPurple" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 2 L 8 5 L 1 8 z" fill="#8d5bd6"/>
+            </marker>
+          </defs>
+
+          <!-- Background -->
+          <rect x="0" y="0" width="560" height="390" fill="url(#skyGrad)"/>
+
+          <!-- Subtle height guide lines (background) -->
+          <g id="bgGrid" opacity="0.35">
+            <line x1="30" y1="70" x2="530" y2="70" stroke="#cbd5e1" stroke-dasharray="4 6"/>
+            <line x1="30" y1="130" x2="530" y2="130" stroke="#cbd5e1" stroke-dasharray="4 6"/>
+            <line x1="30" y1="190" x2="530" y2="190" stroke="#cbd5e1" stroke-dasharray="4 6"/>
+            <line x1="30" y1="250" x2="530" y2="250" stroke="#cbd5e1" stroke-dasharray="4 6"/>
+          </g>
+
+          <!-- Ground / Floor -->
+          <g id="groundGroup">
+            <rect x="0" y="330" width="560" height="60" fill="url(#groundGrad)"/>
+            <line x1="20" y1="330" x2="540" y2="330" stroke="#33a86a" stroke-width="3.5" stroke-linecap="round"/>
+            <text x="44" y="352" font-size="13" font-weight="700" fill="#166534" id="groundLabel">同一條起跑地平線</text>
+          </g>
+
+          <!-- Step 0 Ready Prompt -->
+          <g id="readyOverlay">
+            <rect x="130" y="132" width="300" height="96" rx="18" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+            <text x="280" y="172" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">準備逐句讀題！</text>
+            <text x="280" y="204" text-anchor="middle" font-size="15" font-weight="700" fill="#64748b">按「▶ 播放」或「⏭ 下一步」開始</text>
+          </g>
+
+          <!-- Characters Layer (Dynamically positioned for invariance animation too) -->
+          <g id="charactersLayer">
+            <!-- Jack / 小軍 (Base, Teal) -->
+            <g id="charGwan" opacity="0">
+              <!-- Height Bar behind character -->
+              <rect id="barGwan" x="88" y="220" width="64" height="110" rx="10" fill="#ccfbf1" stroke="#0d9488" stroke-width="2.5"/>
+              <!-- Cute Kid Icon anchored to top of bar -->
+              <g id="kidGwan" transform="translate(120, 220)">
+                <rect x="-15" y="34" width="30" height="36" rx="10" fill="#0d9488"/>
+                <rect x="-12" y="68" width="9" height="18" rx="4" fill="#334155"/>
+                <rect x="3" y="68" width="9" height="18" rx="4" fill="#334155"/>
+                <circle cx="0" cy="18" r="17" fill="#fde68a" stroke="#d97706" stroke-width="1.5"/>
+                <path d="M-16 14 Q0 -4 16 14 Q8 7 -16 14Z" fill="#334155"/>
+                <circle cx="-6" cy="18" r="2.2" fill="#1e293b"/>
+                <circle cx="6" cy="18" r="2.2" fill="#1e293b"/>
+                <path d="M-5 24 Q0 28 5 24" stroke="#9a3412" stroke-width="2" fill="none" stroke-linecap="round"/>
+              </g>
+              <!-- Nameplate -->
+              <g id="nameGwan" transform="translate(120, 355)">
+                <rect x="-38" y="-15" width="76" height="26" rx="13" fill="#0f766e"/>
+                <text x="0" y="3" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">小軍 □</text>
+              </g>
+            </g>
+
+            <!-- Tony / 小冬 (Tallest, Orange, +22 => +132px above Jack!) -->
+            <!-- Scale: 1 cm = 6 px above base! So +22cm = 132px, +12cm = 72px, diff 10cm = 60px! -->
+            <g id="charDong" opacity="0">
+              <rect id="barDongBase" x="218" y="220" width="64" height="110" rx="4" fill="#ffedd5" stroke="#f4711f" stroke-width="2"/>
+              <rect id="barDongExtra" x="218" y="88" width="64" height="132" rx="8" fill="#fed7aa" stroke="#f4711f" stroke-width="2.5"/>
+              <!-- Sub-segments inside Dong's extra 22cm for Step 4/5 -->
+              <rect id="barDongLower12" x="218" y="148" width="64" height="72" rx="3" fill="#bae6fd" stroke="#0aa5c9" stroke-width="2" opacity="0"/>
+              <rect id="barDongUpper10" x="218" y="88" width="64" height="60" rx="6" fill="#e9d5ff" stroke="#8d5bd6" stroke-width="2.5" opacity="0"/>
+              <!-- Cute Kid Icon anchored to top of Dong (y=88) -->
+              <g id="kidDong" transform="translate(250, 88)">
+                <rect x="-16" y="34" width="32" height="40" rx="10" fill="#f4711f"/>
+                <rect x="-12" y="72" width="9" height="20" rx="4" fill="#334155"/>
+                <rect x="3" y="72" width="9" height="20" rx="4" fill="#334155"/>
+                <circle cx="0" cy="18" r="17" fill="#fde68a" stroke="#d97706" stroke-width="1.5"/>
+                <path d="M-16 14 Q-4 -7 17 12 Q4 5 -16 14Z" fill="#7c2d12"/>
+                <circle cx="-6" cy="18" r="2.2" fill="#1e293b"/>
+                <circle cx="6" cy="18" r="2.2" fill="#1e293b"/>
+                <path d="M-5 24 Q0 29 5 24" stroke="#9a3412" stroke-width="2" fill="none" stroke-linecap="round"/>
+              </g>
+              <g id="nameDong" transform="translate(250, 355)">
+                <rect x="-38" y="-15" width="76" height="26" rx="13" fill="#ea580c"/>
+                <text x="0" y="3" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">小冬 △</text>
+              </g>
+            </g>
+
+            <!-- Andy / 小紅 (Middle, Cyan, +12 => +72px above Jack!) -->
+            <g id="charHung" opacity="0">
+              <rect id="barHungBase" x="348" y="220" width="64" height="110" rx="4" fill="#e0f2fe" stroke="#0aa5c9" stroke-width="2"/>
+              <rect id="barHungExtra" x="348" y="148" width="64" height="72" rx="8" fill="#bae6fd" stroke="#0aa5c9" stroke-width="2.5"/>
+              <g id="kidHung" transform="translate(380, 148)">
+                <rect x="-15" y="34" width="30" height="38" rx="10" fill="#0aa5c9"/>
+                <rect x="-12" y="70" width="9" height="18" rx="4" fill="#334155"/>
+                <rect x="3" y="70" width="9" height="18" rx="4" fill="#334155"/>
+                <circle cx="0" cy="18" r="17" fill="#fde68a" stroke="#d97706" stroke-width="1.5"/>
+                <path d="M-17 16 Q0 -5 17 16 Q0 8 -17 16Z" fill="#1e3a8a"/>
+                <circle cx="-6" cy="18" r="2.2" fill="#1e293b"/>
+                <circle cx="6" cy="18" r="2.2" fill="#1e293b"/>
+                <path d="M-5 24 Q0 28 5 24" stroke="#9a3412" stroke-width="2" fill="none" stroke-linecap="round"/>
+              </g>
+              <g id="nameHung" transform="translate(380, 355)">
+                <rect x="-38" y="-15" width="76" height="26" rx="13" fill="#0284c7"/>
+                <text x="0" y="3" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">小紅 ◇</text>
+              </g>
+            </g>
+          </g>
+
+          <!-- Dashed Horizontal Alignment Lines -->
+          <line id="lineGwanTop" x1="80" y1="220" x2="435" y2="220" stroke="#0f766e" stroke-width="2.5" stroke-dasharray="7 5" opacity="0"/>
+          <text id="lblGwanBase" x="440" y="224" font-size="13" font-weight="800" fill="#0f766e" opacity="0">小軍基準線</text>
+
+          <line id="lineHungTop" x1="210" y1="148" x2="420" y2="148" stroke="#8d5bd6" stroke-width="2.5" stroke-dasharray="6 5" opacity="0"/>
+
+          <!-- Highlight & Measurement Callouts -->
+          <!-- +22 cm Callout (Orange) -->
+          <g id="callout22" opacity="0">
+            <rect id="hlBox22" x="216" y="88" width="68" height="132" rx="8" fill="#f4711f" fill-opacity="0.25" stroke="#f4711f" stroke-width="3.5"/>
+            <path d="M292 88 H302 V220 H292" fill="none" stroke="#ea580c" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="297" y="138" width="54" height="30" rx="9" fill="#f4711f"/>
+            <text x="324" y="158" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">22 cm</text>
+            <!-- Single-layer Arabic badge -->
+            <g id="badge1" transform="translate(202, 102)" opacity="0">
+              <circle cx="0" cy="0" r="13" fill="#f4711f" stroke="#fff" stroke-width="2"/>
+              <text x="0" y="5" text-anchor="middle" font-size="14" font-weight="900" fill="#fff">1</text>
+            </g>
+          </g>
+
+          <!-- +12 cm Callout (Cyan) -->
+          <g id="callout12" opacity="0">
+            <rect id="hlBox12" x="346" y="148" width="68" height="72" rx="8" fill="#0aa5c9" fill-opacity="0.25" stroke="#0aa5c9" stroke-width="3.5"/>
+            <path d="M422 148 H432 V220 H422" fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="436" y="169" width="54" height="30" rx="9" fill="#0aa5c9"/>
+            <text x="463" y="189" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">12 cm</text>
+            <g id="badge2" transform="translate(332, 162)" opacity="0">
+              <circle cx="0" cy="0" r="13" fill="#0aa5c9" stroke="#fff" stroke-width="2"/>
+              <text x="0" y="5" text-anchor="middle" font-size="14" font-weight="900" fill="#fff">2</text>
+            </g>
+          </g>
+
+          <!-- Question ? Callout (Purple) -->
+          <g id="calloutDiff" opacity="0">
+            <rect id="hlBoxDiff" x="216" y="88" width="68" height="60" rx="8" fill="#8d5bd6" fill-opacity="0.28" stroke="#8d5bd6" stroke-width="3.5"/>
+            <line x1="202" y1="92" x2="202" y2="144" stroke="#8d5bd6" stroke-width="3" marker-start="url(#arrowPurple)" marker-end="url(#arrowPurple)"/>
+            <rect id="diffPillBg" x="148" y="102" width="46" height="32" rx="10" fill="#8d5bd6"/>
+            <text id="diffPillText" x="171" y="124" text-anchor="middle" font-size="18" font-weight="900" fill="#fff">?</text>
+          </g>
+
+          <!-- Step 4 Dimming Curtain for Equal Base below Jack -->
+          <g id="baseMaskGroup" opacity="0">
+            <rect x="52" y="222" width="400" height="107" rx="10" fill="#f1f5f9" fill-opacity="0.78" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 5"/>
+            <rect x="136" y="258" width="232" height="34" rx="17" fill="#475569"/>
+            <text x="252" y="280" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">三個人一樣高，唔使理！</text>
+          </g>
+
+          <!-- Step 5 Slash Cancel on Lower 12cm of Dong -->
+          <g id="slashCancelStage" opacity="0">
+            <line id="slashLine1" x1="214" y1="216" x2="286" y2="152" stroke="#e11d48" stroke-width="5" stroke-linecap="round"/>
+            <rect x="292" y="169" width="52" height="28" rx="8" fill="#e11d48"/>
+            <text x="318" y="188" text-anchor="middle" font-size="14" font-weight="900" fill="#fff">減 12</text>
+          </g>
+
+          <!-- Step 6 Verification Stack Blocks -->
+          <g id="verifyGroup" opacity="0">
+            <rect x="218" y="148" width="64" height="72" rx="6" fill="#38bdf8" stroke="#0284c7" stroke-width="2.5"/>
+            <text x="250" y="190" text-anchor="middle" font-size="18" font-weight="900" fill="#fff">12</text>
+            <rect id="verifyTop10" x="218" y="88" width="64" height="60" rx="6" fill="#a855f7" stroke="#7e22ce" stroke-width="2.5"/>
+            <text id="verifyTop10Text" x="250" y="125" text-anchor="middle" font-size="18" font-weight="900" fill="#fff">10</text>
+            <g id="verifyTick" transform="translate(318, 120)">
+              <rect x="-12" y="-18" width="128" height="36" rx="18" fill="#16a34a"/>
+              <text x="52" y="6" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">12 + 10 = 22 ✓</text>
+            </g>
+          </g>
+
+          <!-- Step 7 Final Answer Fill Card -->
+          <g id="finalAnsCard" opacity="0">
+            <rect x="52" y="96" width="456" height="176" rx="20" fill="#ffffff" stroke="#1d4ed8" stroke-width="3.5"/>
+            <rect x="52" y="96" width="456" height="42" rx="18" fill="#eff6ff"/>
+            <text x="280" y="124" text-anchor="middle" font-size="17" font-weight="900" fill="#1d4ed8">✏️ 考場作答格式</text>
+            <text x="86" y="194" font-size="25" font-weight="800" fill="#0f172a">答：小冬比小紅高</text>
+            <line x1="298" y1="202" x2="378" y2="202" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+            <text id="finalAnsNum" x="338" y="194" text-anchor="middle" font-size="32" font-weight="900" fill="#1d4ed8" opacity="0">10</text>
+            <text x="386" y="194" font-size="25" font-weight="800" fill="#0f172a">厘米。</text>
+            <rect id="finalAnsGlow" x="304" y="156" width="68" height="50" rx="12" fill="none" stroke="#16a34a" stroke-width="3.5" opacity="0"/>
+            <text id="finalAnsCheck" x="280" y="244" text-anchor="middle" font-size="16" font-weight="800" fill="#16a34a" opacity="0">✓ 完整寫清楚數字同單位，滿分！</text>
+          </g>
+
+          <!-- Phase 5 (Steps 8 & 9): Master Intuition — Zero-Floor Ruler + Live Height Shift -->
+          <g id="masterLayer" opacity="0">
+            <!-- Vertical Ruler on the Right -->
+            <g id="masterRuler" transform="translate(454, 0)">
+              <rect x="0" y="64" width="68" height="190" rx="10" fill="#fefce8" stroke="#eab308" stroke-width="2.5"/>
+              <!-- Ticks -->
+              <line x1="0" y1="220" x2="18" y2="220" stroke="#0f766e" stroke-width="3"/>
+              <text x="24" y="226" font-size="17" font-weight="900" fill="#0f766e">0</text>
+              <line x1="0" y1="148" x2="18" y2="148" stroke="#0284c7" stroke-width="3"/>
+              <text x="24" y="154" font-size="17" font-weight="900" fill="#0284c7">12</text>
+              <line x1="0" y1="88" x2="18" y2="88" stroke="#ea580c" stroke-width="3"/>
+              <text x="24" y="94" font-size="17" font-weight="900" fill="#ea580c">22</text>
+              <!-- Bracket 10 -->
+              <path d="M56 88 H63 V148 H56" fill="none" stroke="#7c3aed" stroke-width="2.5"/>
+              <text x="34" y="123" text-anchor="middle" font-size="14" font-weight="900" fill="#7c3aed">差10</text>
+            </g>
+
+            <!-- Rising Zero-Floor Platform -->
+            <g id="zeroPlatform">
+              <rect x="24" y="220" width="424" height="162" fill="#f8fafc" fill-opacity="0.92"/>
+              <line x1="24" y1="220" x2="452" y2="220" stroke="#7c3aed" stroke-width="4" stroke-linecap="round"/>
+              <rect x="44" y="232" width="168" height="30" rx="15" fill="#7c3aed"/>
+              <text id="zeroPlatText" x="128" y="252" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">✨ 當小軍頭頂 = 0 厘米</text>
+            </g>
+
+            <!-- Live Invariance Badge (Step 9) -->
+            <g id="invarianceBanner" opacity="0">
+              <rect x="44" y="16" width="400" height="40" rx="12" fill="#f5f3ff" stroke="#a855f7" stroke-width="2"/>
+              <text id="invHeightText" x="244" y="42" text-anchor="middle" font-size="16" font-weight="900" fill="#6b21a8">假設小軍 100 cm → 差距永遠係 10 cm！</text>
+            </g>
+          </g>
+
+          <!-- Single Eye-Guide Pointer (Track A) -->
+          <g id="pointerStage" opacity="0" filter="url(#glowBlue)">
+            <circle cx="0" cy="0" r="10" fill="#1d4ed8" fill-opacity="0.22"/>
+            <circle cx="0" cy="0" r="5.5" fill="#1d4ed8" stroke="#ffffff" stroke-width="2"/>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Track B: Exam Pencil Scratchpad -->
+    <section class="panel scratchpad">
+      <div class="panel-head">
+        <span>✏️ 實戰鉛筆算草紙</span>
+        <span class="panel-tag">最簡筆劃・零混淆</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgPad" viewBox="0 0 420 390" preserveAspectRatio="xMidYMid meet" role="img" aria-label="考試鉛筆算草紙示範">
+          <defs>
+            <pattern id="padGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#ece6cf" stroke-width="1"/>
+            </pattern>
+            <filter id="glowPenPad" x="-40%" y="-40%" width="180%" height="180%">
+              <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#1d4ed8" flood-opacity="0.7"/>
+            </filter>
+          </defs>
+
+          <!-- Paper Grid Background -->
+          <rect x="0" y="0" width="420" height="390" fill="#fffdf4"/>
+          <rect x="0" y="0" width="420" height="390" fill="url(#padGrid)"/>
+          <line x1="28" y1="0" x2="28" y2="390" stroke="#f5c2c7" stroke-width="1.5" opacity="0.7"/>
+
+          <!-- Corner Zero-Loss Symbol Legend (Revealed progressively!) -->
+          <g id="padLegend" transform="translate(274, 12)">
+            <rect id="padLegBox" x="0" y="0" width="134" height="84" rx="10" fill="#ffffff" fill-opacity="0.88" stroke="#e2d9b8" stroke-width="1.5" opacity="0"/>
+            <g id="legGwan" opacity="0">
+              <text x="14" y="24" font-size="16" font-weight="900" fill="#0f766e">□ ＝ 小軍</text>
+            </g>
+            <g id="legDong" opacity="0">
+              <text x="14" y="48" font-size="16" font-weight="900" fill="#ea580c">△ ＝ 小冬</text>
+            </g>
+            <g id="legHung" opacity="0">
+              <text x="14" y="72" font-size="16" font-weight="900" fill="#0284c7">◇ ＝ 小紅</text>
+            </g>
+          </g>
+
+          <!-- Step 0 Blank Paper Prompt -->
+          <text id="padBlankHint" x="216" y="198" text-anchor="middle" font-size="17" font-weight="700" fill="#b4a782">（空白算草紙・邊讀題邊落筆）</text>
+
+          <!-- Standard Method Pencil Sketch (Steps 1-7) -->
+          <g id="padMainSketch">
+            <!-- Ground Line -->
+            <path id="pGround" d="M 48 232 L 266 232" stroke="#334155" stroke-width="3" stroke-linecap="round" fill="none"/>
+
+            <!-- Bar □ (Jack) -->
+            <path id="pBarGwan" d="M 78 232 L 78 164" stroke="#0f766e" stroke-width="7" stroke-linecap="round" fill="none"/>
+            <text id="pLblGwan" x="78" y="256" text-anchor="middle" font-size="22" font-weight="900" fill="#0f766e" opacity="0">□</text>
+
+            <!-- Bar △ (Tony) -->
+            <path id="pBarDong" d="M 152 232 L 152 60" stroke="#ea580c" stroke-width="7" stroke-linecap="round" fill="none"/>
+            <text id="pLblDong" x="152" y="256" text-anchor="middle" font-size="22" font-weight="900" fill="#ea580c" opacity="0">△</text>
+
+            <!-- Dashed Base Line from □ -->
+            <path id="pDashGwan" d="M 74 164 L 254 164" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="6 5" fill="none"/>
+
+            <!-- Number 22 on △ -->
+            <g id="pNum22" opacity="0">
+              <rect x="164" y="100" width="38" height="28" rx="7" fill="#ffedd5"/>
+              <text x="183" y="121" text-anchor="middle" font-size="22" font-weight="900" fill="#c2410c">22</text>
+            </g>
+
+            <!-- Bar ◇ (Andy) -->
+            <path id="pBarHung" d="M 226 232 L 226 108" stroke="#0284c7" stroke-width="7" stroke-linecap="round" fill="none"/>
+            <text id="pLblHung" x="226" y="256" text-anchor="middle" font-size="22" font-weight="900" fill="#0284c7" opacity="0">◇</text>
+
+            <!-- Number 12 on ◇ -->
+            <g id="pNum12" opacity="0">
+              <rect x="238" y="122" width="38" height="28" rx="7" fill="#e0f2fe"/>
+              <text x="257" y="143" text-anchor="middle" font-size="22" font-weight="900" fill="#0369a1">12</text>
+            </g>
+
+            <!-- Dashed Line from ◇ to △ -->
+            <path id="pDashHung" d="M 140 108 L 234 108" stroke="#8d5bd6" stroke-width="2.5" stroke-dasharray="5 4" fill="none"/>
+
+            <!-- Question Mark ? on top segment of △ -->
+            <g id="pNumQ" opacity="0">
+              <rect x="106" y="68" width="34" height="30" rx="8" fill="#ede9fe" stroke="#8d5bd6" stroke-width="2"/>
+              <text id="pNumQText" x="123" y="90" text-anchor="middle" font-size="23" font-weight="900" fill="#7c3aed">?</text>
+            </g>
+
+            <!-- Dim equal bottom below □ on pad (Step 4) -->
+            <rect id="pBaseDim" x="52" y="167" width="208" height="63" rx="6" fill="#fffdf4" fill-opacity="0.72" opacity="0"/>
+
+            <!-- Quick Cancel Slash on lower part of △ (Step 5) -->
+            <path id="pSlash" d="M 140 156 L 166 116" stroke="#e11d48" stroke-width="4" stroke-linecap="round" fill="none"/>
+
+            <!-- Step 5 Equation & P1-P2 Place Value Breakdown -->
+            <g id="pEqGroup" opacity="0">
+              <rect x="44" y="274" width="350" height="102" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+              <text id="pEqPart1" x="62" y="314" font-size="28" font-weight="900" fill="#1e293b">22 − 12 =</text>
+              <text id="pEqAns" x="218" y="314" font-size="30" font-weight="900" fill="#7c3aed" opacity="0">10</text>
+              <text id="pEqUnit" x="262" y="314" font-size="18" font-weight="800" fill="#475569" opacity="0">(厘米)</text>
+              <!-- Place-value hint for P1-P2 -->
+              <text id="pPlaceHint" x="62" y="344" font-size="14.5" font-weight="700" fill="#64748b" opacity="0">個位 2−2=0，十位 20−10=10</text>
+              <!-- Verification -->
+              <text id="pVerifyTxt" x="62" y="366" font-size="15.5" font-weight="800" fill="#16a34a" opacity="0">驗算：12 + 10 = 22 ✓</text>
+            </g>
+          </g>
+
+          <!-- Phase 5 Master Ultra-Short Sketch (Steps 8-9) -->
+          <g id="padMasterSketch" opacity="0">
+            <text x="48" y="42" font-size="17" font-weight="900" fill="#6b21a8">✨ 3 秒極速直尺草稿</text>
+            <!-- Vertical Number Line -->
+            <path id="pMasterLine" d="M 122 224 L 122 72" stroke="#7c3aed" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <!-- Tick 0 -->
+            <line x1="110" y1="216" x2="134" y2="216" stroke="#0f766e" stroke-width="3.5"/>
+            <text x="86" y="223" text-anchor="end" font-size="22" font-weight="900" fill="#0f766e">0</text>
+            <text x="148" y="222" font-size="18" font-weight="800" fill="#0f766e">□ 小軍（起點）</text>
+            <!-- Tick 12 -->
+            <line x1="110" y1="150" x2="134" y2="150" stroke="#0284c7" stroke-width="3.5"/>
+            <text x="86" y="157" text-anchor="end" font-size="22" font-weight="900" fill="#0284c7">12</text>
+            <text x="148" y="156" font-size="18" font-weight="800" fill="#0284c7">◇ 小紅</text>
+            <!-- Tick 22 -->
+            <line x1="110" y1="86" x2="134" y2="86" stroke="#ea580c" stroke-width="3.5"/>
+            <text x="86" y="93" text-anchor="end" font-size="22" font-weight="900" fill="#ea580c">22</text>
+            <text x="148" y="92" font-size="18" font-weight="800" fill="#ea580c">△ 小冬</text>
+
+            <!-- Gap Bracket -->
+            <path id="pMasterGap" d="M 244 86 H 260 V 150 H 244" fill="none" stroke="#7c3aed" stroke-width="3.5"/>
+            <rect x="268" y="102" width="122" height="34" rx="10" fill="#7c3aed"/>
+            <text x="329" y="125" text-anchor="middle" font-size="19" font-weight="900" fill="#fff">22−12 = 10</text>
+
+            <!-- Mnemonic Card -->
+            <g id="pMnemonicCard" opacity="0">
+              <rect x="44" y="256" width="352" height="106" rx="14" fill="#fef3c7" stroke="#f59e0b" stroke-width="2.5"/>
+              <text x="220" y="286" text-anchor="middle" font-size="16" font-weight="900" fill="#b45309">🏆 考場實戰口訣</text>
+              <text x="220" y="320" text-anchor="middle" font-size="20" font-weight="900" fill="#78350f">同一個人做標準，</text>
+              <text x="220" y="348" text-anchor="middle" font-size="20" font-weight="900" fill="#78350f">大家比高直接減！</text>
+            </g>
+          </g>
+
+          <!-- Single Eye-Guide Pointer (Track B) -->
+          <g id="pointerPad" opacity="0" filter="url(#glowPenPad)">
+            <circle cx="0" cy="0" r="9.5" fill="#1d4ed8" fill-opacity="0.22"/>
+            <circle cx="0" cy="0" r="5" fill="#1d4ed8" stroke="#ffffff" stroke-width="2"/>
+          </g>
+        </svg>
+      </div>
+    </section>
+  </main>
+
+  <!-- Row 3B: Interactive Practice View (Hidden until clicked) -->
+  <section class="practice-view" id="practiceView">
+    <div class="prac-card">
+      <div>
+        <div class="prac-header">
+          <span class="brand-badge" style="background:#f59e0b;">🎯 舉一反三・實戰類似題</span>
+          <span class="grade-pill" id="pracRoundTag">第 1 題</span>
+        </div>
+        <div class="prac-q" id="pracQuestionText"></div>
+        <div class="prac-opts" id="pracOptions"></div>
+        <div class="prac-feedback" id="pracFeedback"></div>
+      </div>
+      <div class="prac-actions">
+        <button class="btn-pill hint" id="btnPracHint" type="button">✏️ 睇草稿提示</button>
+        <button class="btn-pill primary" id="btnPracNext" type="button" style="display:none;">🔄 挑戰下一題</button>
+        <button class="btn-pill" id="btnPracBack" type="button">⬅ 返回教學動畫</button>
+      </div>
+    </div>
+
+    <div class="panel scratchpad">
+      <div class="panel-head">
+        <span id="pracRightTitle">✏️ 實戰草稿區（先試吓自己心算！）</span>
+        <span class="panel-tag" id="pracRightTag">考場模式</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgPractice" viewBox="0 0 440 360" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Row 4: Subtitle / Inline Non-Blocking Interactive Quiz Bar -->
+  <section class="bottom-strip" id="bottomStrip">
+    <div class="sub-text" id="subtitleText"></div>
+  </section>
+
+  <!-- Row 5: Controls & Voice Status -->
+  <footer class="controls">
+    <div class="ctrl-group">
+      <button class="ctrl-btn" id="btnPrev" type="button" aria-label="上一步">⏮ <span class="btn-lbl">上一步</span></button>
+      <button class="ctrl-btn play" id="btnPlay" type="button" aria-label="播放或暫停">▶ <span class="btn-lbl">播放</span></button>
+      <button class="ctrl-btn" id="btnNext" type="button" aria-label="下一步">⏭ <span class="btn-lbl">下一步</span></button>
+      <button class="ctrl-btn" id="btnReplay" type="button" aria-label="重播">🔄 <span class="btn-lbl">重播</span></button>
+      <span class="step-counter" id="stepCounter">1 / 10</span>
+      <span class="kbd-hint">空白鍵播放・左右鍵換步</span>
+    </div>
+
+    <div class="ctrl-group">
+      <button class="ctrl-btn" id="btnSpeed" type="button" title="切換語速">🐢 0.75x 適中</button>
+      <button class="ctrl-btn" id="btnMute" type="button" title="開關聲音">🔊 聲效</button>
+      <button class="voice-pill" id="btnVoiceStatus" type="button">✓ 粵語</button>
+    </div>
+
+    <div class="voice-tip" id="voiceTip"></div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. CENTRALIZED CONFIG
+     ========================================================= */
+  const CONFIG = {
+    IS_IOS: /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
+
+    SPEEDS: [
+      { key: '0.6x',  label: '🐌 0.6x 超慢', stdRate: 0.60, iosRate: 0.45, pauseMs: 450, animScale: 1.35 },
+      { key: '0.75x', label: '🐢 0.75x 適中', stdRate: 0.75, iosRate: 0.62, pauseMs: 250, animScale: 1.00 },
+      { key: '1.0x',  label: '🚶 1.0x 正常', stdRate: 1.00, iosRate: 0.92, pauseMs: 0,   animScale: 0.85 },
+      { key: '1.2x',  label: '🏃 1.2x 較快', stdRate: 1.20, iosRate: 1.15, pauseMs: 0,   animScale: 0.72 }
+    ],
+    DEFAULT_SPEED_IDX: 1, // Fixed default: 0.75x
+
+    HETERO_MAP: [
+      ['第一名', '第一明'],
+      ['第二名', '第二明'],
+      ['第幾名', '第幾明'],
+      ['最後一名', '最後一明'],
+      ['一排', '一牌'],
+      ['畫出', '劃出'],
+      ['畫一', '劃一'],
+      ['畫條', '劃條'],
+      ['畫線', '劃線'],
+      ['畫走', '劃走'],
+      ['畫落', '劃落'],
+      ['畫好', '劃好'],
+      ['畫返', '劃返'],
+      ['畫上', '劃上'],
+      ['數一數', '嫂一嫂'],
+      ['數吓', '嫂吓'],
+      ['數下', '嫂下'],
+      ['點數', '點嫂'],
+      ['重疊', '從疊']
+    ],
+
+    PHASES: [
+      { id: 'read',   label: '1 審題',    startStep: 0, master: false },
+      { id: 'align',  label: '2 找差',    startStep: 3, master: false },
+      { id: 'calc',   label: '3 計算',    startStep: 5, master: false },
+      { id: 'answer', label: '4 填答',    startStep: 7, master: false },
+      { id: 'master', label: '✨ 高手思維', startStep: 8, master: true }
+    ],
+
+    STEPS: [
+      {
+        phase: 0,
+        tag: '準備讀題',
+        qSeg: -1,
+        durationMs: 2400,
+        subtitleHTML: '<span class="sub-tag">準備</span>大家好！我哋一齊睇吓呢條「拓展練習 3」嘅高矮比較題。準備好鉛筆同算草紙，逐句讀題啦！',
+        speech: '大家好！我哋一齊睇吓呢條拓展練習 3 嘅高矮比較題。準備好鉛筆同算草紙，逐句讀題啦！'
+      },
+      {
+        phase: 0,
+        tag: '讀第 1 句・先畫小軍同小冬',
+        qSeg: 0,
+        durationMs: 3600,
+        subtitleHTML: '<span class="sub-tag">第 1 句</span>題目寫住：<span class="sub-quote">「小冬比小軍高 22 厘米，」</span>即係小冬高啲，小軍矮啲。我哋先幫小軍同小冬加個簡單記號，喺草稿紙畫出小冬高過小軍 22 厘米。',
+        speech: '題目寫住：小冬比小軍高 22 厘米，即係小冬高啲，小軍矮啲。我哋先幫小軍同小冬加個簡單記號，喺草稿紙畫出小冬高過小軍 22 厘米。'
+      },
+      {
+        phase: 0,
+        tag: '讀第 2 句・加入小紅找基準',
+        qSeg: 1,
+        durationMs: 3400,
+        subtitleHTML: '<span class="sub-tag">第 2 句</span>題目話：<span class="sub-quote">「小紅比小軍高 12 厘米，」</span>小紅又係同小軍比！因為 12 細過 22，所以小紅企喺小軍同小冬中間。',
+        speech: '題目話：小紅比小軍高 12 厘米，小紅又係同小軍比！因為 12 細過 22，所以小紅企喺小軍同小冬中間。',
+        quiz: {
+          question: '🤔 停一停，估一估：三個人入面，邊個最高、邊個最矮？',
+          options: [
+            { text: '小冬最高，小軍最矮', ok: true,  fb: '啱晒！小冬高過小軍 22，小紅高過小軍 12，所以小冬最高，小軍最矮！' },
+            { text: '小紅最高，小冬最矮', ok: false, fb: '再睇真啲！22 大過 12，所以小冬比小紅仲要高多一截㗎，再試一次！' },
+            { text: '小軍最高，小紅最矮', ok: false, fb: '留意個「比」字！兩句都話佢哋「比小軍高」，所以小軍先係最矮嗰個！' }
+          ]
+        }
+      },
+      {
+        phase: 1,
+        tag: '讀第 3 句・對齊搵出問號',
+        qSeg: 2,
+        durationMs: 3200,
+        subtitleHTML: '<span class="sub-tag">第 3 句</span>題目問：<span class="sub-quote">「小冬比小紅高多少厘米？」</span>我哋由小紅頭頂畫一條平線去小冬嗰邊，多出嚟嗰一截就係要搵嘅答案啦！',
+        speech: '題目問：小冬比小紅高多少厘米？我哋由小紅頭頂畫一條平線去小冬嗰邊，多出嚟嗰一截就係要搵嘅答案啦！'
+      },
+      {
+        phase: 1,
+        tag: '遮住相同底段・聚焦高出部分',
+        qSeg: 2,
+        durationMs: 3100,
+        subtitleHTML: '<span class="sub-tag">搵關鍵</span>睇真啲！小軍頭頂以下三個人一樣高，完全唔使理！淨係睇上面，小冬多出嘅 22 厘米，就係由 12 厘米加埋問號組成！',
+        speech: '睇真啲！小軍頭頂以下三個人一樣高，完全唔使理！淨係睇上面，小冬多出嘅 22 厘米，就係由 12 厘米加埋問號組成！',
+        quiz: {
+          question: '🤔 停一停，估一估：想搵出問號係幾多，應該用減數定加數？',
+          options: [
+            { text: '用減數：22 − 12', ok: true,  fb: '好醒目！喺 22 厘米入面扣返小紅多出嘅 12 厘米，剩低就係答案！' },
+            { text: '用加數：22 + 12', ok: false, fb: '諗真啲！兩個人都係向高伸出嚟，計佢哋之間嘅差距要減走重疊嗰截，唔係加埋喎！' },
+            { text: '唔知小軍幾高，計唔到', ok: false, fb: '唔使知小軍幾高都計到㗎！下面一樣高嗰段唔使理，淨係比較 22 同 12 就得！' }
+          ]
+        }
+      },
+      {
+        phase: 2,
+        tag: '劃走重疊 12・寫出減式',
+        qSeg: 2,
+        durationMs: 3600,
+        subtitleHTML: '<span class="sub-tag">列式計</span>啱晒！喺 22 厘米入面減走同小紅一樣高嘅 12 厘米。個位 2 減 2 得 0，十位 20 減 10 得 10，22 減 12 等於 10 厘米！',
+        speech: '啱晒！喺 22 厘米入面減走同小紅一樣高嘅 12 厘米。個位 2 減 2 得 0，十位 20 減 10 得 10，22 減 12 等於 10 厘米！'
+      },
+      {
+        phase: 2,
+        tag: '加法驗算・確保百分百無錯',
+        qSeg: 2,
+        durationMs: 2800,
+        subtitleHTML: '<span class="sub-tag">做驗算</span>考場習慣要驗算一下！12 加 10 啱啱等於 22，同題目完全吻合，一定無計錯！',
+        speech: '考場習慣要驗算一下！12 加 10 啱啱等於 22，同題目完全吻合，一定無計錯！'
+      },
+      {
+        phase: 3,
+        tag: '親手填答・滿分格式',
+        qSeg: 2,
+        durationMs: 2800,
+        subtitleHTML: '<span class="sub-tag">寫答案</span>搵到答案啦！即刻喺答句橫線上寫上 10：小冬比小紅高 10 厘米。搞掂！',
+        speech: '搵到答案啦！即刻喺答句橫線上寫上 10：小冬比小紅高 10 厘米。搞掂！'
+      },
+      {
+        phase: 4,
+        tag: '✨ 高手思維・零樓直尺法',
+        qSeg: -1,
+        durationMs: 3600,
+        subtitleHTML: '<span class="sub-tag master">✨ 高手思維</span>睇埋高手秒殺絕招！既然大家都係同小軍比，我哋當小軍頭頂係 0，直接擺把直尺上嚟：小紅喺 12，小冬喺 22！',
+        speech: '睇埋高手秒殺絕招！既然大家都係同小軍比，我哋當小軍頭頂係 0，直接擺把直尺上嚟：小紅喺 12，小冬喺 22！'
+      },
+      {
+        phase: 4,
+        tag: '✨ 終極直覺・升降差距永不變',
+        qSeg: -1,
+        durationMs: 4200,
+        celebrate: true,
+        subtitleHTML: '<span class="sub-tag master">✨ 高手口訣</span>神奇在無論小軍原本有幾高，三個人一齊升或者一齊降，小冬同小紅之間嘅距離永遠都係 10 厘米！記住口訣：<b>同一個人做標準，大家比高直接減！</b>',
+        speech: '神奇在無論小軍原本有幾高，三個人一齊升或者一齊降，小冬同小紅之間嘅距離永遠都係 10 厘米！記住口訣：同一個人做標準，大家比高直接減！'
+      }
+    ],
+
+    PRACTICE_POOL: [
+      {
+        a: '小美', base: '小明', b: '小強', d1: 28, d2: 13, ans: 15,
+        choices: [15, 41, 13],
+        text: '小美比小明高 28 厘米，小強比小明高 13 厘米，小美比小強高多少厘米？'
+      },
+      {
+        a: '阿晴', base: '阿文', b: '阿樂', d1: 35, d2: 14, ans: 21,
+        choices: [19, 21, 49],
+        text: '阿晴比阿文高 35 厘米，阿樂比阿文高 14 厘米，阿晴比阿樂高多少厘米？'
+      },
+      {
+        a: '小欣', base: '小偉', b: '小寶', d1: 29, d2: 16, ans: 13,
+        choices: [13, 15, 45],
+        text: '小欣比小偉高 29 厘米，小寶比小偉高 16 厘米，小欣比小寶高多少厘米？'
+      }
+    ]
+  };
+
+  /* =========================================================
+     2. STATE MANAGEMENT
+     ========================================================= */
+  const state = {
+    stepIdx: 0,
+    progress: 0,        // 0..1 within current step
+    playing: false,
+    muted: false,
+    speedIdx: CONFIG.DEFAULT_SPEED_IDX,
+    lastFrameTime: 0,
+    // Quiz state
+    quizActive: false,
+    quizSolved: false,
+    quizAutoAdvanceDue: 0,
+    quizTriggeredForStep: -1,
+    // TTS & Watchdog state (driven strictly by rAF)
+    ttsToken: 0,
+    ttsChunks: [],
+    ttsChunkIdx: 0,
+    ttsSpeaking: false,
+    ttsDoneForStep: false,
+    ttsPauseUntil: 0,
+    ttsChunkDeadline: 0,
+    ttsStepDeadline: 0,
+    ttsActiveUtterance: null,
+    // Celebration
+    celebrated: false,
+    confettiParticles: [],
+    // Practice mode
+    practiceOpen: false,
+    pracIdx: 0,
+    pracHintShown: false,
+    pracSolved: false,
+    // Continuous subtle clock for Step 9 bobbing
+    masterOscMs: 0
+  };
+
+  // Global strong-ref array to guard against iPad Safari GC
+  window.__ttsKeepAlive = [];
+
+  /* =========================================================
+     3. iPad SAFARI STRICT CANTONESE VOICE LOCK (ZERO MANDARIN FALLBACK)
+     ========================================================= */
+  let cachedHKVoice = null;
+
+  function pickHKVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return cachedHKVoice;
+
+    // Exclude ALL Mandarin / Putonghua voices strictly
+    const hkPool = voices.filter(v => {
+      const lang = (v.lang || '').trim();
+      const name = (v.name || '').trim();
+      if (/zh[-_](CN|TW|SG)|cmn/i.test(lang)) return false;
+      if (/mandarin|putonghua|tingting|meijia|普通話|國語/i.test(name)) return false;
+      return true;
+    });
+
+    // 4-tier strict HK Cantonese matching
+    let picked =
+      hkPool.find(v => /^zh[-_](Hant[-_])?HK$/i.test(v.lang || '') &&
+                       /sin[-_ ]?ji|善怡|siri|ting|tracy|hiugaai|hiumaan|yue|cantonese|香港/i.test(v.name || '')) ||
+      hkPool.find(v => /^zh[-_](Hant[-_])?HK$/i.test(v.lang || '')) ||
+      hkPool.find(v => /yue/i.test(v.lang || '')) ||
+      hkPool.find(v => /sin[-_ ]?ji|善怡|tracy|hiugaai|hiumaan|hong\s*kong|cantonese|粵|廣東/i.test(v.name || '')) ||
+      null;
+
+    cachedHKVoice = picked;
+    updateVoiceBadgeUI();
+    return cachedHKVoice;
+  }
+
+  function updateVoiceBadgeUI() {
+    const btn = document.getElementById('btnVoiceStatus');
+    const tip = document.getElementById('voiceTip');
+    if (!btn || !tip) return;
+    if (cachedHKVoice) {
+      btn.textContent = '✓ 粵語';
+      btn.classList.remove('warn');
+      tip.textContent = `已鎖定香港廣東話聲線：${cachedHKVoice.name} (${cachedHKVoice.lang})`;
+    } else {
+      btn.textContent = '⚠️ 下載粵語';
+      btn.classList.add('warn');
+      tip.textContent = '未偵測到香港粵語聲線：請到「iPad 設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文（香港）」下載粵語聲線（如善怡 Sin-Ji）。';
+    }
+  }
+
+  if ('speechSynthesis' in window) {
+    pickHKVoice();
+    window.speechSynthesis.onvoiceschanged = () => { pickHKVoice(); };
+  }
+
+  /* =========================================================
+     4. CANTONESE TTS CLEANING & CHUNKING (iPad Safari Safe)
+     ========================================================= */
+  function cleanForTTS(raw) {
+    if (!raw) return '';
+    let s = String(raw);
+    // Strip emojis, box/shape symbols, vertical bars
+    s = s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}□△◇☆○●|｜✓✗✨🎯✏️🎨🤔🏆]/gu, ' ');
+    // Math symbols
+    s = s.replace(/−/g, '減').replace(/-/g, '減').replace(/\+/g, '加').replace(/×/g, '乘').replace(/÷/g, '除').replace(/=/g, '等於');
+    // 1. Lock ordinals first (第 2 -> 第二)
+    s = s.replace(/第\s*2/g, '第二');
+    // 2. Standalone 2 + classifier -> 兩 (NO lookbehind for full iPad Safari compatibility)
+    const CLS = '個|隻|位|支|粒|罐|塊|把|條|根|顆|份|組|邊|排|箱|瓶|杯|張|本|件|架|輛|棵|朵|次|倍|元|角|毫|蚊|枚|筆|段|對|疊|句|截|格|人';
+    s = s.replace(new RegExp('(^|[^0-9第])2(\\s*(?:' + CLS + '))', 'g'), '$1兩$2');
+    // 3. Apply HETERO_MAP
+    for (const [from, to] of CONFIG.HETERO_MAP) {
+      s = s.split(from).join(to);
+    }
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  // Safari-safe punctuation splitter (no lookbehind!)
+  function splitTTSChunksSafe(text, speedObj) {
+    const cleaned = cleanForTTS(text);
+    if (!cleaned) return [];
+    if (speedObj.stdRate > 0.75) return [cleaned];
+    const chunks = [];
+    let buf = '';
+    for (let i = 0; i < cleaned.length; i++) {
+      const ch = cleaned[i];
+      buf += ch;
+      if ('，。！？：；'.indexOf(ch) !== -1) {
+        if (buf.trim()) chunks.push(buf.trim());
+        buf = '';
+      }
+    }
+    if (buf.trim()) chunks.push(buf.trim());
+    return chunks.length ? chunks : [cleaned];
+  }
+
+  function safeCancelSpeech() {
+    if (!('speechSynthesis' in window)) return;
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  function stopTTS() {
+    state.ttsToken++;
+    state.ttsChunks = [];
+    state.ttsChunkIdx = 0;
+    state.ttsSpeaking = false;
+    state.ttsPauseUntil = 0;
+    state.ttsChunkDeadline = 0;
+    state.ttsStepDeadline = 0;
+    state.ttsActiveUtterance = null;
+    safeCancelSpeech();
+  }
+
+  function estimateSpeechMs(text, speedObj) {
+    const len = cleanForTTS(text).length;
+    const msPerChar = 255 / speedObj.stdRate;
+    return Math.max(1100, Math.round(len * msPerChar + 600));
+  }
+
+  // Speaks current chunk IMMEDIATELY; called synchronously on user gestures for chunk 0
+  function speakCurrentChunk(token, onAllDone) {
+    if (token !== state.ttsToken) return;
+    if (state.muted || !('speechSynthesis' in window)) {
+      state.ttsSpeaking = false;
+      state.ttsDoneForStep = true;
+      if (onAllDone) onAllDone();
+      return;
+    }
+    if (state.ttsChunkIdx >= state.ttsChunks.length) {
+      state.ttsSpeaking = false;
+      state.ttsDoneForStep = true;
+      if (onAllDone) onAllDone();
+      return;
+    }
+
+    const speedObj = CONFIG.SPEEDS[state.speedIdx];
+    const chunkText = state.ttsChunks[state.ttsChunkIdx];
+    const voice = pickHKVoice(); // Re-confirm HK voice before EVERY chunk!
+
+    const u = new SpeechSynthesisUtterance(chunkText);
+    // Strict property assignment order: u.lang -> u.voice -> u.rate -> u.pitch -> u.volume
+    u.lang = voice ? (voice.lang || 'zh-HK') : 'zh-HK';
+    if (voice) u.voice = voice;
+    u.rate = CONFIG.IS_IOS ? speedObj.iosRate : speedObj.stdRate;
+    u.pitch = 1.02;
+    u.volume = 1.0;
+
+    // Strong reference against iPad Safari GC
+    state.ttsActiveUtterance = u;
+    window.__ttsKeepAlive.push(u);
+    if (window.__ttsKeepAlive.length > 10) window.__ttsKeepAlive.shift();
+
+    const now = performance.now();
+    state.ttsSpeaking = true;
+    state.ttsPauseUntil = 0;
+    state.ttsChunkDeadline = now + Math.max(2600, estimateSpeechMs(chunkText, speedObj) + 2200);
+
+    const handleEnd = () => {
+      if (token !== state.ttsToken) return;
+      state.ttsChunkIdx++;
+      if (state.ttsChunkIdx >= state.ttsChunks.length) {
+        state.ttsSpeaking = false;
+        state.ttsDoneForStep = true;
+        state.ttsActiveUtterance = null;
+        if (onAllDone) onAllDone();
+      } else {
+        if (speedObj.pauseMs > 0) {
+          state.ttsPauseUntil = performance.now() + speedObj.pauseMs;
+          state.ttsChunkDeadline = 0;
+          state._pendingTTSCallback = onAllDone;
+        } else {
+          speakCurrentChunk(token, onAllDone);
+        }
+      }
+    };
+
+    u.onend = handleEnd;
+    u.onerror = handleEnd;
+
+    window.speechSynthesis.speak(u);
+  }
+
+  function speakTextSync(text, onAllDone) {
+    stopTTS();
+    const token = ++state.ttsToken;
+    state.ttsDoneForStep = false;
+    state._pendingTTSCallback = onAllDone || null;
+
+    if (state.muted || !('speechSynthesis' in window)) {
+      state.ttsDoneForStep = true;
+      if (onAllDone) onAllDone();
+      return;
+    }
+    const speedObj = CONFIG.SPEEDS[state.speedIdx];
+    state.ttsChunks = splitTTSChunksSafe(text, speedObj);
+    state.ttsChunkIdx = 0;
+    state.ttsStepDeadline = performance.now() + estimateSpeechMs(text, speedObj) + 3800;
+
+    // Synchronous call to speak() inside click stack!
+    speakCurrentChunk(token, onAllDone);
+  }
+
+  /* =========================================================
+     5. SOFT WEB AUDIO SOUND EFFECTS
+     ========================================================= */
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (state.muted) return null;
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playSFX(type) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    if (type === 'pop') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } else if (type === 'ding') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.setValueAtTime(880, now + 0.09);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    } else if (type === 'wrong') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(300, now);
+      osc.frequency.linearRampToValueAtTime(240, now + 0.18);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    } else if (type === 'celebrate') {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(freq, now + idx * 0.09);
+        g.gain.setValueAtTime(0.1, now + idx * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.45);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(now + idx * 0.09);
+        o.stop(now + idx * 0.09 + 0.48);
+      });
+    }
+  }
+
+  /* =========================================================
+     6. PURE MATH HELPERS FOR DETERMINISTIC ANIMATION
+     ========================================================= */
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const seg = (p, a, b) => clamp01((p - a) / (b - a));
+  const easeOut = t => 1 - Math.pow(1 - clamp01(t), 3);
+  const easeInOut = t => {
+    t = clamp01(t);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  // 3-flash pure function: flashes 3 crisp times inside [a, b], then settles to 0.22 tint
+  function flash3(p, a, b) {
+    if (p < a) return 0;
+    if (p >= b) return 0.22;
+    const t = (p - a) / (b - a);
+    const wave = Math.sin(t * Math.PI * 6);
+    return wave > 0 ? 0.48 : 0.08;
+  }
+
+  function setStrokeProgress(el, prog) {
+    if (!el) return;
+    if (!el._len) {
+      try { el._len = el.getTotalLength(); } catch (e) { el._len = 200; }
+    }
+    const len = el._len;
+    const t = clamp01(prog);
+    if (t <= 0.001) {
+      el.style.opacity = '0';
+      el.style.strokeDasharray = `${len}`;
+      el.style.strokeDashoffset = `${len}`;
+    } else {
+      el.style.opacity = '1';
+      el.style.strokeDasharray = `${len}`;
+      el.style.strokeDashoffset = `${len * (1 - t)}`;
+    }
+  }
+
+  function setDashedReveal(el, prog, dashPattern) {
+    if (!el) return;
+    const t = clamp01(prog);
+    el.style.opacity = t > 0.01 ? String(t) : '0';
+    el.setAttribute('stroke-dasharray', dashPattern);
+  }
+
+  function showPointer(track, x, y, visible) {
+    const pA = document.getElementById('pointerStage');
+    const pB = document.getElementById('pointerPad');
+    if (!visible) {
+      pA.setAttribute('opacity', '0');
+      pB.setAttribute('opacity', '0');
+      return;
+    }
+    if (track === 'A') {
+      pA.setAttribute('opacity', '1');
+      pA.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+      pB.setAttribute('opacity', '0');
+    } else {
+      pB.setAttribute('opacity', '1');
+      pB.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+      pA.setAttribute('opacity', '0');
+    }
+  }
+
+  /* =========================================================
+     7. PURE-FUNCTION RENDERER: (stepIdx, p) -> COMPLETE VISUAL STATE
+     ========================================================= */
+  const $ = id => document.getElementById(id);
+
+  function renderFrame(stepIdx, p) {
+    const step = CONFIG.STEPS[stepIdx];
+
+    // --- A. Question Highlights & Progressive Symbol Superscripts ---
+    for (let i = 0; i < 3; i++) {
+      const segEl = $('qSeg' + i);
+      segEl.className = 'q-seg';
+      if (step.qSeg === i) segEl.classList.add('active-' + i);
+      else if (stepIdx > i + 1) segEl.classList.add('done');
+    }
+    const showDongGwan = stepIdx >= 1;
+    const showHung = stepIdx >= 2;
+    $('supDong1').classList.toggle('show', showDongGwan);
+    $('supGwan1').classList.toggle('show', showDongGwan);
+    $('supGwan2').classList.toggle('show', showHung);
+    $('supHung1').classList.toggle('show', showHung);
+    $('supDong2').classList.toggle('show', stepIdx >= 3);
+    $('supHung2').classList.toggle('show', stepIdx >= 3);
+
+    $('stageTag').textContent = step.tag;
+
+    // --- B. Reset Dynamic Group Defaults (Pure State Guarantee!) ---
+    $('readyOverlay').setAttribute('opacity', stepIdx === 0 ? '1' : '0');
+    $('padBlankHint').setAttribute('opacity', stepIdx === 0 ? '1' : '0');
+
+    // Characters default vertical offset (used in Step 9 invariance!)
+    let gwanBaseH = 110; // default height of Jack in px
+    let gwanTopY = 220;
+    if (stepIdx === 9) {
+      // Smooth oscillation of Jack's height to demonstrate invariance!
+      const wave = Math.sin(state.masterOscMs * 0.0024);
+      const deltaPx = wave * 24; // Jack moves up/down by ±24px
+      gwanBaseH = 110 + deltaPx;
+      gwanTopY = 330 - gwanBaseH;
+      const simulatedCm = Math.round(112 + deltaPx * 0.65);
+      $('invHeightText').textContent = `就算小軍係 ${simulatedCm} cm → 小冬都係高小紅 10 cm！`;
+    }
+    const dongTopY = gwanTopY - 132;
+    const hungTopY = gwanTopY - 72;
+
+    // Apply character geometries
+    $('barGwan').setAttribute('y', gwanTopY);
+    $('barGwan').setAttribute('height', gwanBaseH);
+    $('kidGwan').setAttribute('transform', `translate(120, ${gwanTopY})`);
+
+    $('barDongBase').setAttribute('y', gwanTopY);
+    $('barDongBase').setAttribute('height', gwanBaseH);
+    $('barDongExtra').setAttribute('y', dongTopY);
+    $('barDongLower12').setAttribute('y', hungTopY);
+    $('barDongUpper10').setAttribute('y', dongTopY);
+    $('kidDong').setAttribute('transform', `translate(250, ${dongTopY})`);
+
+    $('barHungBase').setAttribute('y', gwanTopY);
+    $('barHungBase').setAttribute('height', gwanBaseH);
+    $('barHungExtra').setAttribute('y', hungTopY);
+    $('kidHung').setAttribute('transform', `translate(380, ${hungTopY})`);
+
+    // Character visibility & entrance arcs
+    const gwanOp = stepIdx === 0 ? 0 : (stepIdx === 1 ? easeOut(seg(p, 0.0, 0.22)) : 1);
+    const dongOp = stepIdx === 0 ? 0 : (stepIdx === 1 ? easeOut(seg(p, 0.14, 0.38)) : 1);
+    const hungOp = stepIdx < 2 ? 0 : (stepIdx === 2 ? easeOut(seg(p, 0.0, 0.35)) : 1);
+
+    $('charGwan').setAttribute('opacity', stepIdx === 7 ? '0.25' : String(gwanOp));
+    $('charDong').setAttribute('opacity', stepIdx === 7 ? '0.25' : String(dongOp));
+    $('charHung').setAttribute('opacity', stepIdx === 7 ? '0.25' : String(hungOp));
+
+    if (stepIdx === 1) {
+      const tG = easeOut(seg(p, 0.0, 0.22));
+      const tD = easeOut(seg(p, 0.14, 0.38));
+      $('charGwan').setAttribute('transform', `translate(${lerp(-60, 0, tG)}, ${lerp(-18, 0, tG)})`);
+      $('charDong').setAttribute('transform', `translate(${lerp(50, 0, tD)}, ${lerp(-24, 0, tD)})`);
+    } else {
+      $('charGwan').setAttribute('transform', '');
+      $('charDong').setAttribute('transform', '');
+    }
+
+    if (stepIdx === 2) {
+      const tH = easeOut(seg(p, 0.0, 0.35));
+      const arcY = -Math.sin(tH * Math.PI) * 34;
+      $('charHung').setAttribute('transform', `translate(${lerp(130, 0, tH)}, ${arcY})`);
+    } else {
+      $('charHung').setAttribute('transform', '');
+    }
+
+    // --- C. Stage Alignment Lines & Callouts ---
+    const inStandard = stepIdx >= 1 && stepIdx <= 6;
+
+    // Jack's top dashed line
+    const showLineGwan = inStandard && (stepIdx > 1 || p > 0.34);
+    $('lineGwanTop').setAttribute('opacity', showLineGwan ? String(stepIdx === 1 ? easeOut(seg(p, 0.34, 0.48)) : 1) : '0');
+    $('lblGwanBase').setAttribute('opacity', showLineGwan && stepIdx <= 5 ? '1' : '0');
+
+    // +22cm callout
+    const show22 = inStandard && (stepIdx > 1 || p > 0.44);
+    $('callout22').setAttribute('opacity', show22 && stepIdx < 6 ? String(stepIdx === 1 ? easeOut(seg(p, 0.44, 0.56)) : (stepIdx >= 5 ? 0.5 : 1)) : '0');
+    $('hlBox22').setAttribute('fill-opacity', stepIdx === 1 ? String(flash3(p, 0.46, 0.78)) : (stepIdx === 4 ? '0.18' : '0.12'));
+    $('badge1').setAttribute('opacity', (stepIdx === 1 && p > 0.78) ? String(easeOut(seg(p, 0.78, 0.90))) : '0');
+
+    // +12cm callout
+    const show12 = inStandard && (stepIdx > 2 || (stepIdx === 2 && p > 0.35));
+    $('callout12').setAttribute('opacity', show12 && stepIdx < 6 ? String(stepIdx === 2 ? easeOut(seg(p, 0.35, 0.50)) : 1) : '0');
+    $('hlBox12').setAttribute('fill-opacity', stepIdx === 2 ? String(flash3(p, 0.40, 0.75)) : '0.14');
+    $('badge2').setAttribute('opacity', (stepIdx === 2 && p > 0.75) ? String(easeOut(seg(p, 0.75, 0.90))) : '0');
+
+    // Andy's top purple alignment line & ? diff callout
+    const showHungLine = (stepIdx >= 3 && stepIdx <= 6);
+    $('lineHungTop').setAttribute('opacity', showHungLine ? String(stepIdx === 3 ? easeOut(seg(p, 0.08, 0.32)) : 1) : '0');
+
+    const showDiff = (stepIdx >= 3 && stepIdx <= 5) || stepIdx === 9;
+    $('calloutDiff').setAttribute('opacity', showDiff ? String(stepIdx === 3 ? easeOut(seg(p, 0.28, 0.48)) : 1) : '0');
+    $('calloutDiff').setAttribute('transform', stepIdx === 9 ? `translate(0, ${gwanTopY - 220})` : '');
+    $('hlBoxDiff').setAttribute('fill-opacity', stepIdx === 3 ? String(flash3(p, 0.32, 0.74)) : '0.24');
+    $('diffPillText').textContent = (stepIdx >= 5 || stepIdx === 9) ? '10' : '?';
+    $('diffPillBg').setAttribute('fill', (stepIdx >= 5 || stepIdx === 9) ? '#7c3aed' : '#8d5bd6');
+
+    // Step 4: Dim common base below Jack + split Dong's 22cm bar
+    const showMask = stepIdx === 4 || stepIdx === 5;
+    $('baseMaskGroup').setAttribute('opacity', showMask ? String(stepIdx === 4 ? easeOut(seg(p, 0.05, 0.40)) : 0.75) : '0');
+    $('barDongLower12').setAttribute('opacity', (stepIdx === 4 && p > 0.35) ? String(easeOut(seg(p, 0.35, 0.65))) : (stepIdx === 5 ? String(lerp(0.85, 0.2, easeOut(seg(p, 0.2, 0.6)))) : '0'));
+    $('barDongUpper10').setAttribute('opacity', (stepIdx === 4 && p > 0.45) ? String(easeOut(seg(p, 0.45, 0.75))) : (stepIdx === 5 ? '1' : '0'));
+
+    // Step 5: Slash cancel on lower 12cm
+    $('slashCancelStage').setAttribute('opacity', stepIdx === 5 ? String(easeOut(seg(p, 0.08, 0.35))) : '0');
+
+    // Step 6: Verification Stack Blocks
+    $('verifyGroup').setAttribute('opacity', stepIdx === 6 ? String(easeOut(seg(p, 0.05, 0.30))) : '0');
+    if (stepIdx === 6) {
+      const tDrop = easeOut(seg(p, 0.25, 0.62));
+      $('verifyTop10').setAttribute('y', lerp(42, 88, tDrop));
+      $('verifyTop10Text').setAttribute('y', lerp(79, 125, tDrop));
+      $('verifyTick').setAttribute('opacity', String(easeOut(seg(p, 0.62, 0.85))));
+    }
+
+    // Step 7: Final Answer Fill Card
+    $('finalAnsCard').setAttribute('opacity', stepIdx === 7 ? String(easeOut(seg(p, 0.0, 0.24))) : '0');
+    if (stepIdx === 7) {
+      const tNum = easeOut(seg(p, 0.32, 0.64));
+      $('finalAnsNum').setAttribute('opacity', String(tNum));
+      $('finalAnsGlow').setAttribute('opacity', String(easeOut(seg(p, 0.66, 0.85))));
+      $('finalAnsCheck').setAttribute('opacity', String(easeOut(seg(p, 0.74, 0.94))));
+    }
+
+    // Steps 8 & 9: Master Layer (Zero-Floor Ruler & Live Invariance)
+    const inMaster = stepIdx >= 8;
+    $('masterLayer').setAttribute('opacity', inMaster ? '1' : '0');
+    if (stepIdx === 8) {
+      const tRise = easeInOut(seg(p, 0.08, 0.56));
+      const platY = lerp(330, 220, tRise);
+      $('zeroPlatform').setAttribute('opacity', '1');
+      $('zeroPlatform').setAttribute('transform', `translate(0, ${platY - 220})`);
+      $('masterRuler').setAttribute('opacity', String(easeOut(seg(p, 0.50, 0.84))));
+      $('masterRuler').setAttribute('transform', 'translate(454, 0)');
+      $('invarianceBanner').setAttribute('opacity', '0');
+      $('groundLabel').textContent = tRise > 0.6 ? '（共同底段已歸零！）' : '同一條起跑地平線';
+    } else if (stepIdx === 9) {
+      // In Step 9, hide the static zero mask so kids see ALL THREE people shifting together!
+      $('zeroPlatform').setAttribute('opacity', '0');
+      $('masterRuler').setAttribute('opacity', '1');
+      $('masterRuler').setAttribute('transform', `translate(454, ${gwanTopY - 220})`);
+      $('invarianceBanner').setAttribute('opacity', String(easeOut(seg(p, 0.0, 0.25))));
+      $('groundLabel').textContent = '地面不動，三人齊升齊降！';
+    } else {
+      $('groundLabel').textContent = '同一條起跑地平線';
+    }
+
+    // --- D. Track B: Pencil Scratchpad Pure Render ---
+    $('padLegBox').setAttribute('opacity', stepIdx >= 1 ? '1' : '0');
+    $('legGwan').setAttribute('opacity', stepIdx >= 1 ? '1' : '0');
+    $('legDong').setAttribute('opacity', stepIdx >= 1 ? '1' : '0');
+    $('legHung').setAttribute('opacity', stepIdx >= 2 ? '1' : '0');
+
+    const padMain = $('padMainSketch');
+    const padMaster = $('padMasterSketch');
+
+    if (stepIdx <= 7) {
+      padMain.setAttribute('opacity', '1');
+      padMaster.setAttribute('opacity', '0');
+
+      // Step 1 strokes
+      setStrokeProgress($('pGround'), stepIdx === 0 ? 0 : (stepIdx === 1 ? seg(p, 0.52, 0.64) : 1));
+      setStrokeProgress($('pBarGwan'), stepIdx === 0 ? 0 : (stepIdx === 1 ? seg(p, 0.62, 0.72) : 1));
+      $('pLblGwan').setAttribute('opacity', stepIdx === 0 ? '0' : (stepIdx === 1 ? String(seg(p, 0.70, 0.78)) : '1'));
+
+      setStrokeProgress($('pBarDong'), stepIdx === 0 ? 0 : (stepIdx === 1 ? seg(p, 0.72, 0.84) : 1));
+      $('pLblDong').setAttribute('opacity', stepIdx === 0 ? '0' : (stepIdx === 1 ? String(seg(p, 0.82, 0.88)) : '1'));
+
+      setDashedReveal($('pDashGwan'), stepIdx === 0 ? 0 : (stepIdx === 1 ? seg(p, 0.82, 0.92) : 1), '6 5');
+      $('pNum22').setAttribute('opacity', stepIdx === 0 ? '0' : (stepIdx === 1 ? String(easeOut(seg(p, 0.88, 1.0))) : '1'));
+
+      // Step 2 strokes
+      setStrokeProgress($('pBarHung'), stepIdx < 2 ? 0 : (stepIdx === 2 ? seg(p, 0.52, 0.74) : 1));
+      $('pLblHung').setAttribute('opacity', stepIdx < 2 ? '0' : (stepIdx === 2 ? String(seg(p, 0.70, 0.82)) : '1'));
+      $('pNum12').setAttribute('opacity', stepIdx < 2 ? '0' : (stepIdx === 2 ? String(easeOut(seg(p, 0.80, 0.96))) : '1'));
+
+      // Step 3 strokes
+      setDashedReveal($('pDashHung'), stepIdx < 3 ? 0 : (stepIdx === 3 ? seg(p, 0.52, 0.78) : 1), '5 4');
+      $('pNumQ').setAttribute('opacity', stepIdx < 3 ? '0' : (stepIdx === 3 ? String(easeOut(seg(p, 0.74, 0.94))) : '1'));
+      $('pNumQText').textContent = stepIdx >= 5 ? '10' : '?';
+
+      // Step 4 dim base on pad
+      $('pBaseDim').setAttribute('opacity', (stepIdx === 4 || stepIdx === 5) ? String(stepIdx === 4 ? easeOut(seg(p, 0.25, 0.65)) : 0.75) : '0');
+
+      // Step 5 slash + equation
+      setStrokeProgress($('pSlash'), stepIdx < 5 ? 0 : (stepIdx === 5 ? seg(p, 0.25, 0.45) : 1));
+      $('pEqGroup').setAttribute('opacity', stepIdx < 5 ? '0' : (stepIdx === 5 ? String(easeOut(seg(p, 0.42, 0.56))) : '1'));
+      $('pPlaceHint').setAttribute('opacity', stepIdx < 5 ? '0' : (stepIdx === 5 ? String(easeOut(seg(p, 0.58, 0.76))) : '1'));
+      $('pEqAns').setAttribute('opacity', stepIdx < 5 ? '0' : (stepIdx === 5 ? String(easeOut(seg(p, 0.78, 0.94))) : '1'));
+      $('pEqUnit').setAttribute('opacity', stepIdx < 5 ? '0' : (stepIdx === 5 ? String(easeOut(seg(p, 0.84, 0.98))) : '1'));
+
+      // Step 6 verification text
+      $('pVerifyTxt').setAttribute('opacity', stepIdx < 6 ? '0' : (stepIdx === 6 ? String(easeOut(seg(p, 0.45, 0.78))) : '1'));
+    } else {
+      // Phase 5: Master 3-second ruler sketch
+      padMain.setAttribute('opacity', '0');
+      padMaster.setAttribute('opacity', '1');
+      setStrokeProgress($('pMasterLine'), stepIdx === 8 ? seg(p, 0.35, 0.72) : 1);
+      setStrokeProgress($('pMasterGap'), stepIdx === 8 ? seg(p, 0.72, 0.95) : 1);
+      $('pMnemonicCard').setAttribute('opacity', stepIdx === 9 ? String(easeOut(seg(p, 0.25, 0.60))) : '0');
+    }
+
+    // --- E. Single Mutually-Exclusive Eye-Guide Pointer ---
+    if (stepIdx === 0) {
+      showPointer('A', 0, 0, false);
+    } else if (stepIdx === 1) {
+      if (p < 0.52) {
+        const t = seg(p, 0.34, 0.52);
+        showPointer('A', lerp(120, 250, t), 220, true);
+      } else if (p < 0.72) {
+        const t = seg(p, 0.52, 0.72);
+        showPointer('B', lerp(48, 78, t), lerp(232, 164, t), true);
+      } else {
+        const t = seg(p, 0.72, 0.92);
+        showPointer('B', 152, lerp(232, 60, t), true);
+      }
+    } else if (stepIdx === 2) {
+      if (p < 0.52) {
+        const t = seg(p, 0.0, 0.50);
+        showPointer('A', lerp(430, 380, t), 148, true);
+      } else {
+        const t = seg(p, 0.52, 0.85);
+        showPointer('B', 226, lerp(232, 108, t), true);
+      }
+    } else if (stepIdx === 3) {
+      if (p < 0.50) {
+        const t = seg(p, 0.08, 0.46);
+        showPointer('A', lerp(380, 216, t), 148, true);
+      } else {
+        const t = seg(p, 0.52, 0.86);
+        showPointer('B', lerp(234, 140, t), 108, true);
+      }
+    } else if (stepIdx === 4) {
+      showPointer('A', lerp(140, 360, seg(p, 0.1, 0.8)), 268, p < 0.92);
+    } else if (stepIdx === 5) {
+      if (p < 0.45) {
+        const t = seg(p, 0.22, 0.45);
+        showPointer('B', lerp(140, 166, t), lerp(156, 116, t), true);
+      } else {
+        const t = seg(p, 0.48, 0.94);
+        showPointer('B', lerp(66, 245, t), 308, true);
+      }
+    } else if (stepIdx === 6) {
+      showPointer('A', 250, lerp(70, 120, seg(p, 0.25, 0.65)), p < 0.9);
+    } else if (stepIdx === 7) {
+      const t = seg(p, 0.28, 0.68);
+      showPointer('A', lerp(312, 362, t), 192, p >= 0.24 && p <= 0.82);
+    } else if (stepIdx === 8) {
+      if (p < 0.56) {
+        showPointer('A', 250, lerp(330, 220, seg(p, 0.08, 0.56)), true);
+      } else {
+        showPointer('B', 122, lerp(224, 72, seg(p, 0.56, 0.92)), true);
+      }
+    } else {
+      showPointer('A', 202, dongTopY + 30, true);
+    }
+  }
+
+  /* =========================================================
+     8. UI BUILDERS & INLINE NON-BLOCKING QUIZ BAR
+     ========================================================= */
+  function buildPhaseBar() {
+    const bar = $('phaseBar');
+    bar.innerHTML = '';
+    CONFIG.PHASES.forEach((ph, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'phase-btn' + (ph.master ? ' master' : '');
+      btn.textContent = ph.label;
+      btn.dataset.phaseIdx = String(idx);
+      btn.addEventListener('click', () => {
+        closePracticeMode();
+        jumpToStep(ph.startStep, true, true);
+      });
+      bar.appendChild(btn);
+    });
+  }
+
+  function updateUIChrome() {
+    const step = CONFIG.STEPS[state.stepIdx];
+    $('stepCounter').textContent = `${state.stepIdx + 1} / ${CONFIG.STEPS.length}`;
+    $('btnPrev').disabled = state.stepIdx === 0;
+    $('btnNext').disabled = state.stepIdx === CONFIG.STEPS.length - 1 && !state.quizActive;
+
+    const playBtn = $('btnPlay');
+    if (state.playing) {
+      playBtn.innerHTML = '⏸ <span class="btn-lbl">暫停</span>';
+      playBtn.classList.add('paused-state');
+    } else {
+      playBtn.innerHTML = '▶ <span class="btn-lbl">播放</span>';
+      playBtn.classList.remove('paused-state');
+    }
+
+    // Update phase pills
+    const pills = $('phaseBar').querySelectorAll('.phase-btn');
+    pills.forEach((el, idx) => {
+      el.classList.toggle('active', idx === step.phase);
+      el.classList.toggle('done', idx < step.phase);
+    });
+
+    // Render subtitle if quiz is NOT active
+    if (!state.quizActive) {
+      const strip = $('bottomStrip');
+      strip.classList.remove('quiz-mode');
+      strip.innerHTML = `<div class="sub-text" id="subtitleText">${step.subtitleHTML}</div>`;
+    }
+
+    // Pulse Practice button on completion
+    $('btnPracticeMode').classList.toggle('pulse', state.stepIdx === CONFIG.STEPS.length - 1 && state.progress >= 0.8);
+  }
+
+  function showInlineQuiz(quiz) {
+    state.quizActive = true;
+    state.quizSolved = false;
+    state.quizAutoAdvanceDue = 0;
+    state.playing = false;
+
+    const strip = $('bottomStrip');
+    strip.classList.add('quiz-mode');
+    strip.innerHTML = `
+      <div class="quiz-row-top">
+        <div class="quiz-q">${quiz.question}</div>
+        <button class="quiz-skip-btn" id="btnQuizSkip" type="button">跳過 ⏭</button>
+      </div>
+      <div class="quiz-opts" id="quizOptsWrap"></div>
+      <div class="quiz-fb" id="quizFb"></div>
+    `;
+
+    const optsWrap = $('quizOptsWrap');
+    const fbEl = $('quizFb');
+    const skipBtn = $('btnQuizSkip');
+
+    skipBtn.addEventListener('click', () => {
+      advanceAfterQuizSync();
+    });
+
+    quiz.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quiz-btn';
+      btn.textContent = opt.text;
+      btn.addEventListener('click', () => {
+        if (state.quizSolved) return;
+        if (opt.ok) {
+          state.quizSolved = true;
+          btn.classList.add('correct');
+          fbEl.textContent = '🎉 ' + opt.fb;
+          fbEl.className = 'quiz-fb show ok';
+          playSFX('ding');
+
+          // Immediately turn Skip into prominent "繼續下一步 ▶"
+          skipBtn.textContent = '繼續下一步 ▶';
+          skipBtn.classList.add('go-next');
+
+          const speedObj = CONFIG.SPEEDS[state.speedIdx];
+          const fallbackDelay = state.muted ? 1100 : (estimateSpeechMs(opt.fb, speedObj) + 800);
+          state.quizAutoAdvanceDue = performance.now() + fallbackDelay;
+
+          // Synchronous speak inside click event + dual-track advance!
+          speakTextSync(opt.fb, () => {
+            if (state.quizActive && state.quizSolved) {
+              state.quizAutoAdvanceDue = Math.min(state.quizAutoAdvanceDue, performance.now() + 320);
+            }
+          });
+        } else {
+          btn.classList.add('wrong');
+          fbEl.textContent = '💡 ' + opt.fb;
+          fbEl.className = 'quiz-fb show';
+          playSFX('wrong');
+          // Synchronous speak inside click event; buttons remain clickable!
+          speakTextSync(opt.fb);
+        }
+      });
+      optsWrap.appendChild(btn);
+    });
+
+    updateUIChrome();
+    // Read quiz prompt gently
+    speakTextSync(quiz.question);
+  }
+
+  function advanceAfterQuizSync() {
+    state.quizActive = false;
+    state.quizSolved = false;
+    state.quizAutoAdvanceDue = 0;
+    if (state.stepIdx < CONFIG.STEPS.length - 1) {
+      jumpToStep(state.stepIdx + 1, true, true);
+    } else {
+      updateUIChrome();
+    }
+  }
+
+  /* =========================================================
+     9. STEP NAVIGATION & MAIN rAF LOOP (ZERO setTimeout!)
+     ========================================================= */
+  function jumpToStep(idx, autoPlay, speakNowSync) {
+    state.quizActive = false;
+    state.quizSolved = false;
+    state.quizAutoAdvanceDue = 0;
+    state.quizTriggeredForStep = -1;
+
+    state.stepIdx = Math.max(0, Math.min(CONFIG.STEPS.length - 1, idx));
+    state.progress = 0;
+    state.playing = Boolean(autoPlay);
+    state.lastFrameTime = performance.now();
+
+    if (state.stepIdx === CONFIG.STEPS.length - 1) {
+      state.celebrated = false;
+    }
+
+    updateUIChrome();
+    renderFrame(state.stepIdx, 0);
+
+    if (speakNowSync) {
+      playSFX('pop');
+      speakTextSync(CONFIG.STEPS[state.stepIdx].speech);
+    } else {
+      stopTTS();
+    }
+  }
+
+  function tick(now) {
+    const dt = state.lastFrameTime ? Math.min(80, now - state.lastFrameTime) : 16;
+    state.lastFrameTime = now;
+
+    // 1. TTS inter-chunk breath pause & Watchdog (pure rAF!)
+    if (state.ttsPauseUntil > 0 && now >= state.ttsPauseUntil) {
+      state.ttsPauseUntil = 0;
+      speakCurrentChunk(state.ttsToken, state._pendingTTSCallback);
+    }
+    if (state.ttsSpeaking && state.ttsChunkDeadline > 0 && now >= state.ttsChunkDeadline) {
+      // Single chunk timed out on iPad Safari -> advance chunk cleanly
+      state.ttsChunkIdx++;
+      if (state.ttsChunkIdx >= state.ttsChunks.length) {
+        state.ttsSpeaking = false;
+        state.ttsDoneForStep = true;
+        if (state._pendingTTSCallback) state._pendingTTSCallback();
+      } else {
+        speakCurrentChunk(state.ttsToken, state._pendingTTSCallback);
+      }
+    }
+    if (!state.ttsDoneForStep && state.ttsStepDeadline > 0 && now >= state.ttsStepDeadline) {
+      state.ttsSpeaking = false;
+      state.ttsDoneForStep = true;
+    }
+
+    // 2. Quiz dual-track auto-advance (pure rAF!)
+    if (state.quizActive && state.quizSolved && state.quizAutoAdvanceDue > 0 && now >= state.quizAutoAdvanceDue) {
+      advanceAfterQuizSync();
+    }
+
+    // 3. Step animation progression
+    const step = CONFIG.STEPS[state.stepIdx];
+    const speedObj = CONFIG.SPEEDS[state.speedIdx];
+
+    if (state.playing && !state.quizActive && !state.practiceOpen) {
+      const dur = step.durationMs * speedObj.animScale;
+      state.progress = Math.min(1, state.progress + dt / dur);
+
+      // Step 9 continuous bobbing clock
+      if (state.stepIdx === 9) {
+        state.masterOscMs += dt;
+      }
+
+      renderFrame(state.stepIdx, state.progress);
+
+      // Trigger celebration once near end of final step
+      if (step.celebrate && state.progress >= 0.72 && !state.celebrated) {
+        state.celebrated = true;
+        playSFX('celebrate');
+        launchConfetti();
+        updateUIChrome();
+      }
+
+      // Check step completion (animation done AND narration done)
+      if (state.progress >= 1 && (state.ttsDoneForStep || state.muted)) {
+        if (step.quiz && state.quizTriggeredForStep !== state.stepIdx) {
+          state.quizTriggeredForStep = state.stepIdx;
+          showInlineQuiz(step.quiz);
+        } else if (state.stepIdx < CONFIG.STEPS.length - 1) {
+          jumpToStep(state.stepIdx + 1, true, true);
+        } else {
+          state.playing = false;
+          updateUIChrome();
+        }
+      }
+    } else if (state.stepIdx === 9 && !state.practiceOpen) {
+      // Keep gentle invariance animation alive even when paused at final step!
+      state.masterOscMs += dt;
+      renderFrame(state.stepIdx, state.progress);
+    }
+
+    // 4. Confetti particles update (pure rAF!)
+    updateConfetti(dt);
+
+    requestAnimationFrame(tick);
+  }
+
+  /* =========================================================
+     10. CONFETTI CELEBRATION (CANVAS)
+     ========================================================= */
+  const cCanvas = $('confettiCanvas');
+  const cCtx = cCanvas.getContext('2d');
+
+  function resizeConfetti() {
+    cCanvas.width = window.innerWidth;
+    cCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeConfetti);
+  resizeConfetti();
+
+  function launchConfetti() {
+    const colors = ['#f4711f', '#0aa5c9', '#8d5bd6', '#f0a500', '#22a06b', '#e8467c'];
+    for (let i = 0; i < 85; i++) {
+      state.confettiParticles.push({
+        x: Math.random() * cCanvas.width,
+        y: -20 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 3.2,
+        vy: 2.2 + Math.random() * 3.8,
+        size: 6 + Math.random() * 6,
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 8,
+        color: colors[i % colors.length],
+        life: 1
+      });
+    }
+  }
+
+  function updateConfetti(dt) {
+    if (!state.confettiParticles.length) return;
+    cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+    const scale = dt / 16.67;
+    state.confettiParticles = state.confettiParticles.filter(pt => {
+      pt.x += pt.vx * scale;
+      pt.y += pt.vy * scale;
+      pt.rot += pt.vrot * scale;
+      if (pt.y > cCanvas.height + 30) return false;
+      cCtx.save();
+      cCtx.translate(pt.x, pt.y);
+      cCtx.rotate(pt.rot * Math.PI / 180);
+      cCtx.fillStyle = pt.color;
+      cCtx.fillRect(-pt.size / 2, -pt.size / 3, pt.size, pt.size * 0.6);
+      cCtx.restore();
+      return true;
+    });
+    if (!state.confettiParticles.length) {
+      cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+    }
+  }
+
+  /* =========================================================
+     11. INTERACTIVE PRACTICE MODE (🎯 挑戰類似題)
+     ========================================================= */
+  function openPracticeMode() {
+    state.practiceOpen = true;
+    state.playing = false;
+    stopTTS();
+    $('stageGrid').style.display = 'none';
+    $('questionCard').style.display = 'none';
+    $('bottomStrip').style.display = 'none';
+    $('practiceView').classList.add('active');
+    renderPracticeProblem();
+  }
+
+  function closePracticeMode() {
+    if (!state.practiceOpen) return;
+    state.practiceOpen = false;
+    stopTTS();
+    $('practiceView').classList.remove('active');
+    $('stageGrid').style.display = '';
+    $('questionCard').style.display = '';
+    $('bottomStrip').style.display = '';
+    updateUIChrome();
+  }
+
+  function renderPracticeProblem() {
+    const q = CONFIG.PRACTICE_POOL[state.pracIdx % CONFIG.PRACTICE_POOL.length];
+    state.pracHintShown = false;
+    state.pracSolved = false;
+
+    $('pracRoundTag').textContent = `第 ${(state.pracIdx % CONFIG.PRACTICE_POOL.length) + 1} 題`;
+    $('pracQuestionText').textContent = q.text;
+    $('pracFeedback').textContent = '小提示：先自己用口訣諗一諗，有需要再按「✏️ 睇草稿提示」！';
+    $('pracFeedback').className = 'prac-feedback';
+    $('btnPracNext').style.display = 'none';
+    $('btnPracHint').style.display = '';
+    $('pracRightTitle').textContent = '✏️ 實戰草稿區（先試吓自己計！）';
+    $('pracRightTag').textContent = '考場模式';
+
+    const optsBox = $('pracOptions');
+    optsBox.innerHTML = '';
+    q.choices.forEach(val => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'prac-opt-btn';
+      btn.textContent = `${val} 厘米`;
+      btn.addEventListener('click', () => {
+        if (state.pracSolved) return;
+        if (val === q.ans) {
+          state.pracSolved = true;
+          btn.classList.add('correct');
+          $('pracFeedback').textContent = `🎉 啱晒！大家都係同${q.base}比，${q.d1} − ${q.d2} = ${q.ans} 厘米！睇右邊實物圖解驗證啦！`;
+          $('pracFeedback').className = 'prac-feedback ok';
+          $('btnPracNext').style.display = '';
+          $('pracRightTitle').textContent = '🎨 實物圖解驗證（答對解鎖！）';
+          $('pracRightTag').textContent = '完全正確 ✓';
+          playSFX('celebrate');
+          launchConfetti();
+          drawPracticeSVG(q, 'solved');
+          speakTextSync(`啱晒！大家都係同${q.base}比，${q.d1} 減 ${q.d2} 等於 ${q.ans} 厘米！好叻呀！`);
+        } else {
+          btn.classList.add('wrong');
+          $('pracFeedback').textContent = `💡 差少少！記住口訣「同一個人做標準，大家比高直接減」，用 ${q.d1} 減 ${q.d2} 再計一次！`;
+          $('pracFeedback').className = 'prac-feedback err';
+          playSFX('wrong');
+          speakTextSync(`差少少！同一個人做標準，大家比高直接減，用 ${q.d1} 減 ${q.d2} 再計一次！`);
+        }
+      });
+      optsBox.appendChild(btn);
+    });
+
+    drawPracticeSVG(q, 'blank');
+  }
+
+  function drawPracticeSVG(q, mode) {
+    const svg = $('svgPractice');
+    if (mode === 'blank') {
+      svg.innerHTML = `
+        <rect width="440" height="360" fill="#fffdf4"/>
+        <text x="220" y="162" text-anchor="middle" font-size="19" font-weight="800" fill="#92400e">考場實戰挑戰中！</text>
+        <text x="220" y="196" text-anchor="middle" font-size="15" font-weight="700" fill="#b4a782">試吓直接心算，或者按「✏️ 睇草稿提示」</text>
+      `;
+    } else if (mode === 'hint') {
+      // ONLY minimal safe-symbol pencil sketch (NO colorful cartoons yet!)
+      svg.innerHTML = `
+        <rect width="440" height="360" fill="#fffdf4"/>
+        <rect x="290" y="16" width="132" height="76" rx="10" fill="#fff" stroke="#e2d9b8" stroke-width="1.5"/>
+        <text x="304" y="39" font-size="15" font-weight="900" fill="#0f766e">□ ＝ ${q.base}</text>
+        <text x="304" y="61" font-size="15" font-weight="900" fill="#ea580c">△ ＝ ${q.a}</text>
+        <text x="304" y="83" font-size="15" font-weight="900" fill="#0284c7">◇ ＝ ${q.b}</text>
+
+        <line x1="42" y1="242" x2="290" y2="242" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+        <line x1="82" y1="242" x2="82" y2="178" stroke="#0f766e" stroke-width="7" stroke-linecap="round"/>
+        <text x="82" y="268" text-anchor="middle" font-size="22" font-weight="900" fill="#0f766e">□</text>
+
+        <line x1="164" y1="242" x2="164" y2="66" stroke="#ea580c" stroke-width="7" stroke-linecap="round"/>
+        <text x="164" y="268" text-anchor="middle" font-size="22" font-weight="900" fill="#ea580c">△</text>
+
+        <line x1="246" y1="242" x2="246" y2="122" stroke="#0284c7" stroke-width="7" stroke-linecap="round"/>
+        <text x="246" y="268" text-anchor="middle" font-size="22" font-weight="900" fill="#0284c7">◇</text>
+
+        <line x1="72" y1="178" x2="278" y2="178" stroke="#0f766e" stroke-width="2" stroke-dasharray="6 5"/>
+        <line x1="152" y1="122" x2="254" y2="122" stroke="#8d5bd6" stroke-width="2.5" stroke-dasharray="5 4"/>
+
+        <rect x="176" y="108" width="38" height="28" rx="7" fill="#ffedd5"/>
+        <text x="195" y="129" text-anchor="middle" font-size="21" font-weight="900" fill="#c2410c">${q.d1}</text>
+
+        <rect x="258" y="136" width="38" height="28" rx="7" fill="#e0f2fe"/>
+        <text x="277" y="157" text-anchor="middle" font-size="21" font-weight="900" fill="#0369a1">${q.d2}</text>
+
+        <rect x="116" y="78" width="36" height="30" rx="8" fill="#ede9fe" stroke="#8d5bd6" stroke-width="2"/>
+        <text x="134" y="100" text-anchor="middle" font-size="22" font-weight="900" fill="#7c3aed">?</text>
+
+        <text x="220" y="320" text-anchor="middle" font-size="20" font-weight="900" fill="#475569">${q.d1} − ${q.d2} = ?</text>
+      `;
+    } else {
+      // Full colorful concrete verification after solving!
+      svg.innerHTML = `
+        <rect width="440" height="360" fill="#f0f9ff"/>
+        <rect x="0" y="274" width="440" height="86" fill="#d9f0df"/>
+        <line x1="20" y1="274" x2="420" y2="274" stroke="#22a06b" stroke-width="3"/>
+
+        <rect x="56" y="190" width="58" height="84" rx="8" fill="#99f6e4" stroke="#0f766e" stroke-width="2.5"/>
+        <text x="85" y="302" text-anchor="middle" font-size="16" font-weight="900" fill="#0f766e">${q.base}</text>
+
+        <rect x="172" y="190" width="58" height="84" rx="4" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>
+        <rect x="172" y="126" width="58" height="64" rx="4" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
+        <rect x="172" y="64" width="58" height="62" rx="8" fill="#e9d5ff" stroke="#7c3aed" stroke-width="2.5"/>
+        <text x="201" y="102" text-anchor="middle" font-size="20" font-weight="900" fill="#6b21a8">${q.ans}</text>
+        <text x="201" y="166" text-anchor="middle" font-size="18" font-weight="900" fill="#0369a1">${q.d2}</text>
+        <text x="201" y="302" text-anchor="middle" font-size="16" font-weight="900" fill="#ea580c">${q.a}</text>
+
+        <rect x="288" y="190" width="58" height="84" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+        <rect x="288" y="126" width="58" height="64" rx="8" fill="#bae6fd" stroke="#0284c7" stroke-width="2.5"/>
+        <text x="317" y="166" text-anchor="middle" font-size="18" font-weight="900" fill="#0369a1">${q.d2}</text>
+        <text x="317" y="302" text-anchor="middle" font-size="16" font-weight="900" fill="#0284c7">${q.b}</text>
+
+        <line x1="46" y1="190" x2="364" y2="190" stroke="#0f766e" stroke-width="2" stroke-dasharray="6 4"/>
+        <line x1="164" y1="126" x2="354" y2="126" stroke="#7c3aed" stroke-width="2" stroke-dasharray="5 4"/>
+
+        <rect x="92" y="316" width="256" height="32" rx="16" fill="#16a34a"/>
+        <text x="220" y="338" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">${q.d1} − ${q.d2} = ${q.ans} 厘米 ✓</text>
+      `;
+    }
+  }
+
+  /* =========================================================
+     12. EVENT LISTENERS (SYNC SPEECH INSIDE GESTURES!)
+     ========================================================= */
+  $('btnPlay').addEventListener('click', () => {
+    if (state.practiceOpen) closePracticeMode();
+    if (state.quizActive) {
+      if (state.quizSolved) advanceAfterQuizSync();
+      return;
+    }
+    if (state.playing) {
+      state.playing = false;
+      stopTTS();
+      updateUIChrome();
+    } else {
+      if (state.stepIdx === CONFIG.STEPS.length - 1 && state.progress >= 1) {
+        jumpToStep(0, true, true);
+      } else {
+        state.playing = true;
+        state.lastFrameTime = performance.now();
+        updateUIChrome();
+        // Synchronously speak current step inside click handler!
+        speakTextSync(CONFIG.STEPS[state.stepIdx].speech);
+      }
+    }
+  });
+
+  $('btnPrev').addEventListener('click', () => {
+    if (state.practiceOpen) closePracticeMode();
+    if (state.stepIdx > 0) {
+      jumpToStep(state.stepIdx - 1, true, true);
+    }
+  });
+
+  $('btnNext').addEventListener('click', () => {
+    if (state.practiceOpen) closePracticeMode();
+    if (state.quizActive) {
+      advanceAfterQuizSync();
+      return;
+    }
+    if (state.stepIdx < CONFIG.STEPS.length - 1) {
+      jumpToStep(state.stepIdx + 1, true, true);
+    }
+  });
+
+  $('btnReplay').addEventListener('click', () => {
+    if (state.practiceOpen) closePracticeMode();
+    jumpToStep(0, true, true);
+  });
+
+  $('btnSpeed').addEventListener('click', () => {
+    state.speedIdx = (state.speedIdx + 1) % CONFIG.SPEEDS.length;
+    const sp = CONFIG.SPEEDS[state.speedIdx];
+    $('btnSpeed').textContent = sp.label;
+    // Immediately re-read current step at new speed synchronously inside click!
+    if (!state.practiceOpen && !state.quizActive) {
+      speakTextSync(CONFIG.STEPS[state.stepIdx].speech);
+    }
+  });
+
+  $('btnMute').addEventListener('click', () => {
+    state.muted = !state.muted;
+    $('btnMute').textContent = state.muted ? '🔇 靜音' : '🔊 聲效';
+    if (state.muted) {
+      stopTTS();
+      state.ttsDoneForStep = true;
+    } else if (!state.practiceOpen && !state.quizActive) {
+      speakTextSync(CONFIG.STEPS[state.stepIdx].speech);
+    }
+  });
+
+  $('btnVoiceStatus').addEventListener('click', () => {
+    pickHKVoice();
+    $('voiceTip').classList.toggle('show');
+  });
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#btnVoiceStatus') && !e.target.closest('#voiceTip')) {
+      $('voiceTip').classList.remove('show');
+    }
+  });
+
+  $('btnEnToggle').addEventListener('click', () => {
+    const box = $('enBox');
+    const isOpen = box.classList.toggle('show');
+    $('btnEnToggle').classList.toggle('open', isOpen);
+    $('btnEnToggle').setAttribute('aria-expanded', String(isOpen));
+  });
+
+  $('btnPracticeMode').addEventListener('click', () => {
+    if (state.practiceOpen) closePracticeMode();
+    else openPracticeMode();
+  });
+
+  $('btnPracHint').addEventListener('click', () => {
+    const q = CONFIG.PRACTICE_POOL[state.pracIdx % CONFIG.PRACTICE_POOL.length];
+    state.pracHintShown = true;
+    $('pracRightTitle').textContent = '✏️ 極簡安全符號草稿提示';
+    $('pracRightTag').textContent = '草稿提示';
+    playSFX('pop');
+    drawPracticeSVG(q, 'hint');
+    speakTextSync('睇睇草稿紙！大家都係同最矮嗰個比，用大數減細數就得！');
+  });
+
+  $('btnPracNext').addEventListener('click', () => {
+    state.pracIdx++;
+    playSFX('pop');
+    renderPracticeProblem();
+  });
+
+  $('btnPracBack').addEventListener('click', closePracticeMode);
+
+  // Keyboard shortcuts for desktop users
+  window.addEventListener('keydown', e => {
+    if (state.practiceOpen) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      $('btnPlay').click();
+    } else if (e.code === 'ArrowRight') {
+      e.preventDefault();
+      $('btnNext').click();
+    } else if (e.code === 'ArrowLeft') {
+      e.preventDefault();
+      $('btnPrev').click();
+    }
+  });
+
+  /* =========================================================
+     13. INITIALIZATION
+     ========================================================= */
+  buildPhaseBar();
+  updateVoiceBadgeUI();
+  updateUIChrome();
+  renderFrame(0, 0);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

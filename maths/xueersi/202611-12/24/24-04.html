@@ -1,0 +1,2501 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>拓展練習 4｜甲和丁的身高差（互動視覺教學動畫）</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --line: #dbe4f0;
+    --primary: #1d4ed8;
+    --c-a: #f4711f;
+    --c-b: #0aa5c9;
+    --c-c: #8d5bd6;
+    --c-d: #33b26a;
+    --c-diff: #e8467c;
+    --c-gold: #f0a500;
+    --paper: #fffdf3;
+    --font: "PingFang HK", "PingFang TC", "Hiragino Sans CNS", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 6px 10px 8px;
+    gap: 6px;
+  }
+
+  /* ── Top Compact Header & Phase Portals ── */
+  .topbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 40px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 4px 10px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 800;
+    font-size: 15px;
+    color: #0f172a;
+    white-space: nowrap;
+  }
+
+  .brand-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 800;
+    border: 1px solid #bfdbfe;
+  }
+
+  .phase-nav {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 1px 0;
+  }
+  .phase-nav::-webkit-scrollbar { display: none; }
+
+  .phase-btn {
+    border: 1.5px solid var(--line);
+    background: #f8fafc;
+    color: #475569;
+    font-family: var(--font);
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.18s ease;
+    min-height: 32px;
+  }
+  .phase-btn:hover { background: #eef2ff; border-color: #93c5fd; color: var(--primary); }
+  .phase-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(29, 78, 216, 0.25);
+  }
+  .phase-btn.done:not(.active) {
+    background: #ecfdf5;
+    border-color: #86efac;
+    color: #15803d;
+  }
+  .phase-btn.adv-pill {
+    border-color: #fcd34d;
+    background: #fffbeb;
+    color: #b45309;
+  }
+  .phase-btn.adv-pill.active {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    border-color: #d97706;
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(234, 88, 12, 0.3);
+  }
+
+  .practice-top-btn {
+    flex: 0 0 auto;
+    border: 1.5px solid #f4711f;
+    background: #fff7ed;
+    color: #c2410c;
+    font-family: var(--font);
+    font-size: 13.5px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    min-height: 32px;
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+  }
+  .practice-top-btn.pulse {
+    background: linear-gradient(135deg, #f97316, #e11d48);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 3px 12px rgba(225, 29, 72, 0.35);
+    animation: gentlePulse 1.6s infinite;
+  }
+  @keyframes gentlePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  /* ── Problem Statement Banner ── */
+  .question-card {
+    flex: 0 0 auto;
+    position: relative;
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 13px;
+    padding: 10px 56px 9px 14px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  }
+
+  .q-cn {
+    font-size: clamp(18px, 2.05vw, 21px);
+    font-weight: 700;
+    line-height: 1.55;
+    color: #0f172a;
+    letter-spacing: 0.3px;
+  }
+
+  .clause {
+    display: inline;
+    padding: 2px 3px;
+    border-radius: 6px;
+    border-bottom: 3px solid transparent;
+    transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+  }
+  .clause.active {
+    background: #fef3c7;
+    border-bottom-color: #f59e0b;
+    color: #78350f;
+  }
+  .clause.read:not(.active) {
+    background: #f1f5f9;
+    color: #334155;
+  }
+
+  .sym-wrap {
+    position: relative;
+    display: inline-block;
+    padding: 0 1px;
+  }
+  .sym-tag {
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.4);
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 4px;
+    color: #fff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+  }
+  .sym-tag.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  .sym-tag.a { background: var(--c-a); }
+  .sym-tag.b { background: var(--c-b); }
+  .sym-tag.c { background: var(--c-c); }
+  .sym-tag.d { background: var(--c-d); }
+
+  .en-toggle {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .en-toggle.open {
+    background: #eff6ff;
+    border-color: #60a5fa;
+    color: var(--primary);
+  }
+
+  .q-en {
+    display: none;
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px dashed #e2e8f0;
+    font-size: 14px;
+    line-height: 1.38;
+    color: #475569;
+    font-weight: 500;
+  }
+  .q-en.show { display: block; }
+
+  /* ── Dual-Track Main Stage ── */
+  .stage-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.18fr 0.82fr;
+    gap: 10px;
+  }
+
+  .panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+  }
+
+  .panel.paper-panel {
+    background: var(--paper);
+    border-color: #e6dcc0;
+  }
+
+  .panel-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 12px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #334155;
+    background: rgba(248, 250, 252, 0.92);
+    border-bottom: 1px solid var(--line);
+  }
+  .paper-panel .panel-head {
+    background: #faf3dc;
+    border-bottom-color: #e6dcc0;
+    color: #78350f;
+  }
+
+  .panel-tag {
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+  }
+
+  .svg-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 4px;
+  }
+
+  .svg-wrap svg {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    display: block;
+  }
+
+  .mantra-ribbon {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 6px;
+    background: linear-gradient(135deg, #fffbeb, #fef3c7);
+    border: 2px solid #f59e0b;
+    border-radius: 11px;
+    padding: 6px 12px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.22);
+    z-index: 4;
+  }
+  .mantra-ribbon.show { display: flex; }
+  .mantra-text {
+    font-size: 15px;
+    font-weight: 800;
+    color: #92400e;
+    line-height: 1.3;
+  }
+  .mantra-cta {
+    flex: 0 0 auto;
+    border: none;
+    background: linear-gradient(135deg, #f97316, #e11d48);
+    color: #fff;
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 800;
+    padding: 7px 13px;
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* ── Bottom Subtitle & Inline Zero-Occlusion Interactive Bar ── */
+  .narr-bar {
+    flex: 0 0 auto;
+    min-height: 66px;
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 13px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .narr-bar.quiz-mode {
+    background: #f0f9ff;
+    border-color: #38bdf8;
+    padding: 7px 12px;
+  }
+
+  .subtitle-box {
+    flex: 1 1 auto;
+    font-size: clamp(16.5px, 1.8vw, 18.5px);
+    font-weight: 600;
+    line-height: 1.45;
+    color: #0f172a;
+  }
+
+  .quote-pill {
+    display: inline;
+    background: #fef3c7;
+    color: #92400e;
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-weight: 800;
+    margin-right: 4px;
+  }
+
+  .quiz-inline {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .narr-bar.quiz-mode .subtitle-box { display: none; }
+  .narr-bar.quiz-mode .quiz-inline { display: flex; }
+
+  .quiz-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .quiz-q {
+    font-size: clamp(16.5px, 1.75vw, 18px);
+    font-weight: 800;
+    color: #0c4a6e;
+  }
+
+  .quiz-fb {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #0369a1;
+  }
+  .quiz-fb.ok { color: #15803d; }
+  .quiz-fb.no { color: #be123c; }
+
+  .quiz-btns-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .q-opt-btn {
+    flex: 1 1 160px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 2px solid #7dd3fc;
+    background: #ffffff;
+    color: #0f172a;
+    font-family: var(--font);
+    font-size: 16.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .q-opt-btn:hover { background: #e0f2fe; border-color: #0284c7; }
+  .q-opt-btn:active { transform: scale(0.98); }
+  .q-opt-btn.correct {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+  .q-opt-btn.wrong {
+    background: #ffe4e6;
+    border-color: #e11d48;
+    color: #881337;
+  }
+
+  .q-skip-btn {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 6px 14px;
+    border-radius: 10px;
+    border: 1.5px solid #94a3b8;
+    background: #f8fafc;
+    color: #475569;
+    font-family: var(--font);
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .q-skip-btn.ready-next {
+    background: #16a34a;
+    border-color: #15803d;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+  }
+
+  /* ── Bottom Control Dock ── */
+  .controls {
+    flex: 0 0 auto;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    padding: 5px 12px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  }
+
+  .ctrl-left, .ctrl-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .icon-btn:hover { background: #eff6ff; border-color: #93c5fd; }
+  .icon-btn:active { transform: scale(0.94); }
+  .icon-btn.primary {
+    width: 48px;
+    height: 48px;
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    font-size: 20px;
+    box-shadow: 0 3px 10px rgba(29, 78, 216, 0.3);
+  }
+  .icon-btn:disabled { opacity: 0.4; cursor: default; }
+
+  .step-counter {
+    font-size: 14px;
+    font-weight: 800;
+    color: #475569;
+    background: #f1f5f9;
+    padding: 5px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .speed-btn {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .speed-btn:hover { background: #eff6ff; border-color: #93c5fd; }
+
+  .voice-pill {
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1.5px solid #86efac;
+    background: #ecfdf5;
+    color: #15803d;
+    font-family: var(--font);
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .voice-pill.warn {
+    border-color: #fcd34d;
+    background: #fffbeb;
+    color: #b45309;
+  }
+
+  .voice-tip {
+    display: none;
+    position: absolute;
+    right: 10px;
+    bottom: 58px;
+    max-width: 460px;
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 8px 12px;
+    border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28);
+    z-index: 25;
+  }
+  .voice-tip.show { display: block; }
+
+  .kbd-hint {
+    font-size: 12px;
+    color: #94a3b8;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .kbd-hint { display: none; }
+  }
+
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  /* ── Practice Drawer (Only opened when clicking 挑戰類似題) ── */
+  .practice-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  .practice-overlay.show { display: flex; }
+
+  .practice-card {
+    width: 100%;
+    max-width: 780px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.28);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .prac-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .prac-title {
+    font-size: 19px;
+    font-weight: 800;
+    color: #c2410c;
+  }
+  .prac-close {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 800;
+    padding: 6px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+
+  .prac-q {
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.5;
+    color: #0f172a;
+    background: #fff7ed;
+    border: 1.5px solid #fed7aa;
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+
+  .prac-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .prac-hint-btn {
+    border: 1.5px solid #d97706;
+    background: #fffbeb;
+    color: #92400e;
+    font-family: var(--font);
+    font-size: 14.5px;
+    font-weight: 800;
+    padding: 7px 13px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .prac-next-btn {
+    border: 1.5px solid #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-family: var(--font);
+    font-size: 14.5px;
+    font-weight: 800;
+    padding: 7px 13px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+
+  .prac-hint-box {
+    display: none;
+    background: var(--paper);
+    border: 1.5px dashed #d6c596;
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .prac-hint-box.show { display: block; }
+
+  .prac-opts {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .prac-opt {
+    min-height: 48px;
+    border: 2px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    font-family: var(--font);
+    font-size: 18px;
+    font-weight: 800;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .prac-opt:hover { border-color: #60a5fa; background: #eff6ff; }
+  .prac-opt.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .prac-opt.no { background: #ffe4e6; border-color: #e11d48; color: #881337; }
+
+  .prac-fb {
+    font-size: 16.5px;
+    font-weight: 800;
+    min-height: 24px;
+  }
+  .prac-fb.ok { color: #15803d; }
+  .prac-fb.no { color: #be123c; }
+
+  .prac-verify {
+    display: none;
+    background: #f8fafc;
+    border: 1.5px solid #bbf7d0;
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .prac-verify.show { display: block; }
+
+  @media (max-width: 760px) {
+    html, body { height: auto; overflow-y: auto; }
+    .app { height: auto; min-height: 100dvh; }
+    .stage-grid { grid-template-columns: 1fr; }
+    .svg-wrap { height: 290px; }
+    .topbar { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app">
+  <!-- 1. Top Bar & Phase Portals -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">拓展練習 4</span>
+      <span>身高差實戰動畫</span>
+    </div>
+    <nav class="phase-nav" id="phaseNav" aria-label="解題階段"></nav>
+    <button type="button" class="practice-top-btn" id="openPracticeBtn">🎯 挑戰類似題</button>
+  </header>
+
+  <!-- 2. Original Problem Banner -->
+  <section class="question-card" aria-label="題目">
+    <div class="q-cn" id="questionCn"></div>
+    <button type="button" class="en-toggle" id="enToggleBtn" aria-expanded="false">EN</button>
+    <div class="q-en" id="questionEn"></div>
+  </section>
+
+  <!-- 3. Dual-Track Main Stage -->
+  <main class="stage-grid">
+    <section class="panel" aria-label="具象動畫舞台">
+      <div class="panel-head">
+        <span>📏 具象身高舞台</span>
+        <span class="panel-tag" id="stageModeTag">同一起跑地面比較</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="stageSvg" viewBox="0 0 560 390" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="mantra-ribbon" id="mantraRibbon">
+          <div class="mantra-text" id="mantraText"></div>
+          <button type="button" class="mantra-cta" id="mantraPracticeBtn">🎯 挑戰類似題</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel paper-panel" aria-label="實戰鉛筆算草紙">
+      <div class="panel-head">
+        <span>✏️ 實戰鉛筆算草紙</span>
+        <span class="panel-tag">無混淆快寫：A B C D</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="paperSvg" viewBox="0 0 430 390" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </section>
+  </main>
+
+  <!-- 4. Subtitle / Inline Zero-Occlusion Interactive Bar -->
+  <section class="narr-bar" id="narrBar" aria-live="polite">
+    <div class="subtitle-box" id="subtitleBox"></div>
+    <div class="quiz-inline" id="quizInline">
+      <div class="quiz-top-row">
+        <div class="quiz-q" id="quizQuestion"></div>
+        <div class="quiz-fb" id="quizFeedback"></div>
+      </div>
+      <div class="quiz-btns-row" id="quizBtnsRow"></div>
+    </div>
+  </section>
+
+  <!-- 5. Control Dock -->
+  <footer class="controls">
+    <div class="ctrl-left">
+      <button type="button" class="icon-btn" id="prevBtn" title="上一步" aria-label="上一步">⏮</button>
+      <button type="button" class="icon-btn primary" id="playBtn" title="播放 / 暫停" aria-label="播放或暫停">▶</button>
+      <button type="button" class="icon-btn" id="nextBtn" title="下一步" aria-label="下一步">⏭</button>
+      <button type="button" class="icon-btn" id="replayBtn" title="重播本步" aria-label="重播">🔄</button>
+      <span class="step-counter" id="stepCounter">第 1 / 12 步</span>
+    </div>
+    <div class="ctrl-right">
+      <span class="kbd-hint">空白鍵 播放｜← → 轉步</span>
+      <button type="button" class="speed-btn" id="speedBtn" title="切換語速">🐢 0.75x 適中</button>
+      <button type="button" class="icon-btn" id="muteBtn" title="開關聲音" aria-label="開關聲音">🔊</button>
+      <button type="button" class="voice-pill warn" id="voicePill" title="粵語聲線狀態">⚠️ 下載粵語</button>
+    </div>
+    <div class="voice-tip" id="voiceTip"></div>
+  </footer>
+</div>
+
+<!-- Practice Modal (Opened only on demand) -->
+<div class="practice-overlay" id="practiceOverlay" role="dialog" aria-modal="true" aria-label="挑戰類似題">
+  <div class="practice-card">
+    <div class="prac-head">
+      <div class="prac-title" id="pracTitle">🎯 考場實戰類似題（第 1 / 3 題）</div>
+      <button type="button" class="prac-close" id="closePracticeBtn">返回動畫 ✕</button>
+    </div>
+    <div class="prac-q" id="pracQuestion"></div>
+    <div class="prac-tools">
+      <button type="button" class="prac-hint-btn" id="pracHintBtn">✏️ 睇草稿提示</button>
+      <button type="button" class="prac-next-btn" id="pracSwitchBtn">換另一題 ↻</button>
+    </div>
+    <div class="prac-hint-box" id="pracHintBox">
+      <svg id="pracHintSvg" viewBox="0 0 540 160" style="width:100%;height:150px;display:block;"></svg>
+    </div>
+    <div class="prac-opts" id="pracOpts"></div>
+    <div class="prac-fb" id="pracFeedback"></div>
+    <div class="prac-verify" id="pracVerify">
+      <div style="font-size:14px;font-weight:800;color:#15803d;margin-bottom:6px;">✅ 實物身高圖驗證（以最矮嘅乙做 0 起點）</div>
+      <svg id="pracVerifySvg" viewBox="0 0 540 185" style="width:100%;height:175px;display:block;"></svg>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. CENTRALIZED CONFIG
+     ========================================================= */
+  const CONFIG = {
+    TITLE: '拓展練習 4',
+    EN_TEXT: 'A is 20 centimeters taller than B. B is 30 centimeters shorter than C. C is 15 centimeters taller than D. What is the height difference between A and D?',
+    MANTRA: '考場口訣：順讀畫高低，高上矮向下；搵最矮當 0，加減一秒答！',
+    COLORS: {
+      A: '#f4711f',
+      B: '#0aa5c9',
+      C: '#8d5bd6',
+      D: '#33b26a',
+      DIFF: '#e8467c',
+      GOLD: '#f0a500',
+      PEN: '#1d4ed8',
+      INK: '#1e293b'
+    },
+    CLAUSES: [
+      { id: 0, html: '<span class="sym-wrap">甲<span class="sym-tag a" data-sym="A">A</span></span>比<span class="sym-wrap">乙<span class="sym-tag b" data-sym="B">B</span></span>高 20 厘米，', raw: '甲比乙高 20 厘米，' },
+      { id: 1, html: '<span class="sym-wrap">乙<span class="sym-tag b" data-sym="B">B</span></span>比<span class="sym-wrap">丙<span class="sym-tag c" data-sym="C">C</span></span>矮 30 厘米，', raw: '乙比丙矮 30 厘米，' },
+      { id: 2, html: '<span class="sym-wrap">丙<span class="sym-tag c" data-sym="C">C</span></span>比<span class="sym-wrap">丁<span class="sym-tag d" data-sym="D">D</span></span>高 15 厘米，', raw: '丙比丁高 15 厘米，' },
+      { id: 3, html: '<span class="sym-wrap">甲<span class="sym-tag a" data-sym="A">A</span></span>和<span class="sym-wrap">丁<span class="sym-tag d" data-sym="D">D</span></span>的身高差是多少？', raw: '甲和丁的身高差是多少？' }
+    ],
+    SPEEDS: [
+      { key: '0.6x',  label: '🐌 0.6x 超慢', stdRate: 0.60, iosRate: 0.45, pauseMs: 450, animScale: 0.72 },
+      { key: '0.75x', label: '🐢 0.75x 適中', stdRate: 0.75, iosRate: 0.62, pauseMs: 250, animScale: 0.88 },
+      { key: '1.0x',  label: '🚶 1.0x 正常', stdRate: 1.00, iosRate: 0.92, pauseMs: 0,   animScale: 1.00 },
+      { key: '1.2x',  label: '🏃 1.2x 較快', stdRate: 1.20, iosRate: 1.15, pauseMs: 0,   animScale: 1.22 }
+    ],
+    DEFAULT_SPEED_IDX: 1, // Fixed 0.75x
+    HETERO_MAP: [
+      ['第一名', '第一明'],
+      ['第二名', '第二明'],
+      ['第幾名', '第幾明'],
+      ['最後一名', '最後一明'],
+      ['一排', '一牌'],
+      ['畫出', '劃出'],
+      ['畫低', '劃低'],
+      ['畫條', '劃條'],
+      ['畫一條', '劃一條'],
+      ['畫返', '劃返'],
+      ['畫好', '劃好'],
+      ['畫住', '劃住'],
+      ['畫線', '劃線'],
+      ['畫高', '劃高'],
+      ['畫矮', '劃矮'],
+      ['畫落', '劃落'],
+      ['畫高低', '劃高低'],
+      ['數一數', '嫂一嫂'],
+      ['數上去', '嫂上去'],
+      ['向下數', '向下嫂'],
+      ['數落去', '嫂落去']
+    ],
+    PHASES: [
+      { id: 0, name: '1. 開局讀題', startStep: 0 },
+      { id: 1, name: '2. 比甲乙丙', startStep: 1 },
+      { id: 2, name: '3. 加入丁',   startStep: 5 },
+      { id: 3, name: '4. 寫答案',   startStep: 7 },
+      { id: 4, name: '✨ 高手思維', startStep: 9, isAdv: true }
+    ],
+    STEPS: [
+      {
+        id: 0, phase: 0, dur: 2100,
+        activeClause: -1, readClauses: [], syms: [],
+        quotePrefix: '', quoteText: '',
+        explain: '歡迎嚟到數學動畫室！呢條係身高比較題，我哋順住讀題，一邊睇實物，一邊用鉛筆喺草稿紙畫出嚟。',
+        stageTag: '開場：原題與空白草稿紙'
+      },
+      {
+        id: 1, phase: 1, dur: 2700,
+        activeClause: 0, readClauses: [0], syms: ['A', 'B'],
+        quotePrefix: '題目寫住：', quoteText: '甲比乙高 20 厘米，',
+        explain: '先畫企喺地面嘅乙，再畫高出 20 厘米嘅甲。草稿紙用簡單字母 B 同 A 代表，高出嗰截寫低 20。',
+        stageTag: '順讀第 1 句：畫出乙同甲'
+      },
+      {
+        id: 2, phase: 1, dur: 1900,
+        activeClause: 1, readClauses: [0, 1], syms: ['A', 'B', 'C'],
+        quotePrefix: '題目跟住話：', quoteText: '乙比丙矮 30 厘米，',
+        explain: '停一停諗一諗，呢句調轉嚟講即係點解呢？',
+        stageTag: '停一停，估一估！',
+        quiz: {
+          question: '「乙比丙矮 30 厘米」，即係邊個高啲呀？',
+          options: [
+            { text: '丙比乙高 30 厘米', ok: true,  fb: '啱晒！乙矮啲，掉返轉就係丙比乙高 30 厘米，轉數好快！' },
+            { text: '乙比丙高 30 厘米', ok: false, fb: '睇真啲「乙比丙矮」喎，即係乙矮啲、丙高啲，再揀過啦！' },
+            { text: '乙同丙一樣高',     ok: false, fb: '唔係一樣高呀，佢哋相差 30 厘米㗎，試多一次！' }
+          ]
+        }
+      },
+      {
+        id: 3, phase: 1, dur: 2600,
+        activeClause: 1, readClauses: [0, 1], syms: ['A', 'B', 'C'],
+        quotePrefix: '', quoteText: '',
+        explain: '冇錯！丙比乙高 30 厘米，係目前最高！喺草稿紙畫條更高嘅 C，高出乙嗰截寫低 30。',
+        stageTag: '丙比乙高 30 厘米'
+      },
+      {
+        id: 4, phase: 1, dur: 2700,
+        activeClause: 1, readClauses: [0, 1], syms: ['A', 'B', 'C'],
+        quotePrefix: '', quoteText: '',
+        explain: '望吓甲同丙！由乙頭頂數上去，丙高 30，甲高 20，所以丙比甲再高出 30 減 20 等於 10 厘米！',
+        stageTag: '先計出丙比甲高 10 厘米'
+      },
+      {
+        id: 5, phase: 2, dur: 2700,
+        activeClause: 2, readClauses: [0, 1, 2], syms: ['A', 'B', 'C', 'D'],
+        quotePrefix: '題目再講：', quoteText: '丙比丁高 15 厘米，',
+        explain: '即係丁比最高嘅丙矮 15 厘米。由丙嘅頭頂向下退 15 厘米，畫出丁嘅身高。',
+        stageTag: '由丙向下退 15 厘米得丁'
+      },
+      {
+        id: 6, phase: 2, dur: 2200,
+        activeClause: 3, readClauses: [0, 1, 2, 3], syms: ['A', 'B', 'C', 'D'],
+        quotePrefix: '題目問：', quoteText: '甲和丁的身高差是多少？',
+        explain: '由最高嘅丙向下望，甲矮 10 厘米，丁矮 15 厘米，估吓甲同丁相差幾多？',
+        stageTag: '停一停，估一估！',
+        quiz: {
+          question: '甲比丙矮 10 厘米，丁比丙矮 15 厘米，甲同丁相差幾多？',
+          options: [
+            { text: '15 − 10 = 5 厘米',  ok: true,  fb: '完全啱晒！兩個都同最高嘅丙比，15 減 10 就係相差 5 厘米！' },
+            { text: '15 + 10 = 25 厘米', ok: false, fb: '甲同丁都喺丙嘅下面，佢哋好近，唔係加埋，要相減先啱呀！' },
+            { text: '30 − 15 = 15 厘米', ok: false, fb: '30 減 15 係丁高過乙幾多，再望吓 10 同 15 嗰兩截！' }
+          ]
+        }
+      },
+      {
+        id: 7, phase: 3, dur: 2600,
+        activeClause: 3, readClauses: [0, 1, 2, 3], syms: ['A', 'B', 'C', 'D'],
+        quotePrefix: '', quoteText: '',
+        explain: '啱晒！15 減 10 等於 5 厘米！喺草稿紙寫低算式，再圈住個 5 字，清清楚楚唔會錯！',
+        stageTag: '得出相差：15 − 10 = 5 厘米'
+      },
+      {
+        id: 8, phase: 3, dur: 2400,
+        activeClause: 3, readClauses: [0, 1, 2, 3], syms: ['A', 'B', 'C', 'D'],
+        quotePrefix: '', quoteText: '',
+        explain: '最後親手填返落答題橫線：甲和丁的身高差是 5 厘米。我哋已經計出正確答案喇！',
+        stageTag: '親手填答：5 厘米'
+      },
+      {
+        id: 9, phase: 4, dur: 2700,
+        activeClause: -1, readClauses: [0, 1, 2, 3], syms: ['A', 'B', 'C', 'D'],
+        quotePrefix: '', quoteText: '',
+        explain: '等等先！教你一招「高手秒殺法」！四個人下面都係一樣高，我哋一刀切齊最矮嘅乙，當佢係 0 厘米起點！',
+        stageTag: '✨ 高手思維：一刀切齊乙做 0'
+      },
+      {
+        id: 10, phase: 4, dur: 2800,
+        activeClause: -1, readClauses: [0, 1, 2, 3], syms: ['A', 'B', 'C', 'D'],
+        quotePrefix: '', quoteText: '',
+        explain: '當乙係 0，甲即刻變 20，丙即刻變 30！丁比丙矮 15，30 減 15 即係 15！四個人幾高一眼睇晒！',
+        stageTag: '✨ 歸零後即見：A=20, C=30, D=15'
+      },
+      {
+        id: 11, phase: 4, dur: 2700,
+        activeClause: -1, readClauses: [0, 1, 2, 3], syms: ['A', 'B', 'C', 'D'],
+        quotePrefix: '', quoteText: '',
+        explain: '甲係 20，丁係 15，20 減 15 一秒答出等於 5 厘米！記住口訣：順讀畫高低，搵最矮當 0，加減一秒答！',
+        stageTag: '✨ 秒殺完成！20 − 15 = 5 厘米',
+        celebrate: true
+      }
+    ],
+    PRACTICE_BANK: [
+      {
+        q: '甲比乙高 15 厘米，乙比丙矮 25 厘米，丙比丁高 18 厘米，甲和丁的身高差是多少？',
+        a: 15, c: 25, dropD: 18, d: 7, ans: 8,
+        opts: [8, 10, 12, 7],
+        explain: '當最矮嘅乙係 0：甲 = 15，丙 = 25，丁 = 25 − 18 = 7。甲同丁相差 15 − 7 = 8 厘米！'
+      },
+      {
+        q: '甲比乙高 24 厘米，乙比丙矮 30 厘米，丙比丁高 10 厘米，甲和丁的身高差是多少？',
+        a: 24, c: 30, dropD: 10, d: 20, ans: 4,
+        opts: [4, 6, 14, 10],
+        explain: '當最矮嘅乙係 0：甲 = 24，丙 = 30，丁 = 30 − 10 = 20。甲同丁相差 24 − 20 = 4 厘米！'
+      },
+      {
+        q: '甲比乙高 12 厘米，乙比丙矮 30 厘米，丙比丁高 10 厘米，甲和丁的身高差是多少？',
+        a: 12, c: 30, dropD: 10, d: 20, ans: 8,
+        opts: [8, 10, 18, 2],
+        explain: '當最矮嘅乙係 0：甲 = 12，丙 = 30，丁 = 30 − 10 = 20。呢次丁高過甲，相差 20 − 12 = 8 厘米！'
+      }
+    ]
+  };
+
+  /* =========================================================
+     2. iPad SAFARI CANTONESE VOICE LOCK (100% STRICT STANDARD)
+     ========================================================= */
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  let cachedHKVoice = null;
+
+  function pickHKVoice() {
+    if (!window.speechSynthesis) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return cachedHKVoice;
+
+    // Exclude Mandarin / Putonghua strictly
+    const hkPool = voices.filter(v => {
+      const lang = v.lang || '';
+      const name = v.name || '';
+      if (/zh[-_](CN|TW|SG)|cmn/i.test(lang)) return false;
+      if (/mandarin|putonghua|tingting|meijia|普通話|國語/i.test(name)) return false;
+      return true;
+    });
+
+    // 4-tier Cantonese priority match (ZERO Mandarin fallback!)
+    const found =
+      hkPool.find(v => /^zh[-_](Hant[-_])?HK$/i.test(v.lang || '') &&
+                       /sin[-_ ]?ji|善怡|siri|ting|tracy|hiugaai|hiumaan|yue|cantonese|香港/i.test(v.name || '')) ||
+      hkPool.find(v => /^zh[-_](Hant[-_])?HK$/i.test(v.lang || '')) ||
+      hkPool.find(v => /yue/i.test(v.lang || '')) ||
+      hkPool.find(v => /sin[-_ ]?ji|善怡|tracy|hiugaai|hiumaan|hong\s*kong|cantonese|粵|廣東/i.test(v.name || '')) ||
+      null;
+
+    cachedHKVoice = found;
+    return found;
+  }
+
+  function cleanForTTS(raw) {
+    if (!raw) return '';
+    let s = String(raw);
+    // Strip emojis, box characters, pipes, decorative symbols
+    s = s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}✨🎯✏️📏🔊🔇⏮⏭▶⏸🔄🐌🐢🚶🏃⚠️✓✕□△◇☆|]/gu, ' ');
+    // Convert math operators
+    s = s.replace(/[−–—]/g, ' 減 ');
+    s = s.replace(/(\d|\s)-(\s|\d)/g, '$1 減 $2');
+    s = s.replace(/\+/g, ' 加 ');
+    s = s.replace(/×/g, ' 乘 ');
+    s = s.replace(/÷/g, ' 除 ');
+    s = s.replace(/=/g, ' 等於 ');
+    // Step 1: Lock ordinals first ("第 2" -> "第二")
+    s = s.replace(/第\s*2/g, '第二');
+    // Step 2: Standalone "2" + measure word -> "兩" (no lookbehind for full iPad Safari compatibility)
+    const MW = '個|隻|位|支|粒|罐|塊|把|條|根|顆|份|組|邊|排|箱|瓶|杯|張|本|件|架|輛|棵|朵|次|倍|元|角|毫|蚊|枚|筆|段|對|疊|格|級|截|厘';
+    s = s.replace(new RegExp('(^|[^0-9第])2(\\s*(?:' + MW + '))', 'g'), '$1兩$2');
+    // Step 3: Apply Cantonese heteronym map
+    for (const [from, to] of CONFIG.HETERO_MAP) {
+      s = s.split(from).join(to);
+    }
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  function splitIntoChunks(text, stdRate) {
+    const cleaned = cleanForTTS(text);
+    if (!cleaned) return [];
+    if (stdRate > 0.75) return [cleaned];
+    // Pure character loop split on Chinese punctuation (100% Safari-safe, zero lookbehind)
+    const parts = [];
+    let buf = '';
+    for (let i = 0; i < cleaned.length; i++) {
+      const ch = cleaned[i];
+      buf += ch;
+      if ('，。！？；：'.indexOf(ch) !== -1) {
+        if (buf.trim()) parts.push(buf.trim());
+        buf = '';
+      }
+    }
+    if (buf.trim()) parts.push(buf.trim());
+    return parts.length ? parts : [cleaned];
+  }
+
+  /* =========================================================
+     3. WEB AUDIO SOFT SOUND EFFECTS
+     ========================================================= */
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (state.muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playSfx(type) {
+    if (state.muted) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const g = ctx.createGain();
+    g.connect(ctx.destination);
+
+    if (type === 'pop') {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(520, now);
+      o.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+      g.gain.setValueAtTime(0.11, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      o.connect(g); o.start(now); o.stop(now + 0.12);
+    } else if (type === 'whoosh') {
+      const o = ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(300, now);
+      o.frequency.exponentialRampToValueAtTime(580, now + 0.15);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      o.connect(g); o.start(now); o.stop(now + 0.19);
+    } else if (type === 'ding') {
+      [587.33, 880].forEach((freq, idx) => {
+        const o = ctx.createOscillator();
+        const og = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, now + idx * 0.08);
+        og.gain.setValueAtTime(0.12, now + idx * 0.08);
+        og.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.28);
+        o.connect(og); og.connect(ctx.destination);
+        o.start(now + idx * 0.08); o.stop(now + idx * 0.08 + 0.3);
+      });
+    } else if (type === 'boop') {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(320, now);
+      o.frequency.exponentialRampToValueAtTime(220, now + 0.16);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      o.connect(g); o.start(now); o.stop(now + 0.19);
+    } else if (type === 'celebrate') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        const o = ctx.createOscillator();
+        const og = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(freq, now + idx * 0.09);
+        og.gain.setValueAtTime(0.13, now + idx * 0.09);
+        og.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.45);
+        o.connect(og); og.connect(ctx.destination);
+        o.start(now + idx * 0.09); o.stop(now + idx * 0.09 + 0.48);
+      });
+    }
+  }
+
+  /* =========================================================
+     4. APPLICATION STATE & TTS ENGINE (SYNC GESTURE + rAF)
+     ========================================================= */
+  const state = {
+    stepIdx: 0,
+    progress: 0,
+    playing: false,
+    speedIdx: CONFIG.DEFAULT_SPEED_IDX,
+    muted: false,
+    lastFrameTs: 0,
+    // Quiz state
+    quizActive: false,
+    quizSolved: false,
+    quizAutoAdvanceStart: 0,
+    quizAutoAdvanceLimitMs: 0,
+    // TTS state
+    ttsToken: 0,
+    ttsChunks: [],
+    ttsChunkIdx: 0,
+    ttsState: 'idle', // 'idle' | 'speaking' | 'pausing' | 'done'
+    ttsPauseStart: 0,
+    ttsPauseDur: 0,
+    ttsChunkStart: 0,
+    ttsChunkMaxMs: 0,
+    ttsActiveUtterance: null,
+    ttsOnAllDone: null,
+    // Step transition hold
+    stepDoneHoldStart: 0,
+    celebrated: false,
+    // Practice state
+    pracIdx: 0,
+    pracHintOpen: false,
+    pracSolved: false
+  };
+
+  function currentSpeed() {
+    return CONFIG.SPEEDS[state.speedIdx];
+  }
+
+  function estimateSpeechMs(text, speedObj) {
+    const cleanLen = Math.max(4, cleanForTTS(text).length);
+    const msPerChar = 235 / speedObj.stdRate;
+    return Math.round(cleanLen * msPerChar + 1200);
+  }
+
+  function cancelSpeechSafely() {
+    state.ttsToken++;
+    state.ttsState = 'idle';
+    state.ttsChunks = [];
+    state.ttsChunkIdx = 0;
+    state.ttsOnAllDone = null;
+    state.ttsActiveUtterance = null;
+    if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  function speakCurrentChunk(token) {
+    if (token !== state.ttsToken) return;
+    if (state.muted || !window.speechSynthesis) {
+      state.ttsState = 'done';
+      if (state.ttsOnAllDone) {
+        const cb = state.ttsOnAllDone;
+        state.ttsOnAllDone = null;
+        cb();
+      }
+      return;
+    }
+
+    const chunk = state.ttsChunks[state.ttsChunkIdx];
+    if (!chunk) {
+      state.ttsState = 'done';
+      state.ttsActiveUtterance = null;
+      if (state.ttsOnAllDone) {
+        const cb = state.ttsOnAllDone;
+        state.ttsOnAllDone = null;
+        cb();
+      }
+      return;
+    }
+
+    // Re-verify HK voice immediately before EVERY chunk
+    const voice = pickHKVoice();
+    updateVoiceBadge();
+    const speedObj = currentSpeed();
+    const u = new SpeechSynthesisUtterance(chunk);
+
+    // Strict property assignment order required for iPad Safari
+    u.lang = voice ? (voice.lang || 'zh-HK') : 'zh-HK';
+    if (voice) u.voice = voice;
+    u.rate = isIOS ? speedObj.iosRate : speedObj.stdRate;
+    u.pitch = 1.02;
+    u.volume = 1.0;
+
+    // Strong reference prevents iPad Safari GC
+    state.ttsActiveUtterance = u;
+    state.ttsState = 'speaking';
+    state.ttsChunkStart = performance.now();
+    state.ttsChunkMaxMs = Math.max(2600, estimateSpeechMs(chunk, speedObj) + 1800);
+
+    const handleEnd = () => {
+      if (token !== state.ttsToken) return;
+      state.ttsChunkIdx++;
+      if (state.ttsChunkIdx < state.ttsChunks.length) {
+        const pauseMs = currentSpeed().pauseMs;
+        if (pauseMs > 0) {
+          state.ttsState = 'pausing';
+          state.ttsPauseStart = performance.now();
+          state.ttsPauseDur = pauseMs;
+        } else {
+          speakCurrentChunk(token);
+        }
+      } else {
+        state.ttsState = 'done';
+        state.ttsActiveUtterance = null;
+        if (state.ttsOnAllDone) {
+          const cb = state.ttsOnAllDone;
+          state.ttsOnAllDone = null;
+          cb();
+        }
+      }
+    };
+
+    u.onend = handleEnd;
+    u.onerror = handleEnd;
+    window.speechSynthesis.speak(u);
+  }
+
+  // Must be called synchronously inside user click/gesture!
+  function speakTextSync(fullText, onAllDone) {
+    cancelSpeechSafely();
+    const token = state.ttsToken;
+    const speedObj = currentSpeed();
+    const chunks = splitIntoChunks(fullText, speedObj.stdRate);
+    state.ttsChunks = chunks;
+    state.ttsChunkIdx = 0;
+    state.ttsOnAllDone = onAllDone || null;
+
+    if (!chunks.length || state.muted || !window.speechSynthesis) {
+      state.ttsState = 'done';
+      return;
+    }
+    // 1st chunk invoked immediately & synchronously
+    speakCurrentChunk(token);
+  }
+
+  function getStepFullSpeech(step) {
+    if (step.quoteText) {
+      return `${step.quotePrefix}${step.quoteText}${step.explain}`;
+    }
+    return step.explain;
+  }
+
+  /* =========================================================
+     5. DOM REFERENCES & STATIC INIT
+     ========================================================= */
+  const el = {
+    phaseNav: document.getElementById('phaseNav'),
+    questionCn: document.getElementById('questionCn'),
+    questionEn: document.getElementById('questionEn'),
+    enToggleBtn: document.getElementById('enToggleBtn'),
+    stageModeTag: document.getElementById('stageModeTag'),
+    stageSvg: document.getElementById('stageSvg'),
+    paperSvg: document.getElementById('paperSvg'),
+    mantraRibbon: document.getElementById('mantraRibbon'),
+    mantraText: document.getElementById('mantraText'),
+    mantraPracticeBtn: document.getElementById('mantraPracticeBtn'),
+    narrBar: document.getElementById('narrBar'),
+    subtitleBox: document.getElementById('subtitleBox'),
+    quizInline: document.getElementById('quizInline'),
+    quizQuestion: document.getElementById('quizQuestion'),
+    quizFeedback: document.getElementById('quizFeedback'),
+    quizBtnsRow: document.getElementById('quizBtnsRow'),
+    prevBtn: document.getElementById('prevBtn'),
+    playBtn: document.getElementById('playBtn'),
+    nextBtn: document.getElementById('nextBtn'),
+    replayBtn: document.getElementById('replayBtn'),
+    stepCounter: document.getElementById('stepCounter'),
+    speedBtn: document.getElementById('speedBtn'),
+    muteBtn: document.getElementById('muteBtn'),
+    voicePill: document.getElementById('voicePill'),
+    voiceTip: document.getElementById('voiceTip'),
+    openPracticeBtn: document.getElementById('openPracticeBtn'),
+    practiceOverlay: document.getElementById('practiceOverlay'),
+    closePracticeBtn: document.getElementById('closePracticeBtn'),
+    pracTitle: document.getElementById('pracTitle'),
+    pracQuestion: document.getElementById('pracQuestion'),
+    pracHintBtn: document.getElementById('pracHintBtn'),
+    pracSwitchBtn: document.getElementById('pracSwitchBtn'),
+    pracHintBox: document.getElementById('pracHintBox'),
+    pracHintSvg: document.getElementById('pracHintSvg'),
+    pracOpts: document.getElementById('pracOpts'),
+    pracFeedback: document.getElementById('pracFeedback'),
+    pracVerify: document.getElementById('pracVerify'),
+    pracVerifySvg: document.getElementById('pracVerifySvg'),
+    confettiCanvas: document.getElementById('confettiCanvas')
+  };
+
+  function initStaticUI() {
+    el.questionCn.innerHTML = CONFIG.CLAUSES.map(c =>
+      `<span class="clause" data-clause="${c.id}">${c.html}</span>`
+    ).join('');
+    el.questionEn.textContent = CONFIG.EN_TEXT;
+    el.mantraText.textContent = CONFIG.MANTRA;
+
+    el.phaseNav.innerHTML = CONFIG.PHASES.map(ph =>
+      `<button type="button" class="phase-btn ${ph.isAdv ? 'adv-pill' : ''}" data-phase="${ph.id}">${ph.name}</button>`
+    ).join('');
+
+    el.phaseNav.querySelectorAll('.phase-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const phId = Number(btn.dataset.phase);
+        const ph = CONFIG.PHASES.find(x => x.id === phId);
+        if (ph) {
+          playSfx('pop');
+          goToStep(ph.startStep, true, true);
+        }
+      });
+    });
+
+    el.speedBtn.textContent = currentSpeed().label;
+  }
+
+  function updateVoiceBadge() {
+    const v = cachedHKVoice;
+    if (v) {
+      el.voicePill.textContent = '✓ 粵語';
+      el.voicePill.classList.remove('warn');
+      el.voiceTip.textContent = `已鎖定香港粵語聲線：${v.name}（${v.lang}）`;
+    } else {
+      el.voicePill.textContent = '⚠️ 下載粵語';
+      el.voicePill.classList.add('warn');
+      el.voiceTip.textContent = '未偵測到香港粵語聲線。請到「iPad 設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文（香港）」下載粵語聲線（如 Sinji / 善怡），然後重新整理。';
+    }
+  }
+
+  /* =========================================================
+     6. PURE-FUNCTION MATH HELPERS FOR ANIMATION
+     ========================================================= */
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const lerp = (a, b, t) => a + (b - a) * clamp01(t);
+  const subP = (p, a, b) => clamp01((p - a) / Math.max(0.0001, b - a));
+  const easeOut = t => 1 - Math.pow(1 - clamp01(t), 3);
+  const easeOutBack = t => {
+    const x = clamp01(t);
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  };
+
+  // Region Highlight Trilogy: 3 crisp pulses in [0..0.78], then steady translucent tint
+  function flashAlpha(localP) {
+    const t = clamp01(localP);
+    if (t <= 0) return 0;
+    if (t < 0.78) {
+      const wave = 0.5 - 0.5 * Math.cos((t / 0.78) * Math.PI * 6);
+      return 0.14 + 0.44 * wave;
+    }
+    return 0.24;
+  }
+
+  function strokeDash(len, t) {
+    const k = clamp01(t);
+    return `stroke-dasharray:${len};stroke-dashoffset:${(len * (1 - k)).toFixed(1)};`;
+  }
+
+  /* =========================================================
+     7. SVG RENDERER — TRACK A (具象身高舞台)
+     ========================================================= */
+  const ST = {
+    groundY: 310,
+    baseH: 92,
+    pxPerCm: 4.6,
+    x: { B: 112, A: 222, C: 342, D: 454 }
+  };
+  ST.yB = ST.groundY - ST.baseH;             // 218
+  ST.yA = ST.yB - 20 * ST.pxPerCm;           // 126
+  ST.yC = ST.yB - 30 * ST.pxPerCm;           // 80
+  ST.yD = ST.yC + 15 * ST.pxPerCm;           // 149 (A is 23px = 5cm taller than D)
+
+  function drawKidSVG(cx, headY, groundY, color, label, sym, appearP, opacity = 1, dimBelowY = null, glowStrength = 0) {
+    if (appearP <= 0.001) return '';
+    const t = easeOut(appearP);
+    const curHeadY = lerp(groundY - 12, headY, t);
+    const bodyH = Math.max(8, groundY - curHeadY);
+    const barW = 46;
+    const headR = 16;
+    const bodyTopY = curHeadY + headR * 2 + 2;
+
+    // Dual-track synchronized gentle glow ring when Track B is actively writing this object
+    const glowHalo = glowStrength > 0.01
+      ? `<rect x="${cx - barW/2 - 5}" y="${curHeadY - 5}" width="${barW + 10}" height="${bodyH + 10}" rx="14" fill="none" stroke="${color}" stroke-width="4" stroke-opacity="${(0.55 * glowStrength).toFixed(2)}" />`
+      : '';
+
+    let pillar = '';
+    if (dimBelowY !== null) {
+      const splitY = Math.max(curHeadY, Math.min(groundY, dimBelowY));
+      const upperH = Math.max(0, splitY - curHeadY);
+      const lowerH = Math.max(0, groundY - splitY);
+      pillar = `
+        <rect x="${cx - barW/2}" y="${splitY}" width="${barW}" height="${lowerH}" rx="4" fill="${color}" fill-opacity="0.10" stroke="${color}" stroke-opacity="0.22" stroke-dasharray="4 3" />
+        ${upperH > 1 ? `<rect x="${cx - barW/2}" y="${curHeadY}" width="${barW}" height="${upperH}" rx="8" fill="${color}" fill-opacity="0.26" stroke="${color}" stroke-width="2.5" />` : ''}
+      `;
+    } else {
+      pillar = `
+        <rect x="${cx - barW/2}" y="${curHeadY}" width="${barW}" height="${bodyH}" rx="10" fill="${color}" fill-opacity="0.16" stroke="${color}" stroke-width="2.2" />
+      `;
+    }
+
+    const kidOpacity = dimBelowY !== null ? 0.32 : 0.95;
+    const kidGraphic = bodyH > 40 ? `
+      <g opacity="${kidOpacity}">
+        <circle cx="${cx}" cy="${curHeadY + headR + 2}" r="${headR - 2}" fill="#fde68a" stroke="${color}" stroke-width="2" />
+        <circle cx="${cx - 5}" cy="${curHeadY + headR + 1}" r="1.8" fill="#1e293b" />
+        <circle cx="${cx + 5}" cy="${curHeadY + headR + 1}" r="1.8" fill="#1e293b" />
+        <path d="M ${cx - 4} ${curHeadY + headR + 7} Q ${cx} ${curHeadY + headR + 11} ${cx + 4} ${curHeadY + headR + 7}" fill="none" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round" />
+        <path d="M ${cx - 12} ${bodyTopY + 14} Q ${cx} ${bodyTopY} ${cx + 12} ${bodyTopY + 14} L ${cx + 14} ${groundY - 14} L ${cx - 14} ${groundY - 14} Z" fill="${color}" fill-opacity="0.72" />
+        <line x1="${cx - 6}" y1="${groundY - 14}" x2="${cx - 6}" y2="${groundY - 2}" stroke="#334155" stroke-width="3.2" stroke-linecap="round" />
+        <line x1="${cx + 6}" y1="${groundY - 14}" x2="${cx + 6}" y2="${groundY - 2}" stroke="#334155" stroke-width="3.2" stroke-linecap="round" />
+      </g>
+    ` : '';
+
+    const topCap = `<line x1="${cx - barW/2 - 4}" y1="${curHeadY}" x2="${cx + barW/2 + 4}" y2="${curHeadY}" stroke="${color}" stroke-width="3.2" stroke-linecap="round" />`;
+
+    const nameBadge = `
+      <g transform="translate(${cx}, ${groundY + 18})">
+        <rect x="-26" y="-12" width="52" height="23" rx="11" fill="${color}" />
+        <text x="0" y="4.5" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800">${label} (${sym})</text>
+      </g>
+    `;
+
+    return `<g opacity="${opacity.toFixed(2)}">${glowHalo}${pillar}${kidGraphic}${topCap}${nameBadge}</g>`;
+  }
+
+  function drawBadge(cx, cy, text, bgColor, scaleP, textColor = '#fff') {
+    if (scaleP <= 0.01) return '';
+    const s = easeOutBack(scaleP);
+    const w = Math.max(46, text.length * 10.5 + 16);
+    return `
+      <g transform="translate(${cx}, ${cy}) scale(${s.toFixed(3)})">
+        <rect x="${-w/2}" y="-13" width="${w}" height="26" rx="13" fill="${bgColor}" stroke="#fff" stroke-width="2" />
+        <text x="0" y="5" text-anchor="middle" fill="${textColor}" font-size="13.5" font-weight="900">${text}</text>
+      </g>
+    `;
+  }
+
+  function drawPenTip(x, y, pulsePhase) {
+    const r = 6.5 + Math.sin(pulsePhase * Math.PI * 4) * 1.2;
+    return `
+      <g>
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r + 4.5).toFixed(1)}" fill="${CONFIG.COLORS.PEN}" fill-opacity="0.22" />
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${CONFIG.COLORS.PEN}" stroke="#fff" stroke-width="2.5" />
+      </g>
+    `;
+  }
+
+  function renderStageSVG(stepIdx, p) {
+    const C = CONFIG.COLORS;
+    let out = '';
+
+    // Backdrop & ruler frame
+    out += `<rect x="16" y="14" width="528" height="316" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5" />`;
+    out += `<line x1="36" y1="28" x2="36" y2="${ST.groundY}" stroke="#cbd5e1" stroke-width="2" />`;
+    for (let y = ST.groundY; y >= 40; y -= 23) {
+      const major = ((ST.groundY - y) % 46 === 0);
+      out += `<line x1="36" y1="${y}" x2="${major ? 48 : 43}" y2="${y}" stroke="#94a3b8" stroke-width="${major ? 1.8 : 1.2}" />`;
+    }
+    out += `<line x1="30" y1="${ST.groundY}" x2="532" y2="${ST.groundY}" stroke="#475569" stroke-width="3" stroke-linecap="round" />`;
+    out += `<text x="526" y="${ST.groundY - 6}" text-anchor="end" font-size="12" font-weight="700" fill="#64748b">地面起跑線</text>`;
+
+    let penA = null;
+    const advMode = stepIdx >= 9;
+    const dimCutY = advMode ? (stepIdx === 9 ? (p > 0.35 ? ST.yB : null) : ST.yB) : null;
+
+    const opB = stepIdx === 11 ? lerp(1, 0.36, easeOut(subP(p, 0, 0.4))) : 1;
+    const opC = stepIdx === 11 ? lerp(1, 0.36, easeOut(subP(p, 0, 0.4))) : 1;
+
+    // Dual-track sync glow triggers when Track B is actively sketching each bar
+    const pulseWave = Math.sin(p * Math.PI * 6) * 0.5 + 0.5;
+    const glowB = (stepIdx === 1 && p > 0.15 && p < 0.36) || (stepIdx === 9 && p > 0.45) ? pulseWave : 0;
+    const glowA = (stepIdx === 1 && p > 0.58) || (stepIdx === 11 && p > 0.2) ? pulseWave : 0;
+    const glowC = (stepIdx === 3 && p > 0.45) ? pulseWave : 0;
+    const glowD = (stepIdx === 5 && p > 0.52) || (stepIdx === 10 && p > 0.56) || (stepIdx === 11 && p > 0.2) ? pulseWave : 0;
+
+    // Kids B & A (Step 1+)
+    if (stepIdx >= 1) {
+      const pB = stepIdx === 1 ? subP(p, 0.0, 0.28) : 1;
+      const pA = stepIdx === 1 ? subP(p, 0.25, 0.56) : 1;
+      out += drawKidSVG(ST.x.B, ST.yB, ST.groundY, C.B, '乙', 'B', pB, opB, dimCutY, glowB);
+      out += drawKidSVG(ST.x.A, ST.yA, ST.groundY, C.A, '甲', 'A', pA, 1, dimCutY, glowA);
+      if (stepIdx === 1 && p < 0.58) {
+        penA = p < 0.28
+          ? { x: ST.x.B, y: lerp(ST.groundY, ST.yB, easeOut(pB)) }
+          : { x: ST.x.A, y: lerp(ST.groundY, ST.yA, easeOut(pA)) };
+      }
+    }
+
+    // B's reference line & A's +20 highlight
+    if (stepIdx >= 1 && stepIdx <= 8) {
+      const lineP = stepIdx === 1 ? subP(p, 0.54, 0.72) : 1;
+      const lineEndX = stepIdx >= 3
+        ? (stepIdx === 3 ? lerp(ST.x.A + 28, ST.x.C + 28, easeOut(subP(p, 0.32, 0.52))) : ST.x.C + 28)
+        : lerp(ST.x.B + 22, ST.x.A + 28, easeOut(lineP));
+      if (lineP > 0) {
+        out += `<line x1="${ST.x.B + 22}" y1="${ST.yB}" x2="${lineEndX.toFixed(1)}" y2="${ST.yB}" stroke="${C.B}" stroke-width="2" stroke-dasharray="6 4" />`;
+      }
+      const h20P = stepIdx === 1 ? subP(p, 0.65, 1.0) : 1;
+      if (h20P > 0 && stepIdx <= 4) {
+        const aAlpha = stepIdx === 1 ? flashAlpha(h20P) : 0.16;
+        out += `<rect x="${ST.x.A - 23}" y="${ST.yA}" width="46" height="${ST.yB - ST.yA}" rx="6" fill="${C.A}" fill-opacity="${aAlpha.toFixed(2)}" stroke="${C.A}" stroke-width="${stepIdx === 1 ? 2.6 : 1.5}" />`;
+        const bScale = stepIdx === 1 ? subP(h20P, 0.76, 1.0) : 1;
+        out += drawBadge(ST.x.A, (ST.yA + ST.yB) / 2, '高 20', C.A, bScale);
+      }
+    }
+
+    // Step 2: Mystery '?' preview for C before Quiz #1
+    if (stepIdx === 2) {
+      const mP = easeOut(subP(p, 0.2, 0.85));
+      out += `
+        <g opacity="${mP.toFixed(2)}">
+          <rect x="${ST.x.C - 24}" y="${ST.yC}" width="48" height="${ST.groundY - ST.yC}" rx="10" fill="${C.C}" fill-opacity="0.08" stroke="${C.C}" stroke-width="2.2" stroke-dasharray="7 5" />
+          <text x="${ST.x.C}" y="${(ST.yC + ST.groundY)/2 + 8}" text-anchor="middle" font-size="34" font-weight="900" fill="${C.C}">?</text>
+          <text x="${ST.x.C}" y="${ST.groundY + 22}" text-anchor="middle" font-size="14" font-weight="800" fill="${C.C}">丙 (C) 高定矮？</text>
+        </g>
+      `;
+      penA = { x: ST.x.C, y: lerp(ST.groundY - 40, ST.yC + 40, mP) };
+    }
+
+    // Kid C (Step 3+)
+    if (stepIdx >= 3) {
+      const pC = stepIdx === 3 ? subP(p, 0.0, 0.42) : 1;
+      out += drawKidSVG(ST.x.C, ST.yC, ST.groundY, C.C, '丙', 'C', pC, opC, dimCutY, glowC);
+      if (stepIdx === 3 && p < 0.44) {
+        penA = { x: ST.x.C, y: lerp(ST.groundY, ST.yC, easeOut(pC)) };
+      }
+      if (stepIdx === 3 || stepIdx === 4) {
+        const h30P = stepIdx === 3 ? subP(p, 0.46, 0.96) : 1;
+        if (h30P > 0) {
+          const cAlpha = stepIdx === 3 ? flashAlpha(h30P) : 0.14;
+          out += `<rect x="${ST.x.C - 23}" y="${ST.yC}" width="46" height="${ST.yB - ST.yC}" rx="6" fill="${C.C}" fill-opacity="${cAlpha.toFixed(2)}" stroke="${C.C}" stroke-width="${stepIdx === 3 ? 2.6 : 1.4}" />`;
+          const bScale = stepIdx === 3 ? subP(h30P, 0.76, 1.0) : 1;
+          if (stepIdx === 3) {
+            out += drawBadge(ST.x.C, (ST.yC + ST.yB) / 2, '高 30', C.C, bScale);
+          } else {
+            out += drawBadge(ST.x.C + 48, (ST.yC + ST.yB) / 2, '30', C.C, 1);
+          }
+        }
+      }
+    }
+
+    // Level line from A + 10 cm gap (Step 4..8)
+    if (stepIdx >= 4 && stepIdx <= 8) {
+      const lineP = stepIdx === 4 ? subP(p, 0.05, 0.34) : 1;
+      const targetX = stepIdx >= 6 ? ST.x.D + 28 : ST.x.C + 28;
+      const curX = stepIdx === 4
+        ? lerp(ST.x.A + 22, ST.x.C + 28, easeOut(lineP))
+        : (stepIdx === 6 ? lerp(ST.x.C + 28, ST.x.D + 28, easeOut(subP(p, 0.1, 0.35))) : targetX);
+      out += `<line x1="${ST.x.A + 22}" y1="${ST.yA}" x2="${curX.toFixed(1)}" y2="${ST.yA}" stroke="${C.A}" stroke-width="2.2" stroke-dasharray="6 4" />`;
+
+      const h10P = stepIdx === 4 ? subP(p, 0.32, 0.85) : 1;
+      if (h10P > 0) {
+        const gAlpha = stepIdx === 4 ? flashAlpha(h10P) : 0.24;
+        const gapX = stepIdx >= 6 ? ST.x.A - 23 : ST.x.C - 23;
+        out += `<rect x="${gapX}" y="${ST.yC}" width="46" height="${ST.yA - ST.yC}" rx="5" fill="${C.GOLD}" fill-opacity="${gAlpha.toFixed(2)}" stroke="${C.GOLD}" stroke-width="2.4" ${stepIdx >= 6 ? 'stroke-dasharray="5 3"' : ''} />`;
+        const bScale = stepIdx === 4 ? subP(h10P, 0.76, 1.0) : 1;
+        out += drawBadge(gapX + 23, (ST.yC + ST.yA) / 2, stepIdx >= 6 ? '矮 10' : '多 10', C.GOLD, bScale);
+      }
+      if (stepIdx === 4 && p < 0.38) {
+        penA = { x: curX, y: ST.yA };
+      }
+    }
+
+    // C's roof line & Kid D (Step 5..8)
+    if (stepIdx >= 5 && stepIdx <= 8) {
+      const roofP = stepIdx === 5 ? subP(p, 0.0, 0.26) : 1;
+      const rightX = lerp(ST.x.C + 22, ST.x.D + 28, easeOut(roofP));
+      const leftX = stepIdx >= 6
+        ? (stepIdx === 6 ? lerp(ST.x.C - 22, ST.x.A - 28, easeOut(subP(p, 0.0, 0.28))) : ST.x.A - 28)
+        : ST.x.C - 22;
+      out += `<line x1="${leftX.toFixed(1)}" y1="${ST.yC}" x2="${rightX.toFixed(1)}" y2="${ST.yC}" stroke="${C.C}" stroke-width="2.2" stroke-dasharray="6 4" />`;
+
+      const dropP = stepIdx === 5 ? subP(p, 0.22, 0.55) : 1;
+      if (dropP > 0) {
+        const dAlpha = stepIdx === 5 ? flashAlpha(dropP) : 0.22;
+        out += `<rect x="${ST.x.D - 23}" y="${ST.yC}" width="46" height="${ST.yD - ST.yC}" rx="5" fill="${C.D}" fill-opacity="${dAlpha.toFixed(2)}" stroke="${C.D}" stroke-width="2.2" stroke-dasharray="5 3" />`;
+        const bScale = stepIdx === 5 ? subP(dropP, 0.70, 1.0) : 1;
+        out += drawBadge(ST.x.D, (ST.yC + ST.yD) / 2, '矮 15', C.D, bScale);
+      }
+
+      const pD = stepIdx === 5 ? subP(p, 0.26, 0.50) : 1;
+      out += drawKidSVG(ST.x.D, ST.yD, ST.groundY, C.D, '丁', 'D', pD, 1, null, glowD);
+      // Pen hands off cleanly to Track B at p >= 0.52 (strictly mutually exclusive!)
+      if (stepIdx === 5 && p < 0.50) {
+        penA = p < 0.26
+          ? { x: rightX, y: ST.yC }
+          : { x: ST.x.D, y: lerp(ST.groundY, ST.yD, easeOut(pD)) };
+      }
+    } else if (stepIdx >= 9) {
+      out += drawKidSVG(ST.x.D, ST.yD, ST.groundY, C.D, '丁', 'D', 1, 1, dimCutY, glowD);
+    }
+
+    // Step 6: Question '?' bracket between A and D
+    if (stepIdx === 6) {
+      const qP = easeOut(subP(p, 0.35, 0.85));
+      if (qP > 0) {
+        out += `
+          <g opacity="${qP.toFixed(2)}">
+            <rect x="${ST.x.D - 23}" y="${ST.yA}" width="46" height="${ST.yD - ST.yA}" rx="4" fill="${C.DIFF}" fill-opacity="0.22" stroke="${C.DIFF}" stroke-width="2.4" />
+            <line x1="${ST.x.D + 30}" y1="${ST.yA}" x2="${ST.x.D + 36}" y2="${ST.yA}" stroke="${C.DIFF}" stroke-width="2.4" />
+            <line x1="${ST.x.D + 36}" y1="${ST.yA}" x2="${ST.x.D + 36}" y2="${ST.yD}" stroke="${C.DIFF}" stroke-width="2.4" />
+            <line x1="${ST.x.D + 30}" y1="${ST.yD}" x2="${ST.x.D + 36}" y2="${ST.yD}" stroke="${C.DIFF}" stroke-width="2.4" />
+          </g>
+        `;
+        out += drawBadge(ST.x.D + 62, (ST.yA + ST.yD) / 2, '? 厘米', C.DIFF, qP);
+        penA = { x: ST.x.D + 36, y: lerp(ST.yA, ST.yD, qP) };
+      }
+    }
+
+    // Step 7 & 8: Reveal 5 cm difference band
+    if (stepIdx === 7 || stepIdx === 8) {
+      const d5P = stepIdx === 7 ? subP(p, 0.05, 0.78) : 1;
+      const alpha5 = stepIdx === 7 ? flashAlpha(d5P) : 0.30;
+      out += `<rect x="${ST.x.D - 23}" y="${ST.yA}" width="46" height="${ST.yD - ST.yA}" rx="4" fill="${C.DIFF}" fill-opacity="${alpha5.toFixed(2)}" stroke="${C.DIFF}" stroke-width="2.8" />`;
+      out += `<path d="M ${ST.x.D + 28} ${ST.yA} L ${ST.x.D + 36} ${ST.yA} L ${ST.x.D + 36} ${ST.yD} L ${ST.x.D + 28} ${ST.yD}" fill="none" stroke="${C.DIFF}" stroke-width="2.6" stroke-linecap="round" />`;
+      const bScale = stepIdx === 7 ? subP(d5P, 0.72, 1.0) : 1;
+      out += drawBadge(ST.x.D + 65, (ST.yA + ST.yD) / 2, '5 厘米', C.DIFF, bScale);
+    }
+
+    // ── PHASE 4: ADVANCED INTUITION (STEPS 9, 10, 11) ──
+    if (stepIdx >= 9) {
+      const cutP = stepIdx === 9 ? easeOut(subP(p, 0.08, 0.65)) : 1;
+      const cutX2 = lerp(42, 524, cutP);
+      out += `<line x1="42" y1="${ST.yB}" x2="${cutX2.toFixed(1)}" y2="${ST.yB}" stroke="#f59e0b" stroke-width="3.5" stroke-dasharray="10 5" />`;
+      if (stepIdx === 9 && cutP < 0.99) {
+        out += `<text x="${(cutX2 + 6).toFixed(1)}" y="${ST.yB + 6}" font-size="22">✂️</text>`;
+        penA = { x: cutX2, y: ST.yB };
+      }
+      const zScale = stepIdx === 9 ? subP(p, 0.58, 0.95) : 1;
+      if (zScale > 0) {
+        out += drawBadge(ST.x.B, ST.yB - 20, '乙 = 0', '#d97706', zScale);
+        out += `<text x="524" y="${ST.yB - 8}" text-anchor="end" font-size="13" font-weight="900" fill="#b45309">新起點 = 0 厘米</text>`;
+      }
+
+      if (stepIdx >= 10) {
+        const pA10 = stepIdx === 10 ? subP(p, 0.0, 0.28) : 1;
+        const pC10 = stepIdx === 10 ? subP(p, 0.24, 0.52) : 1;
+        const pD10 = stepIdx === 10 ? subP(p, 0.54, 0.90) : 1;
+
+        if (pA10 > 0) out += drawBadge(ST.x.A, ST.yA - 20, '20 厘米', C.A, pA10);
+        if (pC10 > 0) out += `<g opacity="${opC.toFixed(2)}">${drawBadge(ST.x.C, ST.yC - 20, '30 厘米', C.C, pC10)}</g>`;
+        if (pD10 > 0) {
+          if (stepIdx === 10) {
+            out += `<line x1="${ST.x.C + 24}" y1="${ST.yC}" x2="${ST.x.D + 24}" y2="${ST.yC}" stroke="${C.C}" stroke-width="2" stroke-dasharray="5 4" />`;
+            out += `<text x="${ST.x.D}" y="${(ST.yC + ST.yD)/2 + 5}" text-anchor="middle" font-size="13.5" font-weight="900" fill="#15803d">30 − 15</text>`;
+          }
+          out += drawBadge(ST.x.D, ST.yD - 20, '15 厘米', C.D, pD10);
+        }
+        // Pen hands off cleanly to Track B at p >= 0.56 (strictly mutually exclusive!)
+        if (stepIdx === 10 && p < 0.54) {
+          penA = p < 0.28 ? { x: ST.x.A, y: ST.yA } : { x: ST.x.C, y: ST.yC };
+        }
+      }
+
+      if (stepIdx === 11) {
+        const kP = subP(p, 0.15, 0.85);
+        const lineX = lerp(ST.x.A + 23, ST.x.D + 26, easeOut(subP(p, 0.1, 0.4)));
+        out += `<line x1="${ST.x.A + 23}" y1="${ST.yA}" x2="${lineX.toFixed(1)}" y2="${ST.yA}" stroke="${C.DIFF}" stroke-width="2.5" stroke-dasharray="6 4" />`;
+        const alphaK = flashAlpha(kP);
+        out += `<rect x="${ST.x.D - 23}" y="${ST.yA}" width="46" height="${ST.yD - ST.yA}" rx="4" fill="${C.DIFF}" fill-opacity="${alphaK.toFixed(2)}" stroke="${C.DIFF}" stroke-width="2.8" />`;
+        const bS = subP(kP, 0.65, 1.0);
+        out += drawBadge(ST.x.D + 62, (ST.yA + ST.yD)/2, '20−15=5', C.DIFF, bS);
+      }
+    }
+
+    // Official Answer Strip (Faithful fill-in-the-blank format)
+    if (stepIdx < 11) {
+      out += `
+        <g transform="translate(18, 344)">
+          <rect x="0" y="0" width="524" height="40" rx="10" fill="#ffffff" stroke="${stepIdx === 8 ? '#16a34a' : '#cbd5e1'}" stroke-width="${stepIdx === 8 ? 2.4 : 1.5}" />
+          <text x="18" y="26" font-size="17" font-weight="800" fill="#0f172a">答：甲和丁的身高差是</text>
+          <line x1="212" y1="30" x2="294" y2="30" stroke="#1e293b" stroke-width="2.4" />
+          <text x="304" y="26" font-size="17" font-weight="800" fill="#0f172a">厘米。</text>
+      `;
+      if (stepIdx >= 8) {
+        const wP = stepIdx === 8 ? subP(p, 0.15, 0.72) : 1;
+        out += `
+          <path d="M 262 8 L 245 8 L 244 17 Q 254 14 260 19 Q 264 25 256 28 Q 247 30 242 26"
+                fill="none" stroke="${C.PEN}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"
+                style="${strokeDash(95, wP)}" />
+        `;
+        if (stepIdx === 8 && wP < 0.99) {
+          penA = { x: 18 + lerp(262, 245, wP), y: 344 + lerp(8, 26, wP) };
+        }
+        const chkP = stepIdx === 8 ? subP(p, 0.72, 0.98) : 1;
+        if (chkP > 0) {
+          out += `<path d="M 386 21 L 395 29 L 414 11" fill="none" stroke="#16a34a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="${strokeDash(50, chkP)}" />`;
+        }
+      }
+      out += `</g>`;
+    }
+
+    if (penA) {
+      out += drawPenTip(penA.x, penA.y, p);
+    }
+
+    el.stageSvg.innerHTML = out;
+  }
+
+  /* =========================================================
+     8. SVG RENDERER — TRACK B (✏️ 實戰鉛筆算草紙)
+     ========================================================= */
+  function renderPaperSVG(stepIdx, p) {
+    const C = CONFIG.COLORS;
+    let out = '';
+
+    out += `<defs><pattern id="gridPat" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#efe6ce" stroke-width="1" />
+    </pattern></defs>`;
+    out += `<rect x="0" y="0" width="430" height="390" fill="#fffdf3" />`;
+    out += `<rect x="0" y="0" width="430" height="390" fill="url(#gridPat)" />`;
+
+    const syms = CONFIG.STEPS[stepIdx].syms;
+    if (syms.length > 0) {
+      const map = { A: 'A=甲', B: 'B=乙', C: 'C=丙', D: 'D=丁' };
+      const col = { A: C.A, B: C.B, C: C.C, D: C.D };
+      out += `<rect x="12" y="10" width="${syms.length * 64 + 12}" height="28" rx="8" fill="#ffffff" fill-opacity="0.88" stroke="#e2d5b5" stroke-width="1.2" />`;
+      syms.forEach((s, idx) => {
+        out += `<text x="${24 + idx * 64}" y="29" font-size="14.5" font-weight="900" fill="${col[s]}">${map[s]}</text>`;
+      });
+    } else {
+      out += `<text x="215" y="198" text-anchor="middle" font-size="18" font-weight="700" fill="#b8aa88">（空白算草紙・邊讀邊畫）</text>`;
+      el.paperSvg.innerHTML = out;
+      return;
+    }
+
+    let penB = null;
+
+    if (stepIdx <= 8) {
+      const baseY = 238;
+      const xB = 64, xA = 148, xC = 242, xD = 336;
+      const yB = 180, yA = 114, yC = 80, yD = 130;
+
+      const gP = stepIdx === 1 ? subP(p, 0.02, 0.16) : 1;
+      out += `<line x1="34" y1="${baseY}" x2="386" y2="${baseY}" stroke="#475569" stroke-width="2.6" stroke-linecap="round" style="${strokeDash(360, gP)}" />`;
+
+      const bP = stepIdx === 1 ? subP(p, 0.15, 0.34) : 1;
+      if (bP > 0) {
+        out += `<line x1="${xB}" y1="${baseY}" x2="${xB}" y2="${yB}" stroke="${C.B}" stroke-width="5" stroke-linecap="round" style="${strokeDash(baseY - yB, bP)}" />`;
+        out += `<text x="${xB}" y="${baseY + 24}" text-anchor="middle" font-size="22" font-weight="900" fill="${C.B}" opacity="${easeOut(bP)}">B</text>`;
+      }
+
+      const aP = stepIdx === 1 ? subP(p, 0.36, 0.62) : 1;
+      if (aP > 0) {
+        out += `<line x1="${xA}" y1="${baseY}" x2="${xA}" y2="${yA}" stroke="${C.A}" stroke-width="5" stroke-linecap="round" style="${strokeDash(baseY - yA, aP)}" />`;
+        out += `<text x="${xA}" y="${baseY + 24}" text-anchor="middle" font-size="22" font-weight="900" fill="${C.A}" opacity="${easeOut(aP)}">A</text>`;
+      }
+      const dBP = stepIdx === 1 ? subP(p, 0.62, 0.88) : 1;
+      if (dBP > 0) {
+        const dashEnd = stepIdx >= 3 ? xC + 10 : xA + 10;
+        out += `<line x1="${xB}" y1="${yB}" x2="${dashEnd}" y2="${yB}" stroke="${C.B}" stroke-width="1.8" stroke-dasharray="5 4" opacity="${easeOut(dBP)}" />`;
+        out += `<text x="${xA + 16}" y="${(yA + yB)/2 + 7}" font-size="22" font-weight="900" fill="${C.A}" opacity="${easeOut(subP(dBP, 0.35, 1))}">20</text>`;
+      }
+      if (stepIdx === 1 && p >= 0.60) {
+        penB = { x: xA + 22, y: (yA + yB)/2 };
+      }
+
+      if (stepIdx === 2) {
+        const q2 = easeOut(subP(p, 0.3, 0.9));
+        out += `<text x="${xC}" y="${baseY + 24}" text-anchor="middle" font-size="22" font-weight="900" fill="${C.C}" opacity="${q2}">C ?</text>`;
+      }
+
+      if (stepIdx >= 3) {
+        const cP = stepIdx === 3 ? subP(p, 0.45, 0.85) : 1;
+        out += `<line x1="${xC}" y1="${baseY}" x2="${xC}" y2="${yC}" stroke="${C.C}" stroke-width="5" stroke-linecap="round" style="${strokeDash(baseY - yC, cP)}" />`;
+        out += `<text x="${xC}" y="${baseY + 24}" text-anchor="middle" font-size="22" font-weight="900" fill="${C.C}" opacity="${easeOut(cP)}">C</text>`;
+        const t30 = stepIdx === 3 ? subP(p, 0.72, 1.0) : 1;
+        if (t30 > 0) {
+          out += `<text x="${xC + 14}" y="${(yC + yB)/2 + 12}" font-size="22" font-weight="900" fill="${C.C}" opacity="${easeOut(t30)}">30</text>`;
+        }
+        if (stepIdx === 3 && p >= 0.45) {
+          penB = { x: xC, y: lerp(baseY, yC, easeOut(cP)) };
+        }
+      }
+
+      if (stepIdx >= 4) {
+        const lAP = stepIdx === 4 ? subP(p, 0.38, 0.65) : 1;
+        const endX = stepIdx >= 6 ? xD + 12 : xC + 10;
+        out += `<line x1="${xA}" y1="${yA}" x2="${endX}" y2="${yA}" stroke="${C.A}" stroke-width="1.8" stroke-dasharray="5 4" opacity="${easeOut(lAP)}" />`;
+
+        const t10 = stepIdx === 4 ? subP(p, 0.58, 0.95) : 1;
+        if (t10 > 0) {
+          out += `<rect x="${xC + 8}" y="${yC + 1}" width="38" height="28" rx="6" fill="#fef3c7" stroke="${C.GOLD}" stroke-width="1.6" opacity="${easeOut(t10)}" />`;
+          out += `<text x="${xC + 27}" y="${yC + 22}" text-anchor="middle" font-size="20" font-weight="900" fill="#b45309" opacity="${easeOut(t10)}">10</text>`;
+          out += `<text x="36" y="314" font-size="25" font-weight="900" fill="#1e293b" opacity="${easeOut(t10)}">30 − 20 = <tspan fill="#b45309">10</tspan></text>`;
+        }
+        if (stepIdx === 4 && p >= 0.40) {
+          penB = { x: lerp(36, 178, easeOut(t10)), y: 310 };
+        }
+      }
+
+      if (stepIdx >= 5) {
+        const dP = stepIdx === 5 ? subP(p, 0.52, 0.92) : 1;
+        out += `<line x1="${xC}" y1="${yC}" x2="${xD + 14}" y2="${yC}" stroke="${C.C}" stroke-width="1.8" stroke-dasharray="5 4" opacity="${easeOut(dP)}" />`;
+        out += `<line x1="${xD}" y1="${baseY}" x2="${xD}" y2="${yD}" stroke="${C.D}" stroke-width="5" stroke-linecap="round" style="${strokeDash(baseY - yD, dP)}" />`;
+        out += `<text x="${xD}" y="${baseY + 24}" text-anchor="middle" font-size="22" font-weight="900" fill="${C.D}" opacity="${easeOut(dP)}">D</text>`;
+        const t15 = stepIdx === 5 ? subP(p, 0.72, 1.0) : 1;
+        out += `<text x="${xD + 16}" y="${(yC + yD)/2 + 6}" font-size="22" font-weight="900" fill="${C.D}" opacity="${easeOut(t15)}">15</text>`;
+        if (stepIdx === 5 && p >= 0.52) {
+          penB = { x: xD, y: lerp(baseY, yD, easeOut(dP)) };
+        }
+      }
+
+      if (stepIdx === 6) {
+        const q6 = easeOut(subP(p, 0.45, 0.92));
+        out += `<text x="${xD + 52}" y="${(yA + yD)/2 + 7}" font-size="24" font-weight="900" fill="${C.DIFF}" opacity="${q6}">?</text>`;
+      }
+
+      if (stepIdx >= 7) {
+        const eqP = stepIdx === 7 ? subP(p, 0.12, 0.65) : 1;
+        const cirP = stepIdx === 7 ? subP(p, 0.62, 0.98) : 1;
+
+        out += `<rect x="${xD + 40}" y="${yA - 2}" width="32" height="24" rx="6" fill="#fce7f3" stroke="${C.DIFF}" stroke-width="1.8" opacity="${easeOut(eqP)}" />`;
+        out += `<text x="${xD + 56}" y="${yA + 17}" text-anchor="middle" font-size="20" font-weight="900" fill="${C.DIFF}" opacity="${easeOut(eqP)}">5</text>`;
+
+        out += `<text x="36" y="358" font-size="26" font-weight="900" fill="#1e293b" opacity="${easeOut(eqP)}">15 − 10 = <tspan fill="${C.DIFF}">5</tspan></text>`;
+
+        if (cirP > 0) {
+          out += `<ellipse cx="177" cy="349" rx="20" ry="18" fill="none" stroke="${C.DIFF}" stroke-width="3.2" style="${strokeDash(125, cirP)}" />`;
+        }
+        if (stepIdx === 7) {
+          penB = eqP < 1
+            ? { x: lerp(36, 177, easeOut(eqP)), y: 352 }
+            : { x: 177 + Math.cos(cirP * Math.PI * 2) * 20, y: 349 + Math.sin(cirP * Math.PI * 2) * 18 };
+        }
+      }
+    } else {
+      // ── Mode 2: ✨ Advanced Shortcut Scratchpad (Steps 9, 10, 11) ──
+      out += `<rect x="18" y="48" width="394" height="324" rx="12" fill="#fffbeb" fill-opacity="0.7" stroke="#f59e0b" stroke-width="2" stroke-dasharray="7 4" />`;
+      out += `<text x="215" y="78" text-anchor="middle" font-size="18" font-weight="900" fill="#b45309">✨ 高手超短草稿（歸零法）</text>`;
+
+      const p9 = stepIdx === 9 ? easeOut(subP(p, 0.35, 0.92)) : 1;
+      out += `
+        <g opacity="${p9.toFixed(2)}">
+          <rect x="38" y="96" width="354" height="44" rx="9" fill="#e0f2fe" stroke="${C.B}" stroke-width="1.8" />
+          <text x="58" y="126" font-size="25" font-weight="900" fill="${C.B}">B = 0</text>
+          <text x="160" y="124" font-size="16" font-weight="800" fill="#0369a1">（最矮當起點！）</text>
+        </g>
+      `;
+
+      if (stepIdx >= 10) {
+        const p10a = stepIdx === 10 ? easeOut(subP(p, 0.05, 0.30)) : 1;
+        const p10c = stepIdx === 10 ? easeOut(subP(p, 0.28, 0.54)) : 1;
+        const p10d = stepIdx === 10 ? easeOut(subP(p, 0.56, 0.90)) : 1;
+
+        out += `<text x="56" y="182" font-size="26" font-weight="900" fill="${C.A}" opacity="${p10a.toFixed(2)}">A = 20</text>`;
+        out += `<text x="224" y="182" font-size="26" font-weight="900" fill="${C.C}" opacity="${p10c.toFixed(2)}">C = 30</text>`;
+        out += `<text x="56" y="232" font-size="26" font-weight="900" fill="${C.D}" opacity="${p10d.toFixed(2)}">D = 30 − 15 = 15</text>`;
+
+        if (stepIdx === 10 && p >= 0.56) {
+          penB = { x: lerp(56, 285, p10d), y: 226 };
+        }
+      }
+
+      if (stepIdx === 11) {
+        const p11 = easeOut(subP(p, 0.15, 0.65));
+        const cir = subP(p, 0.62, 0.98);
+        out += `
+          <g opacity="${p11.toFixed(2)}">
+            <line x1="44" y1="258" x2="386" y2="258" stroke="#f59e0b" stroke-width="2" />
+            <text x="54" y="302" font-size="18" font-weight="800" fill="#92400e">甲同丁相差：</text>
+            <text x="56" y="344" font-size="30" font-weight="900" fill="#0f172a">20 − 15 = <tspan fill="${C.DIFF}">5</tspan></text>
+          </g>
+        `;
+        if (cir > 0) {
+          out += `<ellipse cx="228" cy="334" rx="24" ry="21" fill="none" stroke="${C.DIFF}" stroke-width="3.6" style="${strokeDash(150, cir)}" />`;
+        }
+        penB = p < 0.65
+          ? { x: lerp(56, 228, p11), y: 336 }
+          : { x: 228 + Math.cos(cir * Math.PI * 2) * 24, y: 334 + Math.sin(cir * Math.PI * 2) * 21 };
+      }
+    }
+
+    if (penB) {
+      out += drawPenTip(penB.x, penB.y, p);
+    }
+
+    el.paperSvg.innerHTML = out;
+  }
+
+  /* =========================================================
+     9. UI SYNC & STEP CONTROLLER
+     ========================================================= */
+  function syncUIForStep(stepIdx) {
+    const step = CONFIG.STEPS[stepIdx];
+
+    el.phaseNav.querySelectorAll('.phase-btn').forEach(btn => {
+      const phId = Number(btn.dataset.phase);
+      btn.classList.toggle('active', phId === step.phase);
+      btn.classList.toggle('done', phId < step.phase);
+    });
+
+    el.questionCn.querySelectorAll('.clause').forEach(node => {
+      const cid = Number(node.dataset.clause);
+      node.classList.toggle('active', cid === step.activeClause);
+      node.classList.toggle('read', step.readClauses.includes(cid));
+    });
+    el.questionCn.querySelectorAll('.sym-tag').forEach(tag => {
+      tag.classList.toggle('show', step.syms.includes(tag.dataset.sym));
+    });
+
+    el.stageModeTag.textContent = step.stageTag;
+
+    if (step.quoteText) {
+      el.subtitleBox.innerHTML = `${step.quotePrefix}<span class="quote-pill">「${step.quoteText}」</span>${step.explain}`;
+    } else {
+      el.subtitleBox.textContent = step.explain;
+    }
+
+    const showMantra = (stepIdx === CONFIG.STEPS.length - 1);
+    el.mantraRibbon.classList.toggle('show', showMantra);
+    el.openPracticeBtn.classList.toggle('pulse', showMantra);
+
+    el.stepCounter.textContent = `第 ${stepIdx + 1} / ${CONFIG.STEPS.length} 步`;
+    el.prevBtn.disabled = stepIdx === 0;
+    el.nextBtn.disabled = stepIdx === CONFIG.STEPS.length - 1;
+    el.playBtn.textContent = state.playing ? '⏸' : '▶';
+  }
+
+  function closeQuizUI() {
+    state.quizActive = false;
+    state.quizSolved = false;
+    state.quizAutoAdvanceStart = 0;
+    el.narrBar.classList.remove('quiz-mode');
+  }
+
+  function openQuizForStep(step) {
+    if (!step.quiz) return;
+    state.quizActive = true;
+    state.quizSolved = false;
+    state.quizAutoAdvanceStart = 0;
+    state.playing = false;
+    el.playBtn.textContent = '▶';
+    el.narrBar.classList.add('quiz-mode');
+
+    el.quizQuestion.textContent = `🤔 停一停，估一估：${step.quiz.question}`;
+    el.quizFeedback.textContent = '';
+    el.quizFeedback.className = 'quiz-fb';
+
+    el.quizBtnsRow.innerHTML = '';
+    step.quiz.options.forEach((opt) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'q-opt-btn';
+      b.textContent = opt.text;
+      b.addEventListener('click', () => handleQuizChoice(b, opt));
+      el.quizBtnsRow.appendChild(b);
+    });
+
+    const skipBtn = document.createElement('button');
+    skipBtn.type = 'button';
+    skipBtn.id = 'quizSkipBtn';
+    skipBtn.className = 'q-skip-btn';
+    skipBtn.textContent = '跳過 ▶';
+    skipBtn.addEventListener('click', () => {
+      playSfx('pop');
+      finishQuizAndAdvance(true);
+    });
+    el.quizBtnsRow.appendChild(skipBtn);
+  }
+
+  function finishQuizAndAdvance(fromUserClick) {
+    if (!state.quizActive) return;
+    closeQuizUI();
+    if (state.stepIdx < CONFIG.STEPS.length - 1) {
+      goToStep(state.stepIdx + 1, true, true);
+    }
+  }
+
+  function handleQuizChoice(btn, opt) {
+    if (state.quizSolved) return;
+    if (opt.ok) {
+      state.quizSolved = true;
+      btn.classList.add('correct');
+      el.quizFeedback.textContent = `🎉 ${opt.fb}`;
+      el.quizFeedback.className = 'quiz-fb ok';
+      playSfx('ding');
+
+      const skipBtn = document.getElementById('quizSkipBtn');
+      if (skipBtn) {
+        skipBtn.textContent = '繼續下一步 ▶';
+        skipBtn.classList.add('ready-next');
+      }
+
+      // 1) Synchronous Cantonese praise inside click gesture
+      speakTextSync(opt.fb, () => {
+        if (state.quizActive && state.quizSolved) {
+          finishQuizAndAdvance(false);
+        }
+      });
+
+      // 2) Dual-track pure rAF watchdog fallback (100% iPad Safari freeze-proof)
+      const estMs = (state.muted || !window.speechSynthesis)
+        ? 1100
+        : Math.max(2200, estimateSpeechMs(opt.fb, currentSpeed()) + 800);
+      state.quizAutoAdvanceStart = performance.now();
+      state.quizAutoAdvanceLimitMs = estMs;
+    } else {
+      btn.classList.add('wrong');
+      el.quizFeedback.textContent = `💡 ${opt.fb}`;
+      el.quizFeedback.className = 'quiz-fb no';
+      playSfx('boop');
+      speakTextSync(opt.fb, null);
+    }
+  }
+
+  function goToStep(idx, autoPlay, speakNowSync) {
+    const clamped = Math.max(0, Math.min(CONFIG.STEPS.length - 1, idx));
+    closeQuizUI();
+    state.stepIdx = clamped;
+    state.progress = (autoPlay || clamped === 0) ? 0 : 1;
+    state.playing = !!autoPlay;
+    state.stepDoneHoldStart = 0;
+    state.lastFrameTs = performance.now();
+
+    const step = CONFIG.STEPS[clamped];
+    syncUIForStep(clamped);
+    renderStageSVG(clamped, state.progress);
+    renderPaperSVG(clamped, state.progress);
+
+    if (speakNowSync) {
+      speakTextSync(getStepFullSpeech(step), null);
+    } else if (!autoPlay) {
+      cancelSpeechSafely();
+    }
+
+    if (step.celebrate && !autoPlay) {
+      triggerConfetti();
+    }
+  }
+
+  /* =========================================================
+     10. PURE rAF MAIN LOOP (ANIMATION + TTS PAUSE + WATCHDOGS)
+     ========================================================= */
+  function tick(now) {
+    if (!state.lastFrameTs) state.lastFrameTs = now;
+    const dt = Math.min(100, Math.max(0, now - state.lastFrameTs));
+    state.lastFrameTs = now;
+
+    // 1. TTS inter-chunk breath pause & per-chunk watchdog via pure rAF
+    if (state.ttsState === 'pausing') {
+      if (now - state.ttsPauseStart >= state.ttsPauseDur) {
+        speakCurrentChunk(state.ttsToken);
+      }
+    } else if (state.ttsState === 'speaking') {
+      if (now - state.ttsChunkStart >= state.ttsChunkMaxMs) {
+        if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+          window.speechSynthesis.cancel();
+        }
+        state.ttsChunkIdx++;
+        if (state.ttsChunkIdx < state.ttsChunks.length) {
+          speakCurrentChunk(state.ttsToken);
+        } else {
+          state.ttsState = 'done';
+          state.ttsActiveUtterance = null;
+          if (state.ttsOnAllDone) {
+            const cb = state.ttsOnAllDone;
+            state.ttsOnAllDone = null;
+            cb();
+          }
+        }
+      }
+    }
+
+    // 2. Dual-track pure rAF fallback timer for Quiz auto-advance
+    if (state.quizActive && state.quizSolved && state.quizAutoAdvanceStart > 0) {
+      if (now - state.quizAutoAdvanceStart >= state.quizAutoAdvanceLimitMs) {
+        finishQuizAndAdvance(false);
+      }
+    }
+
+    // 3. Step animation progression
+    const step = CONFIG.STEPS[state.stepIdx];
+    if (state.playing && !state.quizActive) {
+      if (state.progress < 1) {
+        const scaledDur = step.dur / currentSpeed().animScale;
+        state.progress = clamp01(state.progress + dt / scaledDur);
+        renderStageSVG(state.stepIdx, state.progress);
+        renderPaperSVG(state.stepIdx, state.progress);
+      }
+
+      const animDone = state.progress >= 1;
+      const speechDone = (state.ttsState === 'done' || state.ttsState === 'idle' || state.muted || !window.speechSynthesis);
+
+      if (animDone && speechDone) {
+        if (step.quiz) {
+          openQuizForStep(step);
+        } else if (step.celebrate) {
+          state.playing = false;
+          el.playBtn.textContent = '▶';
+          if (!state.celebrated) {
+            state.celebrated = true;
+            playSfx('celebrate');
+            triggerConfetti();
+          }
+        } else if (state.stepIdx < CONFIG.STEPS.length - 1) {
+          if (!state.stepDoneHoldStart) {
+            state.stepDoneHoldStart = now;
+          } else if (now - state.stepDoneHoldStart >= 480) {
+            playSfx('whoosh');
+            goToStep(state.stepIdx + 1, true, true);
+          }
+        } else {
+          state.playing = false;
+          el.playBtn.textContent = '▶';
+        }
+      }
+    }
+
+    stepConfetti(dt);
+    requestAnimationFrame(tick);
+  }
+
+  /* =========================================================
+     11. CONFETTI CELEBRATION (PURE rAF CANVAS)
+     ========================================================= */
+  let confettiPieces = [];
+  function triggerConfetti() {
+    const cvs = el.confettiCanvas;
+    cvs.width = window.innerWidth;
+    cvs.height = window.innerHeight;
+    const palette = ['#f4711f', '#0aa5c9', '#8d5bd6', '#33b26a', '#f0a500', '#e8467c'];
+    confettiPieces = Array.from({ length: 75 }, () => ({
+      x: Math.random() * cvs.width,
+      y: -20 - Math.random() * 140,
+      vx: (Math.random() - 0.5) * 160,
+      vy: 140 + Math.random() * 200,
+      size: 7 + Math.random() * 6,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 8,
+      color: palette[Math.floor(Math.random() * palette.length)],
+      life: 1
+    }));
+  }
+
+  function stepConfetti(dt) {
+    if (!confettiPieces.length) return;
+    const cvs = el.confettiCanvas;
+    const ctx = cvs.getContext('2d');
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
+    const sec = dt / 1000;
+    let alive = 0;
+    for (const c of confettiPieces) {
+      c.x += c.vx * sec;
+      c.y += c.vy * sec;
+      c.rot += c.vrot * sec;
+      c.life -= sec * 0.32;
+      if (c.life > 0 && c.y < cvs.height + 30) {
+        alive++;
+        ctx.save();
+        ctx.globalAlpha = clamp01(c.life);
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.size / 2, -c.size / 3, c.size, c.size * 0.66);
+        ctx.restore();
+      }
+    }
+    if (!alive) {
+      confettiPieces = [];
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+    }
+  }
+
+  /* =========================================================
+     12. SIMILAR PRACTICE CHALLENGE (NO COLOR KIDS BY DEFAULT!)
+     ========================================================= */
+  function renderPractice() {
+    const item = CONFIG.PRACTICE_BANK[state.pracIdx];
+    state.pracHintOpen = false;
+    state.pracSolved = false;
+
+    el.pracTitle.textContent = `🎯 考場實戰類似題（第 ${state.pracIdx + 1} / ${CONFIG.PRACTICE_BANK.length} 題）`;
+    el.pracQuestion.textContent = item.q;
+    el.pracHintBox.classList.remove('show');
+    el.pracVerify.classList.remove('show');
+    el.pracFeedback.textContent = '';
+    el.pracFeedback.className = 'prac-fb';
+
+    const C = CONFIG.COLORS;
+    el.pracHintSvg.innerHTML = `
+      <rect x="0" y="0" width="540" height="160" fill="#fffdf3" />
+      <text x="16" y="26" font-size="14" font-weight="800" fill="#92400e">✏️ 鉛筆草稿提示（以最矮嘅 B 做 0）：</text>
+      <text x="26" y="64" font-size="22" font-weight="900" fill="${C.B}">B = 0</text>
+      <text x="145" y="64" font-size="22" font-weight="900" fill="${C.A}">A = ${item.a}</text>
+      <text x="285" y="64" font-size="22" font-weight="900" fill="${C.C}">C = ${item.c}</text>
+      <text x="26" y="108" font-size="22" font-weight="900" fill="${C.D}">D = ${item.c} − ${item.dropD} = ?</text>
+      <text x="26" y="144" font-size="18" font-weight="800" fill="#475569">再計 A 同 D 嘅相差就搞掂！</text>
+    `;
+
+    el.pracOpts.innerHTML = '';
+    item.opts.forEach(val => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'prac-opt';
+      b.textContent = `${val} 厘米`;
+      b.addEventListener('click', () => {
+        if (state.pracSolved) return;
+        if (val === item.ans) {
+          state.pracSolved = true;
+          b.classList.add('ok');
+          el.pracFeedback.textContent = `🎉 啱晒！${item.explain}`;
+          el.pracFeedback.className = 'prac-fb ok';
+          playSfx('celebrate');
+          triggerConfetti();
+          renderPracticeVerify(item);
+          el.pracVerify.classList.add('show');
+          speakTextSync(`啱晒！${item.explain}`, null);
+        } else {
+          b.classList.add('no');
+          const hintMsg = '差少少呀！試吓點「睇草稿提示」，用最矮嘅乙做 0 再減一減！';
+          el.pracFeedback.textContent = `💡 ${hintMsg}`;
+          el.pracFeedback.className = 'prac-fb no';
+          playSfx('boop');
+          speakTextSync(hintMsg, null);
+        }
+      });
+      el.pracOpts.appendChild(b);
+    });
+  }
+
+  function renderPracticeVerify(item) {
+    const C = CONFIG.COLORS;
+    const baseY = 152;
+    const scale = 3.2;
+    const bars = [
+      { label: '乙 (B)', h: 0,      col: C.B, x: 85 },
+      { label: '甲 (A)', h: item.a, col: C.A, x: 205 },
+      { label: '丙 (C)', h: item.c, col: C.C, x: 325 },
+      { label: '丁 (D)', h: item.d, col: C.D, x: 445 }
+    ];
+    let s = `<line x1="30" y1="${baseY}" x2="510" y2="${baseY}" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6 4" />`;
+    s += `<text x="34" y="${baseY - 6}" font-size="12" font-weight="800" fill="#b45309">起點 = 0</text>`;
+    bars.forEach(b => {
+      const bh = Math.max(4, b.h * scale);
+      const topY = baseY - bh;
+      s += `<rect x="${b.x - 24}" y="${topY}" width="48" height="${bh}" rx="6" fill="${b.col}" fill-opacity="0.32" stroke="${b.col}" stroke-width="2.2" />`;
+      s += `<text x="${b.x}" y="${topY - 8}" text-anchor="middle" font-size="15" font-weight="900" fill="${b.col}">${b.h} 厘米</text>`;
+      s += `<text x="${b.x}" y="${baseY + 20}" text-anchor="middle" font-size="13.5" font-weight="800" fill="#334155">${b.label}</text>`;
+    });
+    const yA = baseY - item.a * scale;
+    const yD = baseY - item.d * scale;
+    s += `<line x1="229" y1="${yA}" x2="469" y2="${yA}" stroke="${C.DIFF}" stroke-width="2" stroke-dasharray="4 3" />`;
+    s += `<text x="496" y="${(yA + yD)/2 + 5}" text-anchor="middle" font-size="14" font-weight="900" fill="${C.DIFF}">差 ${item.ans}</text>`;
+    el.pracVerifySvg.innerHTML = s;
+  }
+
+  /* =========================================================
+     13. EVENT LISTENERS (ALL GESTURE-SYNC SAFE)
+     ========================================================= */
+  el.enToggleBtn.addEventListener('click', () => {
+    const isOpen = el.questionEn.classList.toggle('show');
+    el.enToggleBtn.classList.toggle('open', isOpen);
+    el.enToggleBtn.setAttribute('aria-expanded', String(isOpen));
+  });
+
+  el.playBtn.addEventListener('click', () => {
+    if (state.quizActive) {
+      if (state.quizSolved) finishQuizAndAdvance(true);
+      return;
+    }
+    if (state.playing) {
+      state.playing = false;
+      el.playBtn.textContent = '▶';
+      cancelSpeechSafely();
+    } else {
+      playSfx('pop');
+      if (state.stepIdx === CONFIG.STEPS.length - 1 && state.progress >= 1) {
+        state.celebrated = false;
+        goToStep(0, true, true);
+      } else {
+        state.playing = true;
+        if (state.progress >= 1) state.progress = 0;
+        state.lastFrameTs = performance.now();
+        el.playBtn.textContent = '⏸';
+        speakTextSync(getStepFullSpeech(CONFIG.STEPS[state.stepIdx]), null);
+      }
+    }
+  });
+
+  el.prevBtn.addEventListener('click', () => {
+    if (state.stepIdx > 0) {
+      playSfx('pop');
+      goToStep(state.stepIdx - 1, true, true);
+    }
+  });
+
+  el.nextBtn.addEventListener('click', () => {
+    if (state.stepIdx < CONFIG.STEPS.length - 1) {
+      playSfx('pop');
+      goToStep(state.stepIdx + 1, true, true);
+    }
+  });
+
+  el.replayBtn.addEventListener('click', () => {
+    playSfx('pop');
+    goToStep(state.stepIdx, true, true);
+  });
+
+  el.speedBtn.addEventListener('click', () => {
+    state.speedIdx = (state.speedIdx + 1) % CONFIG.SPEEDS.length;
+    el.speedBtn.textContent = currentSpeed().label;
+    playSfx('pop');
+    if (!state.quizActive) {
+      speakTextSync(getStepFullSpeech(CONFIG.STEPS[state.stepIdx]), null);
+    }
+  });
+
+  el.muteBtn.addEventListener('click', () => {
+    state.muted = !state.muted;
+    el.muteBtn.textContent = state.muted ? '🔇' : '🔊';
+    if (state.muted) {
+      cancelSpeechSafely();
+    } else {
+      playSfx('pop');
+      if (!state.quizActive) {
+        speakTextSync(getStepFullSpeech(CONFIG.STEPS[state.stepIdx]), null);
+      }
+    }
+  });
+
+  el.voicePill.addEventListener('click', (e) => {
+    e.stopPropagation();
+    pickHKVoice();
+    updateVoiceBadge();
+    el.voiceTip.classList.toggle('show');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!el.voiceTip.contains(e.target) && e.target !== el.voicePill) {
+      el.voiceTip.classList.remove('show');
+    }
+  });
+
+  function openPractice() {
+    state.playing = false;
+    el.playBtn.textContent = '▶';
+    cancelSpeechSafely();
+    renderPractice();
+    el.practiceOverlay.classList.add('show');
+    playSfx('pop');
+  }
+  el.openPracticeBtn.addEventListener('click', openPractice);
+  el.mantraPracticeBtn.addEventListener('click', openPractice);
+  el.closePracticeBtn.addEventListener('click', () => {
+    cancelSpeechSafely();
+    el.practiceOverlay.classList.remove('show');
+  });
+  el.pracHintBtn.addEventListener('click', () => {
+    state.pracHintOpen = !state.pracHintOpen;
+    el.pracHintBox.classList.toggle('show', state.pracHintOpen);
+    playSfx('pop');
+  });
+  el.pracSwitchBtn.addEventListener('click', () => {
+    state.pracIdx = (state.pracIdx + 1) % CONFIG.PRACTICE_BANK.length;
+    cancelSpeechSafely();
+    renderPractice();
+    playSfx('whoosh');
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (el.practiceOverlay.classList.contains('show')) return;
+    if (e.code === 'Space') { e.preventDefault(); el.playBtn.click(); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); el.nextBtn.click(); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); el.prevBtn.click(); }
+  });
+
+  /* =========================================================
+     14. BOOTSTRAP
+     ========================================================= */
+  initStaticUI();
+  if (window.speechSynthesis) {
+    pickHKVoice();
+    window.speechSynthesis.onvoiceschanged = () => {
+      pickHKVoice();
+      updateVoiceBadge();
+    };
+  }
+  updateVoiceBadge();
+
+  // Faithful Opening: Step 0 shows only original question & blank scratchpad
+  goToStep(0, false, false);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
