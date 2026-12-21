@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>WS 5.9 摺紙圖形・實戰視覺動畫教學</title>
+<style>
+  :root {
+    --bg: #f3f6fb;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --border: #dbe3ef;
+    --primary: #1d4ed8;
+    --primary-soft: #dbeafe;
+    --accent-a: #0aa5c9;
+    --accent-b: #f4711f;
+    --crease: #e8467c;
+    --good: #16a34a;
+    --bad: #dc2626;
+    --paper-front: #fde8c8;
+    --paper-back: #d97343;
+    --draft-bg: #fffdf4;
+    --draft-grid: #eee7d3;
+    --pen: #1e3a8a;
+    --radius: 14px;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.07);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang HK", "PingFang TC", "Hiragino Sans CNS", "Microsoft JhengHei", sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .app {
+    height: 100dvh;
+    max-height: 100dvh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px 8px;
+    gap: 7px;
+    overflow: hidden;
+  }
+
+  /* 1. Compact Top Bar */
+  .topbar {
+    flex: 0 0 auto;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px 10px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    position: relative;
+    z-index: 20;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 15px;
+    color: #0f172a;
+    white-space: nowrap;
+  }
+
+  .brand-tag {
+    background: #eff6ff;
+    color: var(--primary);
+    border: 1px solid #bfdbfe;
+    border-radius: 7px;
+    padding: 2px 7px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .phase-nav {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .phase-nav::-webkit-scrollbar { display: none; }
+
+  .phase-pill {
+    border: 1.5px solid var(--border);
+    background: #f8fafc;
+    color: #475569;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.18s ease;
+    font-family: inherit;
+  }
+  .phase-pill:hover { background: #eef2ff; border-color: #93c5fd; }
+  .phase-pill.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    box-shadow: 0 2px 8px rgba(29,78,216,0.28);
+  }
+  .phase-pill.master.active {
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    border-color: #7c3aed;
+  }
+  .phase-pill.done:not(.active) {
+    background: #ecfdf5;
+    border-color: #86efac;
+    color: #15803d;
+  }
+
+  .audio-tools {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .tool-btn {
+    border: 1.5px solid var(--border);
+    background: #f8fafc;
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.1s, background 0.15s;
+  }
+  .tool-btn:active { transform: scale(0.96); }
+  .tool-btn.muted { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+
+  .voice-badge {
+    border: 1.5px solid #86efac;
+    background: #ecfdf5;
+    color: #15803d;
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .voice-badge.warn {
+    border-color: #fdba74;
+    background: #fff7ed;
+    color: #c2410c;
+  }
+
+  .voice-tip {
+    display: none;
+    position: absolute;
+    right: 10px;
+    top: calc(100% + 5px);
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 8px 12px;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(15,23,42,0.25);
+    max-width: min(460px, 90vw);
+    z-index: 50;
+  }
+  .voice-tip.open { display: block; }
+
+  /* 2. Question Card */
+  .question-card {
+    flex: 0 0 auto;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 14px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    font-size: 19px;
+    line-height: 1.48;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 0;
+  }
+
+  .q-seg {
+    padding: 1px 4px;
+    border-radius: 6px;
+    transition: background 0.22s, color 0.22s;
+    border-bottom: 3px solid transparent;
+  }
+  .q-seg.active {
+    background: #fef08a;
+    color: #0f172a;
+    border-bottom-color: #ea580c;
+  }
+
+  .q-blank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    border-bottom: 2.5px solid #334155;
+    margin: 0 3px;
+    padding: 0 4px;
+    color: #1d4ed8;
+    font-weight: 900;
+    line-height: 1.15;
+    transition: all 0.25s;
+  }
+  .q-blank.wide { min-width: 68px; }
+  .q-blank.filled-a { color: #0284c7; border-bottom-color: #0aa5c9; background: #e0f7fc; border-radius: 5px 5px 0 0; }
+  .q-blank.filled-b { color: #c2410c; border-bottom-color: #f4711f; background: #ffedd5; border-radius: 5px 5px 0 0; }
+
+  /* 3. Main Dual-Track Stage */
+  .stage-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.12fr 0.88fr;
+    gap: 10px;
+    position: relative;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .panel-draft {
+    background-color: var(--draft-bg);
+    background-image:
+      linear-gradient(to right, var(--draft-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--draft-grid) 1px, transparent 1px);
+    background-size: 22px 22px;
+    border-color: #e4d8b8;
+  }
+
+  .panel-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 12px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #334155;
+    border-bottom: 1px solid rgba(148,163,184,0.22);
+    background: rgba(255,255,255,0.72);
+  }
+  .panel-draft .panel-header {
+    background: rgba(255, 251, 235, 0.85);
+    color: #78350f;
+  }
+
+  .svg-holder {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    position: relative;
+  }
+
+  .svg-holder svg {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    display: block;
+  }
+
+  /* Practice Mode inline panel (replaces stage-wrap only when user clicks Challenge) */
+  .practice-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: none;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 10px;
+  }
+  .practice-wrap.active { display: grid; }
+  .stage-wrap.hidden { display: none; }
+
+  .practice-card {
+    background: var(--card);
+    border: 2px solid #93c5fd;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .practice-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #1e3a8a;
+    margin: 0;
+  }
+  .practice-desc {
+    font-size: 17px;
+    line-height: 1.45;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0;
+  }
+
+  .practice-opts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .p-opt-btn {
+    border: 2px solid #cbd5e1;
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .p-opt-btn:hover { background: #eff6ff; border-color: #60a5fa; }
+  .p-opt-btn.correct { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .p-opt-btn.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+
+  .practice-fb {
+    font-size: 16px;
+    font-weight: 700;
+    min-height: 24px;
+    line-height: 1.4;
+  }
+
+  .practice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* 4. Bottom Subtitle / Inline Quiz + Controls */
+  .bottom-bar {
+    flex: 0 0 auto;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .subtitle-zone {
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 7px 12px;
+  }
+
+  .subtitle-text {
+    font-size: 17.5px;
+    line-height: 1.42;
+    font-weight: 700;
+    color: #0f172a;
+    flex: 1 1 auto;
+  }
+
+  .q-quote {
+    display: inline;
+    background: #fef3c7;
+    color: #92400e;
+    border-radius: 6px;
+    padding: 1px 6px;
+    margin-right: 6px;
+    font-weight: 800;
+  }
+
+  /* Inline Zero-Overlay Quiz Bar */
+  .quiz-inline {
+    display: none;
+    flex-direction: column;
+    gap: 7px;
+    background: #eff6ff;
+    border: 2px solid #60a5fa;
+    border-radius: 11px;
+    padding: 8px 12px;
+  }
+  .quiz-inline.active { display: flex; }
+
+  .quiz-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .quiz-prompt {
+    font-size: 17px;
+    font-weight: 800;
+    color: #1e3a8a;
+  }
+  .quiz-fb {
+    font-size: 16px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 8px;
+  }
+  .quiz-fb.ok { background: #dcfce7; color: #15803d; }
+  .quiz-fb.err { background: #fee2e2; color: #b91c1c; }
+
+  .quiz-btns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .quiz-opt {
+    flex: 1 1 160px;
+    min-height: 44px;
+    border: 2px solid #93c5fd;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 16.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.14s;
+  }
+  .quiz-opt:active { transform: scale(0.97); }
+  .quiz-opt.is-correct { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .quiz-opt.is-wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+
+  .quiz-skip {
+    min-height: 44px;
+    border: 1.5px solid #cbd5e1;
+    background: #f1f5f9;
+    color: #475569;
+    border-radius: 10px;
+    padding: 6px 14px;
+    font-size: 15.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .quiz-skip.next-ready {
+    background: #16a34a;
+    border-color: #15803d;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(22,163,74,0.3);
+  }
+
+  /* End Celebration Strip */
+  .celebrate-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: linear-gradient(90deg, #fefce8, #ecfdf5);
+    border: 2px solid #86efac;
+    border-radius: 10px;
+    padding: 6px 12px;
+  }
+  .celebrate-bar.active { display: flex; }
+  .mantra-text {
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #14532d;
+  }
+  .challenge-btn {
+    min-height: 42px;
+    border: none;
+    background: linear-gradient(135deg, #f97316, #ec4899);
+    color: #fff;
+    border-radius: 999px;
+    padding: 6px 16px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 4px 12px rgba(236,72,153,0.3);
+    white-space: nowrap;
+  }
+
+  /* Controls Row */
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ctrl-btn {
+    min-height: 44px;
+    min-width: 46px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 11px;
+    padding: 0 14px;
+    font-size: 15.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: all 0.14s;
+  }
+  .ctrl-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
+  .ctrl-btn:active:not(:disabled) { transform: scale(0.96); }
+  .ctrl-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  .ctrl-btn.primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    min-width: 118px;
+    box-shadow: 0 3px 10px rgba(29,78,216,0.28);
+  }
+  .ctrl-btn.primary:hover { background: #1e40af; }
+
+  .step-progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    max-width: 320px;
+  }
+  .prog-track {
+    flex: 1;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0aa5c9, #2563eb);
+    width: 0%;
+    border-radius: 999px;
+    transition: width 0.2s;
+  }
+  .step-counter {
+    font-size: 14px;
+    font-weight: 800;
+    color: #475569;
+    white-space: nowrap;
+  }
+
+  .kbd-hint {
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  @media (pointer: coarse), (max-width: 960px) {
+    .kbd-hint { display: none; }
+  }
+
+  /* Portrait / narrow fallback */
+  @media (max-width: 760px) {
+    .app { padding: 6px 8px; gap: 6px; }
+    .stage-wrap, .practice-wrap { grid-template-columns: 1fr; grid-template-rows: 1.05fr 0.95fr; }
+    .question-card { font-size: 17px; padding: 6px 10px; }
+    .subtitle-text { font-size: 16px; }
+    .brand-title { display: none; }
+  }
+
+  /* Confetti Canvas */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 90;
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-tag">WS 5.9</span>
+      <span class="brand-title">摺紙認圖形</span>
+    </div>
+
+    <nav class="phase-nav" id="phaseNav" aria-label="學習階段"></nav>
+
+    <div class="audio-tools">
+      <button class="tool-btn" id="speedBtn" title="切換語速">🐢 0.75x 適中</button>
+      <button class="tool-btn" id="muteBtn" title="靜音切換">🔊</button>
+      <button class="voice-badge warn" id="voiceBadge" title="粵語聲線狀態">⚠️ 下載粵語</button>
+    </div>
+    <div class="voice-tip" id="voiceTip"></div>
+  </header>
+
+  <!-- Faithful Question Card -->
+  <section class="question-card" id="questionCard" aria-label="題目">
+    <span class="q-seg" data-seg="0">1) 請根據上圖指示利用長方形手工紙摺出圖形，</span>
+    <span class="q-seg" data-seg="1">摺完再打開，</span>
+    <span class="q-seg" data-seg="2">在摺位上加上虛線，</span>
+    <span class="q-seg" data-seg="3">可得出<span class="q-blank" id="blank1"></span>個<span class="q-blank wide" id="blank2"></span>形和<span class="q-blank" id="blank3"></span>個<span class="q-blank wide" id="blank4"></span>形。</span>
+  </section>
+
+  <!-- Dual-Track Main Stage -->
+  <main class="stage-wrap" id="stageWrap">
+    <!-- Track A: Concrete Stage -->
+    <div class="panel">
+      <div class="panel-header">
+        <span>🎨 具象動畫舞台（長方形手工紙）</span>
+        <span id="stageTag" style="color:#0284c7;">原題示範</span>
+      </div>
+      <div class="svg-holder">
+        <svg id="svgStage" viewBox="0 0 460 320" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </div>
+
+    <!-- Track B: Exam Pencil Scratchpad -->
+    <div class="panel panel-draft">
+      <div class="panel-header">
+        <span>✏️ 實戰鉛筆算草紙（鉛筆＋間尺速記）</span>
+        <span id="draftTag" style="color:#9a3412;">空白草稿</span>
+      </div>
+      <div class="svg-holder">
+        <svg id="svgDraft" viewBox="0 0 380 320" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </div>
+  </main>
+
+  <!-- Inline Challenge Practice Panel -->
+  <section class="practice-wrap" id="practiceWrap" aria-label="類似題挑戰">
+    <div class="panel">
+      <div class="panel-header">
+        <span>🎯 考場實戰類似題</span>
+        <span id="practiceStageTag" style="color:#7c3aed;">純黑白題圖</span>
+      </div>
+      <div class="svg-holder">
+        <svg id="svgPractice" viewBox="0 0 440 310" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </div>
+
+    <div class="practice-card">
+      <div>
+        <h3 class="practice-title">🎯 舉一反三：試用「虛線一刀切」秒殺！</h3>
+        <p class="practice-desc" id="practiceQText">將一張長方形手工紙沿住「左上角去右下角」嘅虛線對摺，摺完再打開，可得出乜嘢圖形？</p>
+      </div>
+
+      <div class="practice-opts" id="practiceOpts"></div>
+      <div class="practice-fb" id="practiceFb"></div>
+
+      <div class="practice-actions">
+        <button class="tool-btn" id="practiceHintBtn" style="min-height:40px;font-size:15px;">✏️ 睇草稿提示</button>
+        <button class="tool-btn" id="practiceBackBtn" style="min-height:40px;font-size:15px;">↩ 返去睇動畫</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom Subtitle / Inline Quiz + Playback Controls -->
+  <footer class="bottom-bar">
+    <!-- Normal Subtitle -->
+    <div class="subtitle-zone" id="subtitleZone">
+      <div class="subtitle-text" id="subtitleText">準備好未？按「▶ 播放」一齊由頭拆解呢條摺紙題！</div>
+    </div>
+
+    <!-- Inline Interactive Pause Bar (Zero Overlay!) -->
+    <div class="quiz-inline" id="quizInline">
+      <div class="quiz-top">
+        <span class="quiz-prompt" id="quizPrompt"></span>
+        <span class="quiz-fb" id="quizFb" style="display:none;"></span>
+      </div>
+      <div class="quiz-btns" id="quizBtns"></div>
+    </div>
+
+    <!-- Celebration & Mantra Bar -->
+    <div class="celebrate-bar" id="celebrateBar">
+      <span class="mantra-text">💡 考場口訣：摺完打開睇虛線，當佢鉸剪一刀切，數清每塊幾多邊！</span>
+      <button class="challenge-btn" id="openChallengeBtn">🎯 挑戰類似題</button>
+    </div>
+
+    <!-- Playback Controls -->
+    <div class="controls-row">
+      <div class="ctrl-group">
+        <button class="ctrl-btn" id="prevBtn" title="上一步">⏮ 上一步</button>
+        <button class="ctrl-btn primary" id="playBtn" title="播放 / 暫停">▶ 播放</button>
+        <button class="ctrl-btn" id="nextBtn" title="下一步">⏭ 下一步</button>
+        <button class="ctrl-btn" id="replayBtn" title="重播">🔄 重播</button>
+      </div>
+
+      <div class="step-progress">
+        <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+        <span class="step-counter" id="stepCounter">1 / 10</span>
+      </div>
+
+      <span class="kbd-hint">空白鍵 播放 · ← → 切換步驟</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==========================================================
+   * 1. CENTRALIZED CONFIG
+   * ========================================================== */
+  const CONFIG = {
+    COLORS: {
+      palette: ['#0aa5c9', '#f4711f', '#8d5bd6', '#f0a500', '#e8467c', '#33b26a'],
+      pieceA: '#0aa5c9',
+      pieceB: '#f4711f',
+      crease: '#e8467c',
+      paperFront: '#fde8c8',
+      paperBack: '#d97343',
+      paperStroke: '#7c4a21',
+      pen: '#1e3a8a'
+    },
+
+    SPEEDS: [
+      { id: '0.6x',  label: '🐌 0.6x 超慢',  iosRate: 0.45, stdRate: 0.60, pauseMs: 450, animScale: 0.78 },
+      { id: '0.75x', label: '🐢 0.75x 適中', iosRate: 0.62, stdRate: 0.75, pauseMs: 250, animScale: 0.92 },
+      { id: '1.0x',  label: '🚶 1.0x 正常',  iosRate: 0.92, stdRate: 1.00, pauseMs: 0,   animScale: 1.00 },
+      { id: '1.2x',  label: '🏃 1.2x 較快',  iosRate: 1.15, stdRate: 1.20, pauseMs: 0,   animScale: 1.18 }
+    ],
+    DEFAULT_SPEED_INDEX: 1, // 0.75x
+
+    HETERO_MAP: [
+      ['第一名', '第一明'],
+      ['第二名', '第二明'],
+      ['第幾名', '第幾明'],
+      ['最後一名', '最後一明'],
+      ['一排', '一牌'],
+      ['畫虛線', '劃虛線'],
+      ['畫出嚟', '劃出嚟'],
+      ['畫一個', '劃一個'],
+      ['畫個', '劃個'],
+      ['斜畫', '斜劃'],
+      ['畫條', '劃條'],
+      ['畫返', '劃返'],
+      ['畫上去', '劃上去'],
+      ['數一數', '嫂一嫂'],
+      ['數吓', '嫂吓'],
+      ['數清', '嫂清'],
+      ['數邊', '嫂邊'],
+      ['數出', '嫂出'],
+      ['點數', '點嫂'],
+      ['數一次', '嫂一次'],
+      ['數多一次', '嫂多一次'],
+      ['數多咗', '嫂多咗'],
+      ['漏數', '漏嫂'],
+      ['逐條邊數', '逐條邊嫂'],
+      ['重疊', '從疊'],
+      ['摺位', '摺位']
+    ],
+
+    PHASES: [
+      { id: 'read',   label: '1 順讀睇圖',   startStep: 0, master: false },
+      { id: 'unfold', label: '2 打開破錯覺', startStep: 3, master: false },
+      { id: 'count',  label: '3 數邊填答案', startStep: 5, master: false },
+      { id: 'master', label: '✨ 高手思維',  startStep: 9, master: true }
+    ],
+
+    STEPS: [
+      {
+        id: 0, phase: 0, duration: 5.2, seg: 0,
+        stageTag: '原題示範', draftTag: '空白草稿',
+        quotePrefix: '題目話：',
+        quote: '請根據上圖指示利用長方形手工紙摺出圖形',
+        explain: '先睇清楚原圖三個步驟，右邊草稿紙仲係空白嘅，一齊慢慢拆解！'
+      },
+      {
+        id: 1, phase: 0, duration: 5.2, seg: 0,
+        stageTag: '畫出摺線', draftTag: '畫框＋斜虛線',
+        quotePrefix: '',
+        quote: '',
+        explain: '先睇左邊圖 1：喺草稿紙快手畫個長方形，再由左上角斜畫一條虛線去下邊中間。'
+      },
+      {
+        id: 2, phase: 0, duration: 5.6, seg: 0,
+        stageTag: '翻摺成中圖', draftTag: '小心視覺陷阱',
+        quotePrefix: '',
+        quote: '',
+        explain: '跟住沿箭咀摺上去！望落好似變咗三角形同長方形，先打個問號，唔好急住估！'
+      },
+      {
+        id: 3, phase: 1, duration: 3.6, seg: 1,
+        stageTag: '停一停・估一估', draftTag: '等待驗證',
+        quotePrefix: '題目寫住：',
+        quote: '摺完再打開',
+        explain: '先停一停估吓，張紙打開攤平之後，中間條直邊仲喺唔喺度呢？',
+        quiz: {
+          prompt: '🤔 停一停，估一估：張紙打開攤平之後，中間條直邊仲喺唔喺度？',
+          options: [
+            { text: 'A. 喺度，會變咗一條直摺痕', correct: false, fb: '諗真啲呀！中間條直邊其實係紙底嗰條邊摺上去，打開就會返去下面，再揀一次！' },
+            { text: 'B. 唔喺度，只剩最初條斜虛線', correct: true,  fb: '啱晒！好醒目！條直邊唔係摺痕，打開只會剩返原本條斜虛線！' }
+          ]
+        }
+      },
+      {
+        id: 4, phase: 1, duration: 6.2, seg: 2,
+        stageTag: '攤平現真身', draftTag: '劃走假直邊',
+        quotePrefix: '題目話：',
+        quote: '在摺位上加上虛線',
+        explain: '一打開攤平，中間條直邊即刻返咗去底邊！劃走問號，全張紙只有 1 條斜虛線！'
+      },
+      {
+        id: 5, phase: 2, duration: 6.6, seg: 3,
+        stageTag: '數左邊塊 A', draftTag: '記下 A：3 條邊',
+        quotePrefix: '',
+        quote: '',
+        explain: '先睇左邊塊 A，沿住外圍逐條邊數：1、2、3！有 3 條邊，即係 1 個三角形！'
+      },
+      {
+        id: 6, phase: 2, duration: 3.6, seg: 3,
+        stageTag: '停一停・估一估', draftTag: '準備數右邊塊 B',
+        quotePrefix: '',
+        quote: '',
+        explain: '輪到右邊塊 B 啦！停一停數吓佢有幾多條邊，係乜嘢圖形呢？',
+        quiz: {
+          prompt: '🤔 停一停，估一估：睇吓右邊塊 B，有幾多條邊？係乜嘢圖形？',
+          options: [
+            { text: 'A. 3 條邊（三角形）', correct: false, fb: '睇清楚右邊塊 B 呀，上面、右邊、下面再加左邊斜虛線，唔止 3 條邊，數多一次！' },
+            { text: 'B. 4 條邊（四邊形）', correct: true,  fb: '答啱晒！右邊塊 B 啱啱好有 4 條邊，係 1 個四邊形！一齊逐條邊數多次！' },
+            { text: 'C. 5 條邊（五邊形）', correct: false, fb: '數多咗少少呀！沿住右邊塊 B 嘅外圍數一圈，上面、右邊、下面、斜邊，再試一次！' }
+          ]
+        }
+      },
+      {
+        id: 7, phase: 2, duration: 6.8, seg: 3,
+        stageTag: '數右邊塊 B', draftTag: '記下 B：4 條邊',
+        quotePrefix: '',
+        quote: '',
+        explain: '沿住右邊塊 B 逐條邊數：1、2、3、4！有 4 條邊，係 1 個四邊形！1 加 1 啱啱 2 塊。'
+      },
+      {
+        id: 8, phase: 2, duration: 5.5, seg: 3,
+        stageTag: '核對填答案', draftTag: '落筆寫答案',
+        quotePrefix: '題目話：',
+        quote: '摺完再打開可得出',
+        explain: '我哋親手填落橫線：1 個三角形，和 1 個四邊形！答案完成晒！'
+      },
+      {
+        id: 9, phase: 3, duration: 7.4, seg: 2,
+        stageTag: '✨ 虛線一刀切', draftTag: '✨ 0.5 秒秒殺術',
+        quotePrefix: '',
+        quote: '',
+        explain: '高手秒殺思維！考試唔使辛苦摺紙，當原圖條虛線係鉸剪一刀切開，一眼就睇穿係三角形同四邊形！'
+      }
+    ],
+
+    PRACTICE: {
+      question: '將一張長方形手工紙沿住「左上角去右下角」嘅虛線對摺，摺完再打開，可得出乜嘢圖形？',
+      options: [
+        { text: 'A. 1 個三角形和 1 個四邊形', correct: false, fb: '小心呀！今次條虛線係由左上角直去右下角，用草稿提示數吓兩邊各有幾多條邊！' },
+        { text: 'B. 2 個三角形', correct: true, fb: '勁呀！啱晒！沿對角虛線一刀切開，兩邊都各有 3 條邊，所以係 2 個三角形！' },
+        { text: 'C. 2 個四邊形', correct: false, fb: '差少少！沿住兩塊圖形嘅邊數一數，每塊都係三條邊㗎，再揀一次！' }
+      ]
+    }
+  };
+
+  /* ==========================================================
+   * 2. STATE & iOS DETECTION
+   * ========================================================== */
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  const state = {
+    step: 0,
+    p: 0,
+    playing: false,
+    muted: false,
+    speedIdx: CONFIG.DEFAULT_SPEED_INDEX,
+    lastTs: 0,
+    stepSpoken: -1,
+    quizActive: false,
+    quizSolved: {},
+    quizWaitingAdvance: false,
+    quizAdvanceDeadline: 0,
+    finishedAll: false,
+    practiceOpen: false,
+    practiceHint: false,
+    practiceSolved: false,
+    practiceAnimT: 0,
+    // TTS state & strong reference
+    ttsActiveUtterance: null,
+    ttsKeepAlive: [],
+    ttsChunks: [],
+    ttsChunkIdx: 0,
+    ttsToken: 0,
+    ttsPauseUntil: 0,
+    ttsChunkDeadline: 0,
+    ttsStepDone: true,
+    ttsOnAllDone: null,
+    // Audio SFX milestones per step
+    sfxFired: {}
+  };
+
+  /* ==========================================================
+   * 3. 100% LOCKED HONG KONG CANTONESE VOICE ENGINE
+   * ========================================================== */
+  let cachedHKVoice = null;
+
+  function pickHKVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return cachedHKVoice;
+
+    const hkPool = voices.filter(v => {
+      const lang = v.lang || '';
+      const name = v.name || '';
+      if (/zh[-_](CN|TW|SG)|cmn/i.test(lang)) return false;
+      if (/mandarin|putonghua|tingting|meijia|普通話|國語/i.test(name)) return false;
+      return true;
+    });
+
+    // 4-tier strict HK Cantonese matching (NO Mandarin/zh fallback!)
+    let found =
+      hkPool.find(v => /^zh[-_](Hant[-_])?HK$/i.test(v.lang || '') &&
+                       /sin[-_ ]?ji|善怡|siri|ting|tracy|hiugaai|hiumaan|yue|cantonese|香港/i.test(v.name || '')) ||
+      hkPool.find(v => /^zh[-_](Hant[-_])?HK$/i.test(v.lang || '')) ||
+      hkPool.find(v => /yue/i.test(v.lang || '')) ||
+      hkPool.find(v => /sin[-_ ]?ji|善怡|tracy|hiugaai|hiumaan|hong\s*kong|cantonese|粵|廣東/i.test(v.name || '')) ||
+      null;
+
+    if (found) cachedHKVoice = found;
+    return found;
+  }
+
+  function updateVoiceBadge() {
+    const v = pickHKVoice();
+    const badge = document.getElementById('voiceBadge');
+    const tip = document.getElementById('voiceTip');
+    if (v) {
+      badge.textContent = '✓ 粵語';
+      badge.classList.remove('warn');
+      tip.textContent = `已鎖定香港粵語聲線：${v.name}（${v.lang}）`;
+    } else {
+      badge.textContent = '⚠️ 下載粵語';
+      badge.classList.add('warn');
+      tip.textContent = '未偵測到香港粵語聲線，請到「iPad 設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文（香港）」下載粵語聲線（如 Sinji / 善怡），然後重新載入。';
+    }
+  }
+
+  if ('speechSynthesis' in window) {
+    pickHKVoice();
+    window.speechSynthesis.onvoiceschanged = () => {
+      pickHKVoice();
+      updateVoiceBadge();
+    };
+  }
+
+  function cleanForTTS(raw) {
+    let s = String(raw || '');
+    // Strip emojis, boxes, pipes, decorative symbols
+    s = s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}✓⚠️✨🎨✏️🎯🤔💡▶⏸⏮⏭🔄↩]/gu, '');
+    s = s.replace(/[|｜\[\]「」『』()（）]/g, ' ');
+    // Math symbols
+    s = s.replace(/[−\-]/g, '減').replace(/\+/g, '加').replace(/×/g, '乘').replace(/÷/g, '除').replace(/=/g, '等於');
+
+    // Step 1: Lock ordinals & figure labels before 2->兩 conversion
+    s = s.replace(/第\s*2/g, '第二');
+    s = s.replace(/圖\s*2/g, '圖二');
+
+    // Step 2: Convert standalone 2 + classifier to 兩 (NO lookbehind for full iPad Safari compatibility)
+    const cl = '(個|隻|位|支|粒|罐|塊|把|條|根|顆|份|組|邊|排|箱|瓶|杯|張|本|件|架|輛|棵|朵|次|倍|元|角|毫|蚊|枚|筆|段|對|疊)';
+    const reTwo = new RegExp('(^|[^0-9第圖])2\\s*' + cl, 'g');
+    s = s.replace(reTwo, '$1兩$2');
+
+    // Step 3: Apply Cantonese heteronym & tone-change map
+    for (const [from, to] of CONFIG.HETERO_MAP) {
+      s = s.split(from).join(to);
+    }
+
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  function splitIntoChunks(text, speedObj) {
+    const clean = cleanForTTS(text);
+    if (!clean) return [];
+    if (speedObj.stdRate > 0.75) return [clean];
+    const rawParts = clean.split(/([，。！？：；、])/);
+    const chunks = [];
+    let buf = '';
+    for (let i = 0; i < rawParts.length; i++) {
+      buf += rawParts[i];
+      if (/[，。！？：；、]/.test(rawParts[i])) {
+        if (buf.trim().length >= 2) {
+          chunks.push(buf.trim());
+          buf = '';
+        }
+      }
+    }
+    if (buf.trim()) chunks.push(buf.trim());
+    return chunks.length ? chunks : [clean];
+  }
+
+  function stopTTS() {
+    state.ttsToken++;
+    state.ttsChunks = [];
+    state.ttsChunkIdx = 0;
+    state.ttsPauseUntil = 0;
+    state.ttsChunkDeadline = 0;
+    state.ttsStepDone = true;
+    state.ttsOnAllDone = null;
+    state.ttsActiveUtterance = null;
+    if ('speechSynthesis' in window) {
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+  }
+
+  function speakCurrentChunk(token) {
+    if (token !== state.ttsToken) return;
+    if (state.muted || !('speechSynthesis' in window)) {
+      finishTTSSequence(token);
+      return;
+    }
+    if (state.ttsChunkIdx >= state.ttsChunks.length) {
+      finishTTSSequence(token);
+      return;
+    }
+
+    const speedObj = CONFIG.SPEEDS[state.speedIdx];
+    const chunkText = state.ttsChunks[state.ttsChunkIdx];
+    const u = new SpeechSynthesisUtterance(chunkText);
+
+    // STRICT REQUIRED ORDER: pickHKVoice() -> u.lang -> u.voice -> u.rate -> u.pitch -> u.volume
+    const voice = pickHKVoice();
+    u.lang = voice ? (voice.lang || 'zh-HK') : 'zh-HK';
+    if (voice) u.voice = voice;
+    u.rate = isIOS ? speedObj.iosRate : speedObj.stdRate;
+    u.pitch = 1.02;
+    u.volume = 1.0;
+
+    // Strong reference against iPad Safari GC
+    state.ttsActiveUtterance = u;
+    state.ttsKeepAlive.push(u);
+    if (state.ttsKeepAlive.length > 6) state.ttsKeepAlive.shift();
+
+    const estMs = Math.max(1600, (chunkText.length * 290) / speedObj.stdRate + 1400);
+    state.ttsChunkDeadline = performance.now() + estMs;
+
+    const advanceChunk = () => {
+      if (token !== state.ttsToken) return;
+      state.ttsChunkDeadline = 0;
+      state.ttsChunkIdx++;
+      if (state.ttsChunkIdx >= state.ttsChunks.length) {
+        finishTTSSequence(token);
+      } else {
+        const gap = speedObj.pauseMs || 0;
+        if (gap > 0) {
+          state.ttsPauseUntil = performance.now() + gap;
+        } else {
+          speakCurrentChunk(token);
+        }
+      }
+    };
+
+    u.onend = advanceChunk;
+    u.onerror = advanceChunk;
+
+    try {
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      advanceChunk();
+    }
+  }
+
+  function finishTTSSequence(token) {
+    if (token !== state.ttsToken) return;
+    state.ttsStepDone = true;
+    state.ttsChunkDeadline = 0;
+    state.ttsPauseUntil = 0;
+    state.ttsActiveUtterance = null;
+    const cb = state.ttsOnAllDone;
+    state.ttsOnAllDone = null;
+    if (typeof cb === 'function') cb();
+  }
+
+  // Must be called synchronously inside user click/gesture when triggered by user!
+  function speakTextSync(text, onAllDone) {
+    const token = ++state.ttsToken;
+    state.ttsPauseUntil = 0;
+    state.ttsChunkDeadline = 0;
+    state.ttsOnAllDone = onAllDone || null;
+
+    if ('speechSynthesis' in window) {
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+
+    if (state.muted || !('speechSynthesis' in window)) {
+      state.ttsStepDone = true;
+      state.ttsChunks = [];
+      return;
+    }
+
+    const speedObj = CONFIG.SPEEDS[state.speedIdx];
+    const chunks = splitIntoChunks(text, speedObj);
+    if (!chunks.length) {
+      finishTTSSequence(token);
+      return;
+    }
+
+    state.ttsChunks = chunks;
+    state.ttsChunkIdx = 0;
+    state.ttsStepDone = false;
+    speakCurrentChunk(token);
+  }
+
+  function getStepSpeechText(stepObj) {
+    if (stepObj.quote) {
+      return `${stepObj.quotePrefix}${stepObj.quote}。${stepObj.explain}`;
+    }
+    return stepObj.explain;
+  }
+
+  /* ==========================================================
+   * 4. WEB AUDIO SOFT SFX ENGINE
+   * ========================================================== */
+  let audioCtx = null;
+  function ensureAudio() {
+    if (state.muted) return null;
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      try { audioCtx.resume(); } catch (e) {}
+    }
+    return audioCtx;
+  }
+
+  function playSfx(type) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    if (type === 'pop') {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(520, now);
+      o.frequency.exponentialRampToValueAtTime(840, now + 0.08);
+      g.gain.setValueAtTime(0.09, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      o.connect(g).connect(ctx.destination);
+      o.start(now); o.stop(now + 0.11);
+    } else if (type === 'whoosh') {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(260, now);
+      o.frequency.exponentialRampToValueAtTime(420, now + 0.16);
+      o.frequency.exponentialRampToValueAtTime(220, now + 0.28);
+      g.gain.setValueAtTime(0.05, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      o.connect(g).connect(ctx.destination);
+      o.start(now); o.stop(now + 0.31);
+    } else if (type === 'ding') {
+      [587.3, 880].forEach((freq, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, now + i * 0.08);
+        g.gain.setValueAtTime(0.09, now + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.26);
+        o.connect(g).connect(ctx.destination);
+        o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.28);
+      });
+    } else if (type === 'softErr') {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(300, now);
+      o.frequency.linearRampToValueAtTime(240, now + 0.16);
+      g.gain.setValueAtTime(0.07, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      o.connect(g).connect(ctx.destination);
+      o.start(now); o.stop(now + 0.2);
+    } else if (type === 'celebrate') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(freq, now + i * 0.09);
+        g.gain.setValueAtTime(0.09, now + i * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.45);
+        o.connect(g).connect(ctx.destination);
+        o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.48);
+      });
+    }
+  }
+
+  function triggerStepSfx(key, type) {
+    if (state.sfxFired[key]) return;
+    state.sfxFired[key] = true;
+    playSfx(type);
+  }
+
+  /* ==========================================================
+   * 5. PURE MATH & EASING HELPERS
+   * ========================================================== */
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOut = t => 1 - Math.pow(1 - clamp(t), 3);
+  const easeInOut = t => {
+    const x = clamp(t);
+    return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  };
+  const segT = (p, start, end) => clamp((p - start) / (end - start), 0, 1);
+
+  // Flash 3 times in [0..0.44], then calm steady highlight
+  function flashTrilogyOpacity(p, baseCalm = 0.22) {
+    if (p < 0.44) {
+      const wave = Math.abs(Math.sin((p / 0.44) * 3 * Math.PI));
+      return 0.08 + 0.42 * wave;
+    }
+    return baseCalm;
+  }
+
+  function flashBorderWidth(p) {
+    if (p < 0.44) {
+      const wave = Math.abs(Math.sin((p / 0.44) * 3 * Math.PI));
+      return 2.5 + 3.0 * wave;
+    }
+    return 3.5;
+  }
+
+  function badgeSVG(x, y, num, color, scale = 1, opacity = 1) {
+    if (opacity <= 0.01 || scale <= 0.01) return '';
+    return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${scale.toFixed(3)})" opacity="${opacity.toFixed(3)}">
+      <circle r="13" fill="${color}" stroke="#ffffff" stroke-width="2.5"/>
+      <text y="5" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="900">${num}</text>
+    </g>`;
+  }
+
+  function penDotSVG(x, y, active = true) {
+    if (!active) return '';
+    return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
+      <circle r="11" fill="#1e3a8a" opacity="0.20"/>
+      <circle r="6" fill="#1e3a8a" stroke="#ffffff" stroke-width="2.2"/>
+    </g>`;
+  }
+
+  /* ==========================================================
+   * 6. PURE-FUNCTION RENDERER: TRACK A (CONCRETE STAGE)
+   * ========================================================== */
+  function renderStageA(step, p) {
+    const svg = document.getElementById('svgStage');
+
+    // Step 0: Faithful Original 3-Panel Worksheet Diagram ONLY!
+    if (step === 0) {
+      svg.innerHTML = `
+        <rect x="10" y="14" width="440" height="292" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+        <text x="230" y="42" text-anchor="middle" fill="#475569" font-size="15" font-weight="800">原題附圖（WS 5.9 第 1 題）</text>
+
+        <!-- Panel 1: Left original diagram -->
+        <g transform="translate(26, 98)">
+          <rect x="0" y="0" width="136" height="74" fill="#e5e7eb" stroke="#475569" stroke-width="2"/>
+          <line x1="0" y1="0" x2="74" y2="74" stroke="#334155" stroke-width="2" stroke-dasharray="6 4"/>
+          <path d="M 18 52 Q 44 50 48 26" fill="none" stroke="#334155" stroke-width="2.2" marker-end="url(#arrGray)"/>
+          <text x="68" y="102" text-anchor="middle" fill="#64748b" font-size="14" font-weight="800">圖 1：沿虛線摺</text>
+        </g>
+
+        <!-- Arrow 1 -->
+        <path d="M 173 135 L 194 135" stroke="#475569" stroke-width="3.5" marker-end="url(#arrGray)"/>
+
+        <!-- Panel 2: Middle folded diagram -->
+        <g transform="translate(206, 98)">
+          <rect x="74" y="0" width="62" height="74" fill="#e5e7eb" stroke="#475569" stroke-width="2"/>
+          <polygon points="0,0 74,0 74,74" fill="#9ca3af" stroke="#334155" stroke-width="2"/>
+          <path d="M 42 18 Q 58 22 60 40" fill="none" stroke="#334155" stroke-width="1.8" stroke-dasharray="3 2"/>
+          <text x="68" y="102" text-anchor="middle" fill="#64748b" font-size="14" font-weight="800">圖 2：摺好後</text>
+        </g>
+
+        <!-- Arrow 2 + 打開 -->
+        <text x="360" y="114" text-anchor="middle" fill="#1e293b" font-size="16" font-weight="800">打開</text>
+        <path d="M 342 135 L 368 135" stroke="#475569" stroke-width="3.5" marker-end="url(#arrGray)"/>
+
+        <!-- Question Mark -->
+        <text x="404" y="152" text-anchor="middle" fill="#0f172a" font-size="46" font-weight="900">?</text>
+
+        <text x="230" y="274" text-anchor="middle" fill="#64748b" font-size="15" font-weight="700">留意每幅圖嘅細節，唔好急住估答案！</text>
+
+        <defs>
+          <marker id="arrGray" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+        </defs>
+      `;
+      return;
+    }
+
+    // Geometry of the large interactive rectangular craft paper
+    const x0 = 80, y0 = 96, H = 152, W = 300;
+    const P0 = { x: x0, y: y0 };             // Top-left (80, 96)
+    const P1 = { x: x0 + W, y: y0 };         // Top-right (380, 96)
+    const P2 = { x: x0 + W, y: y0 + H };     // Bottom-right (380, 248)
+    const P3 = { x: x0, y: y0 + H };         // Bottom-left (80, 248)
+    const M  = { x: x0 + H, y: y0 + H };     // Bottom-mid (232, 248)
+    const P3f = { x: x0 + H, y: y0 };        // Folded image of P3 on top edge (232, 96)
+    const C  = { x: x0 + H / 2, y: y0 + H / 2 }; // Midpoint on crease
+
+    // Mini original reference strip at top (keeps context clear!)
+    const miniRef = `
+      <g transform="translate(86, 8)" opacity="0.88">
+        <rect x="0" y="0" width="288" height="46" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>
+        <!-- Mini 1 -->
+        <rect x="14" y="9" width="54" height="28" fill="#e5e7eb" stroke="#64748b" stroke-width="1.3"/>
+        <line x1="14" y1="9" x2="42" y2="37" stroke="#e8467c" stroke-width="1.5" stroke-dasharray="3 2"/>
+        <text x="77" y="27" fill="#64748b" font-size="13" font-weight="800">→</text>
+        <!-- Mini 2 -->
+        <rect x="94" y="9" width="54" height="28" fill="#e5e7eb" stroke="#64748b" stroke-width="1.3"/>
+        <polygon points="94,9 122,9 122,37" fill="#9ca3af" stroke="#475569" stroke-width="1.3"/>
+        <text x="160" y="27" fill="#64748b" font-size="13" font-weight="800">→ 打開 → ?</text>
+      </g>
+    `;
+
+    // Determine fold angle theta (0 = flat unfolded, PI = folded into middle diagram)
+    let theta = 0;
+    if (step === 2) {
+      theta = Math.PI * easeInOut(segT(p, 0.12, 0.80));
+    } else if (step === 3) {
+      theta = Math.PI;
+    } else if (step === 4) {
+      theta = Math.PI * (1 - easeInOut(segT(p, 0.08, 0.65)));
+    }
+
+    // Master Cut separation offset (Step 9)
+    let splitX = 0, splitY = 0;
+    if (step === 9) {
+      const sT = easeOut(segT(p, 0.48, 0.82));
+      splitX = 16 * sT;
+      splitY = 8 * sT;
+    }
+
+    // Compute folded corner position P3(theta)
+    const cosT = Math.cos(theta);
+    const sinT = Math.sin(theta);
+    const movingCorner = {
+      x: C.x - (H / 2) * cosT - 18 * sinT,
+      y: C.y + (H / 2) * cosT - 28 * sinT
+    };
+    const showBack = theta > Math.PI / 2;
+
+    // Crease progress
+    let creaseDashProg = 1;
+    if (step === 1) creaseDashProg = easeInOut(segT(p, 0.35, 0.85));
+
+    // Pen tip coordinate (mutually exclusive: Stage A only active when Draft is idle)
+    let penA = null;
+
+    let body = '';
+
+    // Base desk shadow
+    if (step !== 9) {
+      body += `<rect x="${x0+4}" y="${y0+6}" width="${W}" height="${H}" rx="4" fill="#cbd5e1" opacity="0.35"/>`;
+    }
+
+    // Piece B (Stationary Right Quadrilateral: P0 -> P1 -> P2 -> M)
+    const bTransform = step === 9 ? `translate(${splitX.toFixed(1)}, ${(-splitY * 0.4).toFixed(1)})` : '';
+    body += `<g transform="${bTransform}">`;
+    body += `<polygon points="${P0.x},${P0.y} ${P1.x},${P1.y} ${P2.x},${P2.y} ${M.x},${M.y}"
+               fill="${CONFIG.COLORS.paperFront}" stroke="${CONFIG.COLORS.paperStroke}" stroke-width="2.2" stroke-linejoin="round"/>`;
+
+    // Piece B Highlight (Step 6 subtle invite, Step 7 trilogy, Step 8-9 soft settled)
+    if (step === 6) {
+      const pulse = 0.08 + 0.12 * Math.abs(Math.sin(p * Math.PI * 2));
+      body += `<polygon points="${P0.x},${P0.y} ${P1.x},${P1.y} ${P2.x},${P2.y} ${M.x},${M.y}"
+                 fill="${CONFIG.COLORS.pieceB}" opacity="${pulse.toFixed(3)}" stroke="${CONFIG.COLORS.pieceB}" stroke-width="2.8" stroke-dasharray="6 4"/>`;
+      body += `<text x="292" y="176" text-anchor="middle" fill="#c2410c" font-size="24" font-weight="900">B = ?</text>`;
+    } else if (step === 7) {
+      const op = flashTrilogyOpacity(p, 0.22);
+      const sw = flashBorderWidth(p);
+      body += `<polygon points="${P0.x},${P0.y} ${P1.x},${P1.y} ${P2.x},${P2.y} ${M.x},${M.y}"
+                 fill="${CONFIG.COLORS.pieceB}" opacity="${op.toFixed(3)}"/>`;
+      body += `<polygon points="${P0.x},${P0.y} ${P1.x},${P1.y} ${P2.x},${P2.y} ${M.x},${M.y}"
+                 fill="none" stroke="${CONFIG.COLORS.pieceB}" stroke-width="${sw.toFixed(2)}" stroke-linejoin="round"/>`;
+      body += `<text x="292" y="178" text-anchor="middle" fill="#c2410c" font-size="24" font-weight="900">B</text>`;
+    } else if (step === 8 || step === 9) {
+      body += `<polygon points="${P0.x},${P0.y} ${P1.x},${P1.y} ${P2.x},${P2.y} ${M.x},${M.y}"
+                 fill="${CONFIG.COLORS.pieceB}" opacity="0.22" stroke="${CONFIG.COLORS.pieceB}" stroke-width="3" stroke-linejoin="round"/>`;
+      body += `<text x="296" y="172" text-anchor="middle" fill="#c2410c" font-size="21" font-weight="900">四邊形</text>`;
+      body += `<text x="296" y="196" text-anchor="middle" fill="#9a3412" font-size="14" font-weight="800">(B：4 條邊)</text>`;
+    }
+    body += `</g>`;
+
+    // Piece A (Folding/Unfolding Left Triangle: P0 -> M -> movingCorner)
+    const aTransform = step === 9 ? `translate(${(-splitX).toFixed(1)}, ${(splitY).toFixed(1)})` : '';
+    const triFill = showBack ? CONFIG.COLORS.paperBack : CONFIG.COLORS.paperFront;
+    body += `<g transform="${aTransform}">`;
+
+    // Shadow under lifted triangle when folding/unfolding
+    if (sinT > 0.04) {
+      body += `<polygon points="${P0.x},${P0.y} ${M.x},${M.y} ${(movingCorner.x + 12*sinT).toFixed(1)},${(movingCorner.y + 16*sinT).toFixed(1)}"
+                 fill="#0f172a" opacity="${(0.14 * sinT).toFixed(3)}"/>`;
+    }
+
+    body += `<polygon points="${P0.x},${P0.y} ${M.x},${M.y} ${movingCorner.x.toFixed(1)},${movingCorner.y.toFixed(1)}"
+               fill="${triFill}" stroke="${CONFIG.COLORS.paperStroke}" stroke-width="2.2" stroke-linejoin="round"/>`;
+
+    // Piece A Highlight (Step 5 trilogy, Step 6-9 calm settled)
+    if (step === 5) {
+      const op = flashTrilogyOpacity(p, 0.24);
+      const sw = flashBorderWidth(p);
+      body += `<polygon points="${P0.x},${P0.y} ${M.x},${M.y} ${P3.x},${P3.y}"
+                 fill="${CONFIG.COLORS.pieceA}" opacity="${op.toFixed(3)}"/>`;
+      body += `<polygon points="${P0.x},${P0.y} ${M.x},${M.y} ${P3.x},${P3.y}"
+                 fill="none" stroke="${CONFIG.COLORS.pieceA}" stroke-width="${sw.toFixed(2)}" stroke-linejoin="round"/>`;
+      body += `<text x="132" y="206" text-anchor="middle" fill="#0369a1" font-size="24" font-weight="900">A</text>`;
+    } else if (step >= 6 && step <= 9) {
+      body += `<polygon points="${P0.x},${P0.y} ${M.x},${M.y} ${P3.x},${P3.y}"
+                 fill="${CONFIG.COLORS.pieceA}" opacity="0.22" stroke="${CONFIG.COLORS.pieceA}" stroke-width="3" stroke-linejoin="round"/>`;
+      if (step === 6 || step === 7) {
+        body += `<text x="132" y="206" text-anchor="middle" fill="#0369a1" font-size="22" font-weight="900">A</text>`;
+      } else {
+        body += `<text x="132" y="198" text-anchor="middle" fill="#0369a1" font-size="19" font-weight="900">三角形</text>`;
+        body += `<text x="132" y="220" text-anchor="middle" fill="#075985" font-size="13.5" font-weight="800">(A：3 條邊)</text>`;
+      }
+    }
+    body += `</g>`;
+
+    // Crease dashed line (P0 -> M)
+    if (step >= 1 && step !== 9) {
+      const cx2 = lerp(P0.x, M.x, creaseDashProg);
+      const cy2 = lerp(P0.y, M.y, creaseDashProg);
+      const creaseGlow = (step === 4 && p > 0.65) ? (3.2 + 1.8 * Math.abs(Math.sin((p - 0.65) * 14))) : 3;
+      body += `<line x1="${P0.x}" y1="${P0.y}" x2="${cx2.toFixed(1)}" y2="${cy2.toFixed(1)}"
+                 stroke="${CONFIG.COLORS.crease}" stroke-width="${creaseGlow.toFixed(2)}" stroke-dasharray="8 5" stroke-linecap="round"/>`;
+      if (step === 1 && p >= 0.35 && p <= 0.86) {
+        penA = { x: cx2, y: cy2 };
+      }
+    }
+
+    // Step 1 Curved fold arrow cue
+    if (step === 1 && p > 0.85) {
+      const aOp = easeOut(segT(p, 0.85, 1));
+      body += `<path d="M 118 214 Q 160 202 168 152" fill="none" stroke="#1e293b" stroke-width="2.6" opacity="${aOp.toFixed(2)}" marker-end="url(#arrInk)"/>`;
+    }
+
+    // Step 2 & 3 Illusion Callout on the vertical edge P3f -> M
+    if ((step === 2 && p > 0.80) || step === 3) {
+      const pulse = step === 3 ? (0.65 + 0.35 * Math.sin(p * Math.PI * 4)) : easeOut(segT(p, 0.80, 1));
+      body += `<line x1="${P3f.x}" y1="${P3f.y}" x2="${M.x}" y2="${M.y}"
+                 stroke="#dc2626" stroke-width="4" stroke-dasharray="6 4" opacity="${pulse.toFixed(2)}"/>`;
+      body += `<g transform="translate(232, 282)" opacity="${pulse.toFixed(2)}">
+        <rect x="-112" y="-16" width="224" height="28" rx="9" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+        <text y="3" text-anchor="middle" fill="#b91c1c" font-size="14" font-weight="800">⚠️ 望落似有條直邊？其實未打開！</text>
+      </g>`;
+    }
+
+    // Step 4 Unfolding: highlight the swinging edge returning to bottom!
+    if (step === 4) {
+      if (p < 0.66) {
+        body += `<line x1="${movingCorner.x.toFixed(1)}" y1="${movingCorner.y.toFixed(1)}" x2="${M.x}" y2="${M.y}"
+                   stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>`;
+        body += `<g transform="translate(230, 284)">
+          <rect x="-118" y="-16" width="236" height="28" rx="9" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5"/>
+          <text y="3" text-anchor="middle" fill="#c2410c" font-size="14" font-weight="800">睇住條紅邊：佢返返去底邊啦！</text>
+        </g>`;
+      } else {
+        const tagOp = easeOut(segT(p, 0.66, 0.85));
+        body += `<g transform="translate(230, 284)" opacity="${tagOp.toFixed(2)}">
+          <rect x="-118" y="-16" width="236" height="28" rx="9" fill="#fdf2f8" stroke="#f9a8d4" stroke-width="1.5"/>
+          <text y="3" text-anchor="middle" fill="#be185d" font-size="14.5" font-weight="800">✓ 只剩最初 1 條斜虛線摺位！</text>
+        </g>`;
+      }
+    }
+
+    // Step 5: Piece A Edge-by-Edge Counting (1, 2, 3) after 3-flash trilogy (p >= 0.45)
+    if (step === 5 && p >= 0.45) {
+      const edgesA = [
+        { x1: P0.x, y1: P0.y, x2: P3.x, y2: P3.y, bx: 58,  by: 172, t0: 0.46, t1: 0.60 },
+        { x1: P3.x, y1: P3.y, x2: M.x,  y2: M.y,  bx: 156, by: 270, t0: 0.62, t1: 0.76 },
+        { x1: M.x,  y1: M.y,  x2: P0.x, y2: P0.y, bx: 174, by: 156, t0: 0.78, t1: 0.92 }
+      ];
+      edgesA.forEach((e, idx) => {
+        if (p >= e.t0) {
+          const lt = easeOut(segT(p, e.t0, e.t1));
+          const ex = lerp(e.x1, e.x2, lt);
+          const ey = lerp(e.y1, e.y2, lt);
+          body += `<line x1="${e.x1}" y1="${e.y1}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"
+                     stroke="#0284c7" stroke-width="5.5" stroke-linecap="round"/>`;
+          if (p <= e.t1 + 0.02) penA = { x: ex, y: ey };
+          body += badgeSVG(e.bx, e.by, idx + 1, CONFIG.COLORS.pieceA, easeOut(segT(p, e.t0 + 0.04, e.t1)), 1);
+        }
+      });
+    }
+
+    // Step 6: Fade out Piece A's 1-2-3 badges cleanly as a group
+    if (step === 6 && p < 0.35) {
+      const fade = 1 - easeOut(segT(p, 0, 0.32));
+      body += badgeSVG(58, 172, 1, CONFIG.COLORS.pieceA, 1, fade);
+      body += badgeSVG(156, 270, 2, CONFIG.COLORS.pieceA, 1, fade);
+      body += badgeSVG(174, 156, 3, CONFIG.COLORS.pieceA, 1, fade);
+    }
+
+    // Step 7: Piece B Edge-by-Edge Counting (1, 2, 3, 4) after 3-flash trilogy (p >= 0.45)
+    if (step === 7 && p >= 0.45) {
+      const edgesB = [
+        { x1: P0.x, y1: P0.y, x2: P1.x, y2: P1.y, bx: 230, by: 76,  t0: 0.46, t1: 0.56 },
+        { x1: P1.x, y1: P1.y, x2: P2.x, y2: P2.y, bx: 402, by: 172, t0: 0.58, t1: 0.68 },
+        { x1: P2.x, y1: P2.y, x2: M.x,  y2: M.y,  bx: 306, by: 270, t0: 0.70, t1: 0.80 },
+        { x1: M.x,  y1: M.y,  x2: P0.x, y2: P0.y, bx: 174, by: 156, t0: 0.82, t1: 0.92 }
+      ];
+      edgesB.forEach((e, idx) => {
+        if (p >= e.t0) {
+          const lt = easeOut(segT(p, e.t0, e.t1));
+          const ex = lerp(e.x1, e.x2, lt);
+          const ey = lerp(e.y1, e.y2, lt);
+          body += `<line x1="${e.x1}" y1="${e.y1}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"
+                     stroke="#ea580c" stroke-width="5.5" stroke-linecap="round"/>`;
+          if (p <= e.t1 + 0.02) penA = { x: ex, y: ey };
+          body += badgeSVG(e.bx, e.by, idx + 1, CONFIG.COLORS.pieceB, easeOut(segT(p, e.t0 + 0.03, e.t1)), 1);
+        }
+      });
+    }
+
+    // Step 8: Fade out Piece B badges cleanly
+    if (step === 8 && p < 0.30) {
+      const fade = 1 - easeOut(segT(p, 0, 0.28));
+      body += badgeSVG(230, 76,  1, CONFIG.COLORS.pieceB, 1, fade);
+      body += badgeSVG(402, 172, 2, CONFIG.COLORS.pieceB, 1, fade);
+      body += badgeSVG(306, 270, 3, CONFIG.COLORS.pieceB, 1, fade);
+      body += badgeSVG(174, 156, 4, CONFIG.COLORS.pieceB, 1, fade);
+    }
+
+    // Step 9: Master Intuition - Scissors gliding along crease & snapping apart!
+    if (step === 9) {
+      const cutT = easeInOut(segT(p, 0.06, 0.46));
+      const sx = lerp(P0.x - 14, M.x + 12, cutT);
+      const sy = lerp(P0.y - 14, M.y + 12, cutT);
+
+      // Dashed cut guide before separation
+      if (p < 0.55) {
+        body += `<line x1="${P0.x}" y1="${P0.y}" x2="${M.x}" y2="${M.y}"
+                   stroke="${CONFIG.COLORS.crease}" stroke-width="3.5" stroke-dasharray="8 5"/>`;
+      }
+
+      // Vector scissors icon gliding along 45 deg line
+      if (p < 0.56) {
+        const scOp = p > 0.46 ? (1 - segT(p, 0.46, 0.56)) : 1;
+        const snip = Math.sin(p * 34) * 9;
+        body += `<g transform="translate(${sx.toFixed(1)},${sy.toFixed(1)}) rotate(45)" opacity="${scOp.toFixed(2)}">
+          <g transform="rotate(${(-14 - snip).toFixed(1)})">
+            <line x1="-2" y1="0" x2="22" y2="0" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="-11" cy="-6" r="7" fill="none" stroke="#ec4899" stroke-width="3"/>
+          </g>
+          <g transform="rotate(${(14 + snip).toFixed(1)})">
+            <line x1="-2" y1="0" x2="22" y2="0" stroke="#64748b" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="-11" cy="6" r="7" fill="none" stroke="#ec4899" stroke-width="3"/>
+          </g>
+          <circle cx="0" cy="0" r="2.5" fill="#0f172a"/>
+        </g>`;
+      }
+
+      // Sparkle banner at bottom
+      const bOp = easeOut(segT(p, 0.50, 0.72));
+      body += `<g transform="translate(230, 290)" opacity="${bOp.toFixed(2)}">
+        <rect x="-152" y="-16" width="304" height="30" rx="10" fill="#faf5ff" stroke="#c084fc" stroke-width="1.8"/>
+        <text y="4" text-anchor="middle" fill="#6b21a8" font-size="14.5" font-weight="900">✂️ 虛線＝分界線！一刀剪開，唔使摺都即刻睇穿！</text>
+      </g>`;
+    }
+
+    svg.innerHTML = `
+      <defs>
+        <marker id="arrInk" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b"/>
+        </marker>
+      </defs>
+      ${miniRef}
+      ${body}
+      ${penA ? penDotSVG(penA.x, penA.y, true) : ''}
+    `;
+
+    // Return whether Stage A currently owns the single pen tip
+    return !!penA;
+  }
+
+  /* ==========================================================
+   * 7. PURE-FUNCTION RENDERER: TRACK B (EXAM PENCIL SCRATCHPAD)
+   * ========================================================== */
+  function renderDraftB(step, p, stageAOwnsPen) {
+    const svg = document.getElementById('svgDraft');
+
+    // Step 0: Completely blank grid scratchpad
+    if (step === 0) {
+      svg.innerHTML = `
+        <text x="190" y="152" text-anchor="middle" fill="#a8a29e" font-size="17" font-weight="800">空白算草紙</text>
+        <text x="190" y="180" text-anchor="middle" fill="#b8b1a3" font-size="14" font-weight="700">準備好一支鉛筆同一把間尺</text>
+      `;
+      return;
+    }
+
+    // Minimalist rectangle on scratchpad
+    const rx = 56, ry = 40, rw = 248, rh = 114;
+    const mx = rx + rh; // 170 (exact 45-deg ratio)
+    const perim = 2 * (rw + rh);
+
+    let penB = null;
+    let out = '';
+
+    // Top-right mini safe legend (zero lost context)
+    if (step >= 5) {
+      out += `<g transform="translate(222, 12)">
+        <rect x="0" y="0" width="146" height="22" rx="6" fill="#fffbeb" stroke="#e5d5b0" stroke-width="1"/>
+        <text x="73" y="15" text-anchor="middle" fill="#78350f" font-size="12" font-weight="800">A = 左塊　B = 右塊</text>
+      </g>`;
+    }
+
+    // 1. Rectangle outline stroke animation (Step 1: p 0.05..0.38)
+    const rectProg = step === 1 ? easeInOut(segT(p, 0.04, 0.36)) : 1;
+    out += `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="none"
+              stroke="#334155" stroke-width="2.6" stroke-linejoin="round"
+              stroke-dasharray="${perim}" stroke-dashoffset="${((1 - rectProg) * perim).toFixed(1)}"/>`;
+
+    if (step === 1 && p >= 0.04 && p <= 0.36 && !stageAOwnsPen) {
+      const dist = rectProg * perim;
+      if (dist <= rw) penB = { x: rx + dist, y: ry };
+      else if (dist <= rw + rh) penB = { x: rx + rw, y: ry + (dist - rw) };
+      else if (dist <= 2 * rw + rh) penB = { x: rx + rw - (dist - rw - rh), y: ry + rh };
+      else penB = { x: rx, y: ry + rh - (dist - 2 * rw - rh) };
+    }
+
+    // 2. Diagonal dashed crease (Step 1: p 0.42..0.84)
+    const creaseProg = step === 1 ? easeInOut(segT(p, 0.42, 0.84)) : 1;
+    if (creaseProg > 0.01) {
+      const cx2 = lerp(rx, mx, creaseProg);
+      const cy2 = lerp(ry, ry + rh, creaseProg);
+      out += `<line x1="${rx}" y1="${ry}" x2="${cx2.toFixed(1)}" y2="${cy2.toFixed(1)}"
+                stroke="${CONFIG.COLORS.crease}" stroke-width="2.8" stroke-dasharray="7 5" stroke-linecap="round"/>`;
+    }
+
+    // 3. Step 2 & 3: Temporary vertical illusion line + "?" mark
+    if (step === 2 || step === 3 || (step === 4 && p < 0.85)) {
+      const appear = step === 2 ? easeOut(segT(p, 0.45, 0.88)) : 1;
+      const slashProg = step === 4 ? easeOut(segT(p, 0.48, 0.72)) : 0;
+      const fadeOut = step === 4 ? (1 - segT(p, 0.72, 0.85)) : 1;
+      const op = appear * fadeOut;
+      if (op > 0.02) {
+        out += `<g opacity="${op.toFixed(2)}">
+          <line x1="${mx}" y1="${ry}" x2="${mx}" y2="${ry + rh}" stroke="#94a3b8" stroke-width="2.2" stroke-dasharray="4 4"/>
+          <text x="${mx + 14}" y="${ry + 62}" fill="#dc2626" font-size="28" font-weight="900">?</text>
+        </g>`;
+        if (slashProg > 0.01) {
+          const sx1 = mx - 14, sy1 = ry + 84, sx2 = mx + 36, sy2 = ry + 24;
+          const curX = lerp(sx1, sx2, slashProg);
+          const curY = lerp(sy1, sy2, slashProg);
+          out += `<line x1="${sx1}" y1="${sy1}" x2="${curX.toFixed(1)}" y2="${curY.toFixed(1)}"
+                    stroke="#dc2626" stroke-width="3.6" stroke-linecap="round" opacity="${fadeOut.toFixed(2)}"/>`;
+          if (step === 4 && slashProg < 0.99 && !stageAOwnsPen) {
+            penB = { x: curX, y: curY };
+          }
+        }
+      }
+    }
+
+    // 4. Piece A subtle highlighter tint & safe label A (Step 5+)
+    if (step >= 5) {
+      const aOp = step === 5 ? easeOut(segT(p, 0.05, 0.35)) : 1;
+      out += `<polygon points="${rx},${ry} ${mx},${ry+rh} ${rx},${ry+rh}"
+                fill="${CONFIG.COLORS.pieceA}" opacity="${(0.14 * aOp).toFixed(3)}"/>`;
+      out += `<text x="${rx + 36}" y="${ry + 88}" text-anchor="middle" fill="#0284c7" font-size="24" font-weight="900" opacity="${aOp.toFixed(2)}">A</text>`;
+    }
+
+    // Step 5: Synced pencil tick marks & numbers 1, 2, 3 on A
+    if (step === 5 && p >= 0.46) {
+      const ticksA = [
+        { x: rx - 14, y: ry + 62, t: 0.48 },
+        { x: rx + 56, y: ry + rh + 18, t: 0.64 },
+        { x: rx + 68, y: ry + 48, t: 0.80 }
+      ];
+      ticksA.forEach((tk, i) => {
+        if (p >= tk.t) {
+          const s = easeOut(segT(p, tk.t, tk.t + 0.10));
+          out += `<text x="${tk.x}" y="${tk.y}" text-anchor="middle" fill="#0284c7" font-size="16" font-weight="900" opacity="${s.toFixed(2)}">${i + 1}</text>`;
+        }
+      });
+    }
+
+    // 5. Piece B subtle highlighter tint & safe label B (Step 7+)
+    if (step >= 7) {
+      const bOp = step === 7 ? easeOut(segT(p, 0.05, 0.35)) : 1;
+      out += `<polygon points="${rx},${ry} ${rx+rw},${ry} ${rx+rw},${ry+rh} ${mx},${ry+rh}"
+                fill="${CONFIG.COLORS.pieceB}" opacity="${(0.14 * bOp).toFixed(3)}"/>`;
+      out += `<text x="${rx + 178}" y="${ry + 68}" text-anchor="middle" fill="#c2410c" font-size="24" font-weight="900" opacity="${bOp.toFixed(2)}">B</text>`;
+    }
+
+    // Step 7: Synced pencil tick numbers 1, 2, 3, 4 on B
+    if (step === 7 && p >= 0.46) {
+      const ticksB = [
+        { x: rx + 124, y: ry - 8, t: 0.48 },
+        { x: rx + rw + 14, y: ry + 62, t: 0.60 },
+        { x: rx + 184, y: ry + rh + 18, t: 0.72 },
+        { x: rx + 68,  y: ry + 48, t: 0.84 }
+      ];
+      ticksB.forEach((tk, i) => {
+        if (p >= tk.t) {
+          const s = easeOut(segT(p, tk.t, tk.t + 0.09));
+          out += `<text x="${tk.x}" y="${tk.y}" text-anchor="middle" fill="#c2410c" font-size="16" font-weight="900" opacity="${s.toFixed(2)}">${i + 1}</text>`;
+        }
+      });
+    }
+
+    // 6. Small-quantity boxed minimal-symbol tally (Primary 1-2: NO algebra, NO circle O!)
+    // Boxed mini triangle with "1" on top (appears Step 5 p >= 0.88, stays through Step 8)
+    if (step >= 5 && step <= 8) {
+      const showA = step === 5 ? easeOut(segT(p, 0.86, 0.98)) : 1;
+      if (showA > 0.02) {
+        out += `<g transform="translate(32, 184)" opacity="${showA.toFixed(2)}">
+          <text x="58" y="14" text-anchor="middle" fill="#0284c7" font-size="22" font-weight="900">1</text>
+          <rect x="8" y="20" width="100" height="52" rx="10" fill="#e0f7fc" stroke="#0aa5c9" stroke-width="2.4"/>
+          <polygon points="28,60 28,32 58,60" fill="none" stroke="#0284c7" stroke-width="2.8" stroke-linejoin="round"/>
+          <text x="82" y="53" text-anchor="middle" fill="#0369a1" font-size="16" font-weight="900">3邊</text>
+        </g>`;
+      }
+    }
+
+    // Boxed mini right-trapezoid (quadrilateral) with "1" on top (appears Step 7 p >= 0.88, stays through Step 8)
+    if (step >= 7 && step <= 8) {
+      const showB = step === 7 ? easeOut(segT(p, 0.86, 0.98)) : 1;
+      if (showB > 0.02) {
+        out += `<g transform="translate(178, 184)" opacity="${showB.toFixed(2)}">
+          <text x="64" y="14" text-anchor="middle" fill="#c2410c" font-size="22" font-weight="900">1</text>
+          <rect x="6" y="20" width="116" height="52" rx="10" fill="#ffedd5" stroke="#f4711f" stroke-width="2.4"/>
+          <polygon points="22,32 68,32 68,60 44,60" fill="none" stroke="#c2410c" stroke-width="2.8" stroke-linejoin="round"/>
+          <text x="95" y="53" text-anchor="middle" fill="#9a3412" font-size="16" font-weight="900">4邊</text>
+        </g>`;
+        // Simple Primary 1-2 addition check: 1 + 1 = 2
+        out += `<text x="160" y="238" text-anchor="middle" fill="#475569" font-size="22" font-weight="900" opacity="${showB.toFixed(2)}">+</text>`;
+        out += `<text x="336" y="238" text-anchor="middle" fill="#334155" font-size="18" font-weight="900" opacity="${showB.toFixed(2)}">= 2塊</text>`;
+      }
+    }
+
+    // 7. Step 8: Pen writes final answer cleanly onto the worksheet answer line!
+    if (step === 8) {
+      const t1 = easeOut(segT(p, 0.08, 0.25));
+      const t2 = easeOut(segT(p, 0.26, 0.48));
+      const t3 = easeOut(segT(p, 0.50, 0.66));
+      const t4 = easeOut(segT(p, 0.68, 0.90));
+
+      out += `<g transform="translate(18, 272)">
+        <rect x="0" y="0" width="344" height="36" rx="9" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+        <text x="16" y="24" fill="#0f172a" font-size="16" font-weight="800">答：</text>
+        <line x1="48" y1="28" x2="72" y2="28" stroke="#334155" stroke-width="2"/>
+        <text x="60" y="24" text-anchor="middle" fill="#0284c7" font-size="20" font-weight="900" opacity="${t1.toFixed(2)}">1</text>
+        <text x="78" y="24" fill="#0f172a" font-size="16" font-weight="800">個</text>
+        <line x1="98" y1="28" x2="148" y2="28" stroke="#334155" stroke-width="2"/>
+        <text x="123" y="24" text-anchor="middle" fill="#0284c7" font-size="19" font-weight="900" opacity="${t2.toFixed(2)}">三角</text>
+        <text x="152" y="24" fill="#0f172a" font-size="16" font-weight="800">形和</text>
+        <line x1="190" y1="28" x2="214" y2="28" stroke="#334155" stroke-width="2"/>
+        <text x="202" y="24" text-anchor="middle" fill="#c2410c" font-size="20" font-weight="900" opacity="${t3.toFixed(2)}">1</text>
+        <text x="220" y="24" fill="#0f172a" font-size="16" font-weight="800">個</text>
+        <line x1="240" y1="28" x2="290" y2="28" stroke="#334155" stroke-width="2"/>
+        <text x="265" y="24" text-anchor="middle" fill="#c2410c" font-size="19" font-weight="900" opacity="${t4.toFixed(2)}">四邊</text>
+        <text x="294" y="24" fill="#0f172a" font-size="16" font-weight="800">形。</text>
+      </g>`;
+
+      if (!stageAOwnsPen) {
+        if (p < 0.25) penB = { x: 78, y: 292 };
+        else if (p < 0.48) penB = { x: lerp(116, 162, segT(p, 0.26, 0.48)), y: 292 };
+        else if (p < 0.66) penB = { x: 220, y: 292 };
+        else if (p < 0.90) penB = { x: lerp(258, 304, segT(p, 0.68, 0.90)), y: 292 };
+      }
+    }
+
+    // 8. Step 9: Master Shortcut on Scratchpad!
+    if (step === 9) {
+      const mOp = easeOut(segT(p, 0.20, 0.55));
+      out += `<g transform="translate(20, 180)" opacity="${mOp.toFixed(2)}">
+        <rect x="0" y="0" width="340" height="122" rx="12" fill="#faf5ff" stroke="#c084fc" stroke-width="2"/>
+        <text x="170" y="26" text-anchor="middle" fill="#6b21a8" font-size="16" font-weight="900">✨ 考場 0.5 秒極速心法</text>
+        <text x="170" y="54" text-anchor="middle" fill="#1e293b" font-size="15.5" font-weight="800">1. 直接望圖 1 條虛線（當鉸剪一刀切）</text>
+        <text x="170" y="80" text-anchor="middle" fill="#0284c7" font-size="16" font-weight="900">2. 左塊 A ＝ 3 邊 → 1 個三角形</text>
+        <text x="170" y="106" text-anchor="middle" fill="#c2410c" font-size="16" font-weight="900">3. 右塊 B ＝ 4 邊 → 1 個四邊形</text>
+      </g>`;
+    }
+
+    svg.innerHTML = `${out}${penB ? penDotSVG(penB.x, penB.y, true) : ''}`;
+  }
+
+  /* ==========================================================
+   * 8. RENDER QUESTION CARD HIGHLIGHTS & BLANKS (PURE FUNCTION)
+   * ========================================================== */
+  function renderQuestionCard(step, p) {
+    const stepObj = CONFIG.STEPS[step];
+    document.querySelectorAll('.q-seg').forEach(el => {
+      const idx = Number(el.dataset.seg);
+      el.classList.toggle('active', idx === stepObj.seg);
+    });
+
+    const b1 = document.getElementById('blank1');
+    const b2 = document.getElementById('blank2');
+    const b3 = document.getElementById('blank3');
+    const b4 = document.getElementById('blank4');
+
+    const show1 = step > 8 || (step === 8 && p >= 0.14);
+    const show2 = step > 8 || (step === 8 && p >= 0.34);
+    const show3 = step > 8 || (step === 8 && p >= 0.56);
+    const show4 = step > 8 || (step === 8 && p >= 0.76);
+
+    b1.textContent = show1 ? '1' : '';
+    b2.textContent = show2 ? '三角' : '';
+    b3.textContent = show3 ? '1' : '';
+    b4.textContent = show4 ? '四邊' : '';
+
+    b1.className = 'q-blank' + (show1 ? ' filled-a' : '');
+    b2.className = 'q-blank wide' + (show2 ? ' filled-a' : '');
+    b3.className = 'q-blank' + (show3 ? ' filled-b' : '');
+    b4.className = 'q-blank wide' + (show4 ? ' filled-b' : '');
+  }
+
+  /* ==========================================================
+   * 9. PRACTICE CHALLENGE SVG RENDERER
+   * ========================================================== */
+  function renderPracticeSVG() {
+    const svg = document.getElementById('svgPractice');
+    const tag = document.getElementById('practiceStageTag');
+    const x0 = 65, y0 = 66, W = 310, H = 165;
+
+    if (state.practiceSolved) {
+      tag.textContent = '✨ 實物驗證展開';
+      const s = easeOut(clamp(state.practiceAnimT));
+      const dx = 14 * s, dy = 10 * s;
+      svg.innerHTML = `
+        <g transform="translate(${(-dx).toFixed(1)}, ${dy.toFixed(1)})">
+          <polygon points="${x0},${y0} ${x0+W},${y0+H} ${x0},${y0+H}"
+            fill="#e0f7fc" stroke="#0aa5c9" stroke-width="3.2" stroke-linejoin="round"/>
+          <text x="${x0+88}" y="${y0+122}" text-anchor="middle" fill="#0369a1" font-size="22" font-weight="900">三角形 A</text>
+          <text x="${x0+88}" y="${y0+146}" text-anchor="middle" fill="#0284c7" font-size="14" font-weight="800">(3 條邊)</text>
+        </g>
+        <g transform="translate(${dx.toFixed(1)}, ${(-dy).toFixed(1)})">
+          <polygon points="${x0},${y0} ${x0+W},${y0} ${x0+W},${y0+H}"
+            fill="#ffedd5" stroke="#f4711f" stroke-width="3.2" stroke-linejoin="round"/>
+          <text x="${x0+222}" y="${y0+58}" text-anchor="middle" fill="#c2410c" font-size="22" font-weight="900">三角形 B</text>
+          <text x="${x0+222}" y="${y0+82}" text-anchor="middle" fill="#ea580c" font-size="14" font-weight="800">(3 條邊)</text>
+        </g>
+        <text x="220" y="284" text-anchor="middle" fill="#15803d" font-size="16" font-weight="900">✓ 一刀沿虛線切開 ＝ 2 個三角形！</text>
+      `;
+      return;
+    }
+
+    if (state.practiceHint) {
+      tag.textContent = '✏️ 極簡草稿提示';
+      svg.innerHTML = `
+        <rect x="24" y="20" width="392" height="268" rx="12" fill="#fffdf4" stroke="#e4d8b8" stroke-width="1.5"/>
+        <rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="none" stroke="#334155" stroke-width="2.6"/>
+        <line x1="${x0}" y1="${y0}" x2="${x0+W}" y2="${y0+H}" stroke="#e8467c" stroke-width="3" stroke-dasharray="8 5"/>
+        <text x="${x0+86}" y="${y0+128}" text-anchor="middle" fill="#0284c7" font-size="26" font-weight="900">A</text>
+        <text x="${x0+226}" y="${y0+66}" text-anchor="middle" fill="#c2410c" font-size="26" font-weight="900">B</text>
+        <!-- Simple side ticks -->
+        <text x="${x0-16}" y="${y0+88}" fill="#0284c7" font-size="15" font-weight="900">1</text>
+        <text x="${x0+146}" y="${y0+H+20}" fill="#0284c7" font-size="15" font-weight="900">2</text>
+        <text x="${x0+142}" y="${y0+104}" fill="#e8467c" font-size="15" font-weight="900">3</text>
+
+        <text x="${x0+155}" y="${y0-10}" fill="#c2410c" font-size="15" font-weight="900">1</text>
+        <text x="${x0+W+14}" y="${y0+88}" fill="#c2410c" font-size="15" font-weight="900">2</text>
+        <text x="${x0+175}" y="${y0+74}" fill="#e8467c" font-size="15" font-weight="900">3</text>
+
+        <text x="220" y="272" text-anchor="middle" fill="#78350f" font-size="14.5" font-weight="800">提示：當紅虛線一刀剪開，數吓 A 同 B 各有幾多條邊！</text>
+      `;
+      return;
+    }
+
+    // Default clean black-and-white exam diagram (no colorful craft paper)
+    tag.textContent = '純黑白考題圖';
+    svg.innerHTML = `
+      <rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#f8fafc" stroke="#334155" stroke-width="2.5"/>
+      <line x1="${x0}" y1="${y0}" x2="${x0+W}" y2="${y0+H}" stroke="#334155" stroke-width="2.5" stroke-dasharray="8 5"/>
+      <path d="M ${x0+56} ${y0+128} Q ${x0+118} ${y0+116} ${x0+136} ${y0+66}" fill="none" stroke="#334155" stroke-width="2.4" marker-end="url(#arrP)"/>
+      <text x="220" y="274" text-anchor="middle" fill="#475569" font-size="15.5" font-weight="800">沿虛線對摺，再打開 → ?</text>
+      <defs>
+        <marker id="arrP" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+        </marker>
+      </defs>
+    `;
+  }
+
+  /* ==========================================================
+   * 10. UI SYNC, PHASES & INLINE INTERACTIVE QUIZ
+   * ========================================================== */
+  function buildPhaseNav() {
+    const nav = document.getElementById('phaseNav');
+    nav.innerHTML = CONFIG.PHASES.map((ph, idx) =>
+      `<button class="phase-pill ${ph.master ? 'master' : ''}" data-phase="${idx}">${ph.label}</button>`
+    ).join('');
+
+    nav.querySelectorAll('.phase-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ensureAudio();
+        closePractice();
+        const phIdx = Number(btn.dataset.phase);
+        const startStep = CONFIG.PHASES[phIdx].startStep;
+        goToStepSync(startStep, true);
+      });
+    });
+  }
+
+  function updateUI() {
+    const stepObj = CONFIG.STEPS[state.step];
+    document.getElementById('stageTag').textContent = stepObj.stageTag;
+    document.getElementById('draftTag').textContent = stepObj.draftTag;
+
+    // Subtitle
+    const subEl = document.getElementById('subtitleText');
+    if (stepObj.quote) {
+      subEl.innerHTML = `<span class="q-quote">${stepObj.quotePrefix}「${stepObj.quote}」</span>${stepObj.explain}`;
+    } else {
+      subEl.textContent = stepObj.explain;
+    }
+
+    // Phase pills
+    document.querySelectorAll('.phase-pill').forEach(btn => {
+      const idx = Number(btn.dataset.phase);
+      btn.classList.toggle('active', idx === stepObj.phase);
+      btn.classList.toggle('done', idx < stepObj.phase);
+    });
+
+    // Progress bar & controls
+    const total = CONFIG.STEPS.length;
+    const pct = ((state.step + state.p) / total) * 100;
+    document.getElementById('progFill').style.width = `${Math.min(100, pct).toFixed(1)}%`;
+    document.getElementById('stepCounter').textContent = `${state.step + 1} / ${total}`;
+    document.getElementById('prevBtn').disabled = state.step === 0;
+    document.getElementById('nextBtn').disabled = state.step === total - 1 && state.p >= 0.99;
+
+    const playBtn = document.getElementById('playBtn');
+    playBtn.textContent = state.playing ? '⏸ 暫停' : (state.finishedAll ? '▶ 再睇一次' : '▶ 播放');
+
+    // Subtitle vs Quiz vs Celebrate bar
+    document.getElementById('subtitleZone').style.display = state.quizActive ? 'none' : 'flex';
+    document.getElementById('quizInline').classList.toggle('active', state.quizActive);
+    document.getElementById('celebrateBar').classList.toggle('active', state.finishedAll && !state.quizActive && !state.practiceOpen);
+  }
+
+  function openInlineQuiz(stepObj) {
+    state.quizActive = true;
+    state.playing = false;
+    state.quizWaitingAdvance = false;
+    state.quizAdvanceDeadline = 0;
+
+    const q = stepObj.quiz;
+    document.getElementById('quizPrompt').textContent = q.prompt;
+    const fbEl = document.getElementById('quizFb');
+    fbEl.style.display = 'none';
+    fbEl.className = 'quiz-fb';
+
+    const btnsEl = document.getElementById('quizBtns');
+    btnsEl.innerHTML = '';
+
+    q.options.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.className = 'quiz-opt';
+      btn.textContent = opt.text;
+      btn.addEventListener('click', () => {
+        ensureAudio();
+        if (state.quizWaitingAdvance) return;
+
+        // Clear prior marks
+        btnsEl.querySelectorAll('.quiz-opt').forEach(b => b.classList.remove('is-wrong', 'is-correct'));
+
+        if (opt.correct) {
+          btn.classList.add('is-correct');
+          playSfx('ding');
+          fbEl.textContent = `✓ ${opt.fb}`;
+          fbEl.className = 'quiz-fb ok';
+          fbEl.style.display = 'inline-block';
+
+          state.quizSolved[stepObj.id] = true;
+          state.quizWaitingAdvance = true;
+
+          // Turn skip button into bright "繼續下一步 ▶"
+          const skipBtn = document.getElementById('quizSkipBtn');
+          if (skipBtn) {
+            skipBtn.textContent = '繼續下一步 ▶';
+            skipBtn.classList.add('next-ready');
+          }
+
+          // Dual-track rAF watchdog guarantee + immediate sync speech in click stack!
+          const speedObj = CONFIG.SPEEDS[state.speedIdx];
+          const watchdogMs = state.muted
+            ? 1100
+            : Math.max(2200, (opt.fb.length * 250) / speedObj.stdRate + 850);
+          state.quizAdvanceDeadline = performance.now() + watchdogMs;
+
+          speakTextSync(opt.fb, () => {
+            if (state.quizActive && state.quizWaitingAdvance) {
+              advanceAfterQuiz();
+            }
+          });
+        } else {
+          btn.classList.add('is-wrong');
+          playSfx('softErr');
+          fbEl.textContent = `💡 ${opt.fb}`;
+          fbEl.className = 'quiz-fb err';
+          fbEl.style.display = 'inline-block';
+          // Speak gentle hint synchronously inside click; buttons stay active for immediate retry!
+          speakTextSync(opt.fb, null);
+        }
+      });
+      btnsEl.appendChild(btn);
+    });
+
+    const skipBtn = document.createElement('button');
+    skipBtn.id = 'quizSkipBtn';
+    skipBtn.className = 'quiz-skip';
+    skipBtn.textContent = '跳過 ▶';
+    skipBtn.addEventListener('click', () => {
+      ensureAudio();
+      state.quizSolved[stepObj.id] = true;
+      advanceAfterQuiz();
+    });
+    btnsEl.appendChild(skipBtn);
+
+    updateUI();
+  }
+
+  function advanceAfterQuiz() {
+    state.quizActive = false;
+    state.quizWaitingAdvance = false;
+    state.quizAdvanceDeadline = 0;
+    const nextIdx = Math.min(CONFIG.STEPS.length - 1, state.step + 1);
+    goToStepSync(nextIdx, true);
+  }
+
+  function goToStepSync(idx, autoPlay) {
+    state.step = clamp(idx, 0, CONFIG.STEPS.length - 1);
+    state.p = 0;
+    state.quizActive = false;
+    state.quizWaitingAdvance = false;
+    state.quizAdvanceDeadline = 0;
+    state.finishedAll = false;
+    state.sfxFired = {};
+    state.playing = !!autoPlay;
+    state.lastTs = performance.now();
+
+    const stepObj = CONFIG.STEPS[state.step];
+    state.stepSpoken = state.step;
+
+    renderAll();
+    updateUI();
+
+    // Speak synchronously inside the calling gesture stack!
+    speakTextSync(getStepSpeechText(stepObj), null);
+  }
+
+  function renderAll() {
+    const ownsPen = renderStageA(state.step, state.p);
+    renderDraftB(state.step, state.p, ownsPen);
+    renderQuestionCard(state.step, state.p);
+
+    // Subtle synced SFX triggers
+    if (state.step === 2 && state.p > 0.14) triggerStepSfx('fold', 'whoosh');
+    if (state.step === 4 && state.p > 0.10) triggerStepSfx('unfold', 'whoosh');
+    if (state.step === 5 && state.p > 0.48) triggerStepSfx('a1', 'pop');
+    if (state.step === 5 && state.p > 0.64) triggerStepSfx('a2', 'pop');
+    if (state.step === 5 && state.p > 0.80) triggerStepSfx('a3', 'pop');
+    if (state.step === 7 && state.p > 0.48) triggerStepSfx('b1', 'pop');
+    if (state.step === 7 && state.p > 0.60) triggerStepSfx('b2', 'pop');
+    if (state.step === 7 && state.p > 0.72) triggerStepSfx('b3', 'pop');
+    if (state.step === 7 && state.p > 0.84) triggerStepSfx('b4', 'pop');
+    if (state.step === 8 && state.p > 0.88) triggerStepSfx('ans', 'ding');
+    if (state.step === 9 && state.p > 0.48) triggerStepSfx('cut', 'whoosh');
+  }
+
+  /* ==========================================================
+   * 11. CONFETTI CELEBRATION
+   * ========================================================== */
+  const confetti = { particles: [], active: false };
+  function launchConfetti() {
+    const canvas = document.getElementById('confettiCanvas');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    confetti.particles = [];
+    const colors = ['#0aa5c9', '#f4711f', '#e8467c', '#eab308', '#22c55e', '#8b5cf6'];
+    for (let i = 0; i < 85; i++) {
+      confetti.particles.push({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 2.8 + Math.random() * 4.2,
+        w: 7 + Math.random() * 6,
+        h: 4 + Math.random() * 5,
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 10,
+        color: colors[i % colors.length]
+      });
+    }
+    confetti.active = true;
+  }
+
+  function tickConfetti() {
+    if (!confetti.active) return;
+    const canvas = document.getElementById('confettiCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = 0;
+    for (const pt of confetti.particles) {
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.vy += 0.05;
+      pt.rot += pt.vrot;
+      if (pt.y < canvas.height + 24) {
+        alive++;
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate((pt.rot * Math.PI) / 180);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(-pt.w / 2, -pt.h / 2, pt.w, pt.h);
+        ctx.restore();
+      }
+    }
+    if (!alive) {
+      confetti.active = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  /* ==========================================================
+   * 12. PRACTICE CHALLENGE HANDLERS
+   * ========================================================== */
+  function openPractice() {
+    stopTTS();
+    state.playing = false;
+    state.practiceOpen = true;
+    state.practiceHint = false;
+    state.practiceSolved = false;
+    state.practiceAnimT = 0;
+
+    document.getElementById('stageWrap').classList.add('hidden');
+    document.getElementById('practiceWrap').classList.add('active');
+    document.getElementById('celebrateBar').classList.remove('active');
+
+    const fb = document.getElementById('practiceFb');
+    fb.textContent = '';
+    const optsEl = document.getElementById('practiceOpts');
+    optsEl.innerHTML = '';
+
+    CONFIG.PRACTICE.options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'p-opt-btn';
+      btn.textContent = opt.text;
+      btn.addEventListener('click', () => {
+        ensureAudio();
+        optsEl.querySelectorAll('.p-opt-btn').forEach(b => b.classList.remove('wrong', 'correct'));
+        if (opt.correct) {
+          btn.classList.add('correct');
+          state.practiceSolved = true;
+          state.practiceAnimT = 0;
+          fb.style.color = '#15803d';
+          fb.textContent = `✓ ${opt.fb}`;
+          playSfx('celebrate');
+          launchConfetti();
+          speakTextSync(opt.fb, null);
+        } else {
+          btn.classList.add('wrong');
+          fb.style.color = '#b91c1c';
+          fb.textContent = `💡 ${opt.fb}`;
+          playSfx('softErr');
+          speakTextSync(opt.fb, null);
+        }
+      });
+      optsEl.appendChild(btn);
+    });
+
+    document.getElementById('practiceHintBtn').textContent = '✏️ 睇草稿提示';
+    renderPracticeSVG();
+    updateUI();
+    speakTextSync(`嚟挑戰一題類似題！${CONFIG.PRACTICE.question}`, null);
+  }
+
+  function closePractice() {
+    if (!state.practiceOpen) return;
+    state.practiceOpen = false;
+    document.getElementById('practiceWrap').classList.remove('active');
+    document.getElementById('stageWrap').classList.remove('hidden');
+    updateUI();
+  }
+
+  /* ==========================================================
+   * 13. PURE rAF MAIN LOOP (ZERO setTimeout / setInterval!)
+   * ========================================================== */
+  function mainLoop(ts) {
+    const dt = state.lastTs ? Math.min(0.08, (ts - state.lastTs) / 1000) : 0;
+    state.lastTs = ts;
+
+    // 1. TTS inter-chunk breath pause & chunk watchdog (pure rAF!)
+    if (!state.ttsStepDone) {
+      if (state.ttsPauseUntil > 0 && ts >= state.ttsPauseUntil) {
+        state.ttsPauseUntil = 0;
+        speakCurrentChunk(state.ttsToken);
+      } else if (state.ttsChunkDeadline > 0 && ts >= state.ttsChunkDeadline) {
+        // Watchdog recovery if Safari silently dropped onend
+        state.ttsChunkDeadline = 0;
+        state.ttsChunkIdx++;
+        if (state.ttsChunkIdx >= state.ttsChunks.length) {
+          finishTTSSequence(state.ttsToken);
+        } else {
+          speakCurrentChunk(state.ttsToken);
+        }
+      }
+    }
+
+    // 2. Interactive Quiz Auto-Advance Watchdog (pure rAF!)
+    if (state.quizActive && state.quizWaitingAdvance && state.quizAdvanceDeadline > 0 && ts >= state.quizAdvanceDeadline) {
+      advanceAfterQuiz();
+    }
+
+    // 3. Practice celebration animation
+    if (state.practiceOpen && state.practiceSolved && state.practiceAnimT < 1) {
+      state.practiceAnimT = Math.min(1, state.practiceAnimT + dt * 1.6);
+      renderPracticeSVG();
+    }
+
+    // 4. Main playback state machine
+    if (state.playing && !state.quizActive && !state.practiceOpen) {
+      const stepObj = CONFIG.STEPS[state.step];
+      const speedObj = CONFIG.SPEEDS[state.speedIdx];
+      const effDuration = stepObj.duration / speedObj.animScale;
+
+      if (state.p < 1) {
+        state.p = Math.min(1, state.p + dt / effDuration);
+        renderAll();
+        const total = CONFIG.STEPS.length;
+        const pct = ((state.step + state.p) / total) * 100;
+        document.getElementById('progFill').style.width = `${Math.min(100, pct).toFixed(1)}%`;
+      } else if (state.ttsStepDone) {
+        // Step animation AND narration both finished
+        if (stepObj.quiz && !state.quizSolved[stepObj.id]) {
+          openInlineQuiz(stepObj);
+        } else if (state.step < CONFIG.STEPS.length - 1) {
+          goToStepSync(state.step + 1, true);
+        } else {
+          // Finished all steps (including Master Intuition)!
+          state.playing = false;
+          if (!state.finishedAll) {
+            state.finishedAll = true;
+            playSfx('celebrate');
+            launchConfetti();
+          }
+          updateUI();
+        }
+      }
+    }
+
+    tickConfetti();
+    requestAnimationFrame(mainLoop);
+  }
+
+  /* ==========================================================
+   * 14. EVENT LISTENERS
+   * ========================================================== */
+  document.getElementById('playBtn').addEventListener('click', () => {
+    ensureAudio();
+    closePractice();
+    if (state.quizActive) {
+      if (state.quizWaitingAdvance) advanceAfterQuiz();
+      return;
+    }
+    if (state.playing) {
+      state.playing = false;
+      stopTTS();
+      updateUI();
+    } else {
+      if (state.finishedAll || (state.step === CONFIG.STEPS.length - 1 && state.p >= 0.99)) {
+        state.quizSolved = {};
+        goToStepSync(0, true);
+      } else {
+        state.playing = true;
+        state.lastTs = performance.now();
+        updateUI();
+        // Speak current step immediately synchronously inside click!
+        speakTextSync(getStepSpeechText(CONFIG.STEPS[state.step]), null);
+      }
+    }
+  });
+
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    ensureAudio();
+    closePractice();
+    if (state.step > 0) {
+      goToStepSync(state.step - 1, true);
+    }
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    ensureAudio();
+    closePractice();
+    if (state.quizActive) {
+      state.quizSolved[CONFIG.STEPS[state.step].id] = true;
+      advanceAfterQuiz();
+      return;
+    }
+    if (state.step < CONFIG.STEPS.length - 1) {
+      goToStepSync(state.step + 1, true);
+    }
+  });
+
+  document.getElementById('replayBtn').addEventListener('click', () => {
+    ensureAudio();
+    closePractice();
+    state.quizSolved = {};
+    goToStepSync(0, true);
+  });
+
+  document.getElementById('speedBtn').addEventListener('click', () => {
+    ensureAudio();
+    state.speedIdx = (state.speedIdx + 1) % CONFIG.SPEEDS.length;
+    const sp = CONFIG.SPEEDS[state.speedIdx];
+    document.getElementById('speedBtn').textContent = sp.label;
+    // Immediately re-read current step synchronously with new speed!
+    if (!state.practiceOpen && !state.quizActive) {
+      speakTextSync(getStepSpeechText(CONFIG.STEPS[state.step]), null);
+    }
+  });
+
+  document.getElementById('muteBtn').addEventListener('click', () => {
+    state.muted = !state.muted;
+    const btn = document.getElementById('muteBtn');
+    btn.textContent = state.muted ? '🔇' : '🔊';
+    btn.classList.toggle('muted', state.muted);
+    if (state.muted) {
+      stopTTS();
+    } else {
+      ensureAudio();
+      if (!state.practiceOpen && !state.quizActive) {
+        speakTextSync(getStepSpeechText(CONFIG.STEPS[state.step]), null);
+      }
+    }
+  });
+
+  document.getElementById('voiceBadge').addEventListener('click', (e) => {
+    e.stopPropagation();
+    updateVoiceBadge();
+    document.getElementById('voiceTip').classList.toggle('open');
+  });
+  document.addEventListener('click', () => {
+    document.getElementById('voiceTip').classList.remove('open');
+  });
+
+  document.getElementById('openChallengeBtn').addEventListener('click', () => {
+    ensureAudio();
+    openPractice();
+  });
+
+  document.getElementById('practiceHintBtn').addEventListener('click', () => {
+    ensureAudio();
+    if (state.practiceSolved) return;
+    state.practiceHint = !state.practiceHint;
+    document.getElementById('practiceHintBtn').textContent = state.practiceHint ? '👁 隱藏草稿提示' : '✏️ 睇草稿提示';
+    renderPracticeSVG();
+  });
+
+  document.getElementById('practiceBackBtn').addEventListener('click', () => {
+    stopTTS();
+    closePractice();
+  });
+
+  // Keyboard shortcuts (desktop)
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      document.getElementById('playBtn').click();
+    } else if (e.code === 'ArrowRight') {
+      document.getElementById('nextBtn').click();
+    } else if (e.code === 'ArrowLeft') {
+      document.getElementById('prevBtn').click();
+    }
+  });
+
+  /* ==========================================================
+   * 15. INIT
+   * ========================================================== */
+  buildPhaseNav();
+  updateVoiceBadge();
+  renderAll();
+  updateUI();
+  requestAnimationFrame(mainLoop);
+})();
+</script>
+</body>
+</html>

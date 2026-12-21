@@ -1,0 +1,2389 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>平面圖形分割視覺動畫｜小一至小二實戰解題</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --accent: #1d4ed8;
+    --accent-soft: #dbeafe;
+    --paper: #fffdf2;
+    --paper-line: #e9e2c8;
+    --orange: #f4711f;
+    --blue: #0aa5c9;
+    --purple: #8d5bd6;
+    --green: #33b26a;
+    --gold: #f0a500;
+    --pink: #e8467c;
+    --border: #dce4f0;
+    --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang HK", "PingFang TC", "Hiragino Sans CNS", "Microsoft JhengHei", sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px 8px;
+    gap: 7px;
+    max-width: 1360px;
+    margin: 0 auto;
+  }
+
+  /* Top Compact Bar */
+  .topbar {
+    flex: 0 0 auto;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px 10px;
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 6px;
+    font-weight: 800; font-size: 15px; color: var(--ink);
+    white-space: nowrap;
+  }
+  .grade-badge {
+    background: #fef3c7; color: #b45309;
+    border: 1px solid #fcd34d;
+    border-radius: 999px;
+    padding: 2px 8px; font-size: 12px; font-weight: 700;
+  }
+  .phases {
+    display: flex; align-items: center; gap: 4px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .phases::-webkit-scrollbar { display: none; }
+  .phase-pill {
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: #475569;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.18s ease;
+    font-family: inherit;
+  }
+  .phase-pill.active {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+    box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25);
+  }
+  .phase-pill.done {
+    background: #ecfdf5;
+    color: #15803d;
+    border-color: #86efac;
+  }
+  .phase-pill.master {
+    border-color: #fde68a;
+    background: #fffbeb;
+    color: #b45309;
+  }
+  .phase-pill.master.active {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #ffffff;
+    border-color: #d97706;
+  }
+
+  .top-tools {
+    display: flex; align-items: center; gap: 5px;
+    flex-shrink: 0;
+  }
+  .tool-btn {
+    height: 32px;
+    padding: 0 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .tool-btn:active { transform: scale(0.96); }
+  .tool-btn.muted { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+  .voice-pill {
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid #86efac;
+    background: #ecfdf5;
+    color: #15803d;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .voice-pill.warn {
+    border-color: #fcd34d;
+    background: #fef3c7;
+    color: #b45309;
+  }
+  .voice-tip {
+    display: none;
+    position: absolute;
+    right: 10px;
+    top: calc(100% + 5px);
+    z-index: 40;
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 13px;
+    line-height: 1.4;
+    padding: 7px 12px;
+    border-radius: 10px;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+    max-width: min(520px, 92vw);
+  }
+  .voice-tip.show { display: block; }
+
+  /* Question Strip */
+  .question-card {
+    flex: 0 0 auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    font-size: 18.5px;
+    line-height: 1.45;
+    font-weight: 600;
+  }
+  .q-num {
+    font-weight: 800; color: var(--accent); margin-right: 2px;
+  }
+  .q-part {
+    display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px;
+  }
+  .q-seg {
+    padding: 1px 4px;
+    border-radius: 6px;
+    transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+  }
+  .q-seg.active {
+    background: #fef08a;
+    color: #0f172a;
+    box-shadow: inset 0 -3px 0 #eab308;
+    font-weight: 800;
+  }
+  .q-blank {
+    display: inline-block;
+    min-width: 58px;
+    border-bottom: 2px solid #334155;
+    text-align: center;
+    color: #1d4ed8;
+    font-weight: 800;
+    padding: 0 4px;
+    line-height: 1.15;
+  }
+
+  /* Main Dual-Track Stage */
+  .stage-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.18fr 0.82fr;
+    gap: 10px;
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+  }
+  .panel.scratch {
+    background: var(--paper);
+    border-color: #e6dbb8;
+  }
+  .panel-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #334155;
+    background: #f8fafc;
+  }
+  .panel.scratch .panel-head {
+    background: #fbf4db;
+    border-bottom-color: #e6dbb8;
+    color: #78350f;
+  }
+  .panel-tag {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .svg-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    position: relative;
+  }
+  .svg-wrap svg {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    display: block;
+  }
+
+  /* Bottom Dock: Subtitle / Inline Quiz + Controls */
+  .bottom-dock {
+    flex: 0 0 auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .narration-area {
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .subtitle-box {
+    flex: 1 1 auto;
+    font-size: 17.5px;
+    line-height: 1.45;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sub-quote {
+    background: #fef9c3;
+    border: 1px solid #fde047;
+    color: #713f12;
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-weight: 800;
+    margin: 0 2px;
+  }
+  .sub-prefix {
+    color: var(--accent);
+    font-weight: 800;
+  }
+  .step-counter {
+    flex: 0 0 auto;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--muted);
+    background: #f1f5f9;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Inline Zero-Overlay Quiz Bar */
+  .quiz-bar {
+    display: none;
+    flex-direction: column;
+    gap: 7px;
+    background: #eff6ff;
+    border: 2px solid #60a5fa;
+    border-radius: 12px;
+    padding: 8px 12px;
+  }
+  .quiz-bar.show { display: flex; }
+  .quiz-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .quiz-q {
+    font-size: 17px;
+    font-weight: 800;
+    color: #1e3a8a;
+  }
+  .quiz-skip {
+    border: 1px solid #93c5fd;
+    background: #ffffff;
+    color: #1d4ed8;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .quiz-skip.ready {
+    background: #16a34a;
+    color: #ffffff;
+    border-color: #15803d;
+    box-shadow: 0 2px 8px rgba(22, 163, 74, 0.35);
+  }
+  .quiz-opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .quiz-opt {
+    flex: 1 1 180px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 2px solid #bfdbfe;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 16.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.12s, border-color 0.15s, background 0.15s;
+  }
+  .quiz-opt:active { transform: scale(0.98); }
+  .quiz-opt.correct {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+  .quiz-opt.wrong {
+    background: #fee2e2;
+    border-color: #ef4444;
+    color: #991b1b;
+  }
+  .quiz-fb {
+    font-size: 15.5px;
+    font-weight: 700;
+    min-height: 20px;
+    display: none;
+  }
+  .quiz-fb.show { display: block; }
+  .quiz-fb.ok { color: #15803d; }
+  .quiz-fb.err { color: #b91c1c; }
+
+  /* Controls Row */
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ctrl-group {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ctrl-btn {
+    min-width: 46px;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .ctrl-btn:active { transform: scale(0.96); }
+  .ctrl-btn.primary {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+    min-width: 112px;
+    box-shadow: 0 3px 10px rgba(29, 78, 216, 0.28);
+  }
+  .ctrl-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .mantra-pill {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: #fef3c7;
+    border: 1.5px solid #f59e0b;
+    color: #92400e;
+    border-radius: 10px;
+    padding: 5px 12px;
+    font-size: 14.5px;
+    font-weight: 800;
+  }
+  .mantra-pill.show { display: inline-flex; }
+  .challenge-btn {
+    display: none;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    color: #ffffff;
+    font-size: 15.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 3px 12px rgba(139, 92, 246, 0.32);
+  }
+  .challenge-btn.show { display: inline-flex; align-items: center; gap: 6px; }
+  .kbd-hint {
+    font-size: 12px; color: var(--muted); font-weight: 600;
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .kbd-hint { display: none; }
+  }
+
+  /* Challenge Drawer (Inline Full-Area Replacement, clean & scrollable if needed) */
+  .challenge-view {
+    display: none;
+    flex: 1 1 auto;
+    min-height: 0;
+    background: var(--card);
+    border: 2px solid #c4b5fd;
+    border-radius: 14px;
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
+  .challenge-view.show { display: flex; }
+  .ch-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .ch-title {
+    font-size: 19px; font-weight: 900; color: #5b21b6;
+  }
+  .ch-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 14px;
+    align-items: center;
+  }
+  .ch-svg-card {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px;
+    height: 100%;
+    max-height: 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .ch-svg-card svg {
+    width: 100%; height: 100%; max-height: 270px;
+  }
+  .ch-right {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .ch-qtext {
+    font-size: 18px; font-weight: 800; line-height: 1.5; color: var(--ink);
+  }
+  .ch-hint-btn {
+    align-self: flex-start;
+    border: 1.5px dashed #d97706;
+    background: #fffbeb;
+    color: #92400e;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 14.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .ch-sketch-box {
+    display: none;
+    background: var(--paper);
+    border: 1.5px solid #e6dbb8;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 16px;
+    font-weight: 800;
+    color: #78350f;
+  }
+  .ch-sketch-box.show { display: block; }
+  .ch-opts {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .ch-opt {
+    min-height: 46px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 2px solid #cbd5e1;
+    background: #ffffff;
+    font-size: 16.5px;
+    font-weight: 800;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+  }
+  .ch-opt.correct { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .ch-opt.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+  .ch-fb {
+    font-size: 16px; font-weight: 800; line-height: 1.45; min-height: 24px;
+  }
+  .ch-fb.ok { color: #15803d; }
+  .ch-fb.err { color: #b91c1c; }
+
+  /* Confetti Canvas */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+  }
+
+  /* Portrait / Narrow Fallback */
+  @media (max-width: 820px) {
+    html, body { height: auto; min-height: 100dvh; overflow-y: auto; }
+    .app { height: auto; min-height: 100dvh; }
+    .stage-grid { grid-template-columns: 1fr; }
+    .panel { min-height: 260px; }
+    .ch-body { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app" id="appRoot">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span>✂️ 平面圖形分割</span>
+      <span class="grade-badge">小一至小二</span>
+    </div>
+    <nav class="phases" id="phaseNav" aria-label="解題階段"></nav>
+    <div class="top-tools">
+      <button class="tool-btn" id="btnSpeed" title="切換語速">🐢 0.75x 適中</button>
+      <button class="tool-btn" id="btnMute" title="開關聲音">🔊 有聲</button>
+      <button class="voice-pill warn" id="btnVoiceStatus" title="粵語聲線狀態">⚠️ 下載粵語</button>
+    </div>
+    <div class="voice-tip" id="voiceTip"></div>
+  </header>
+
+  <!-- Question Strip (Exact Verbatim Chinese Text) -->
+  <section class="question-card" id="questionCard" aria-label="原題文字">
+    <span class="q-num">2)</span>
+    <span class="q-part">
+      <span class="q-seg" data-seg="q1">(a) 上圖是一個 <span class="q-blank" id="qBlankA">&nbsp;</span> 形。</span>
+    </span>
+    <span class="q-part">
+      <span class="q-seg" data-seg="q2">(b) 沿著虛線把右面的圖形剪開後，</span>
+      <span class="q-seg" data-seg="q3">可得到兩個 <span class="q-blank" id="qBlankB1">&nbsp;</span> 形</span>
+      <span class="q-seg" data-seg="q4">和一個 <span class="q-blank" id="qBlankB2">&nbsp;</span> 形。</span>
+    </span>
+  </section>
+
+  <!-- Main Dual-Track Stage -->
+  <main class="stage-grid" id="mainStage">
+    <!-- Track A: Concrete Visual Stage -->
+    <section class="panel" aria-label="具象動畫舞台">
+      <div class="panel-head">
+        <span>🎨 具象動畫舞台（睇清剪開過程）</span>
+        <span class="panel-tag" id="trackATag">原題附圖</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgStage" viewBox="0 0 440 310" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </section>
+
+    <!-- Track B: Exam Pencil Scratchpad -->
+    <section class="panel scratch" aria-label="實戰鉛筆算草紙">
+      <div class="panel-head">
+        <span>✏️ 實戰鉛筆算草紙（考場速記）</span>
+        <span class="panel-tag">一支鉛筆搞掂</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="svgScratch" viewBox="0 0 340 310" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </section>
+  </main>
+
+  <!-- Challenge View (Hidden until clicked) -->
+  <section class="challenge-view" id="challengeView" aria-label="挑戰類似題">
+    <div class="ch-header">
+      <div class="ch-title">🎯 實戰類似題：考場冇剪刀，靠自己點尖角試下！</div>
+      <button class="ctrl-btn" id="btnBackMain">← 返回主教學</button>
+    </div>
+    <div class="ch-body">
+      <div class="ch-svg-card">
+        <svg id="svgChallenge" viewBox="0 0 340 260" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div class="ch-right">
+        <div class="ch-qtext">
+          左圖是一個<b>正方形</b>。沿著虛線把圖形剪開後，可得到哪幾個圖形？
+        </div>
+        <button class="ch-hint-btn" id="btnChHint">✏️ 睇草稿提示（安全符號速記）</button>
+        <div class="ch-sketch-box" id="chSketchBox">
+          算草速記：點出每塊尖角 → 左下 <b>A</b>：3 點 → △ ｜ 右下 <b>B</b>：3 點 → △ ｜ 右上 <b>E</b>：4 點 → 四邊形！<br>
+          框起同類：[ △ △ ] 上寫 <b>2</b>，[ ⏢ ] 上寫 <b>1</b>
+        </div>
+        <div class="ch-opts" id="chOpts">
+          <button class="ch-opt" data-ch="0">A. 兩個三角形和一個四邊形</button>
+          <button class="ch-opt" data-ch="1">B. 三個三角形</button>
+          <button class="ch-opt" data-ch="2">C. 一個三角形和兩個四邊形</button>
+        </div>
+        <div class="ch-fb" id="chFb"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom Dock -->
+  <footer class="bottom-dock" id="bottomDock">
+    <!-- Normal Narration Bar -->
+    <div class="narration-area" id="narrationArea">
+      <div class="subtitle-box" id="subtitleBox"></div>
+      <div class="step-counter" id="stepCounter">第 1 / 11 步</div>
+    </div>
+
+    <!-- Inline Zero-Overlay Quiz Bar -->
+    <div class="quiz-bar" id="quizBar">
+      <div class="quiz-top">
+        <div class="quiz-q" id="quizQ"></div>
+        <button class="quiz-skip" id="btnQuizSkip">跳過／繼續 ▶</button>
+      </div>
+      <div class="quiz-opts" id="quizOpts"></div>
+      <div class="quiz-fb" id="quizFb"></div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-row">
+      <div class="ctrl-group">
+        <button class="ctrl-btn" id="btnPrev" title="上一步">⏮ 上一步</button>
+        <button class="ctrl-btn primary" id="btnPlay" title="播放或暫停">▶ 播放</button>
+        <button class="ctrl-btn" id="btnNext" title="下一步">下一步 ⏭</button>
+        <button class="ctrl-btn" id="btnReplay" title="重播">🔄 重播</button>
+      </div>
+      <div class="mantra-pill" id="mantraPill">💡 考場口訣：先睇外框、再點尖角；3 邊三角、4 邊四邊！</div>
+      <div class="ctrl-group">
+        <span class="kbd-hint">空白鍵 播放/暫停 ｜ ← → 切換步驟</span>
+        <button class="challenge-btn" id="btnChallenge">🎯 挑戰類似題</button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+   * 1. 集中 CONFIG 區
+   * ========================================================= */
+  const CONFIG = {
+    COLORS: {
+      palette: ['#f4711f', '#0aa5c9', '#8d5bd6', '#33b26a', '#f0a500', '#e8467c'],
+      A: '#f4711f',
+      B: '#0aa5c9',
+      E: '#8d5bd6',
+      outer: '#33b26a',
+      gold: '#f0a500',
+      pen: '#1d4ed8'
+    },
+    SPEEDS: [
+      { id: '0.6x',  label: '🐌 0.6x 超慢', mult: 0.60, stdRate: 0.60, iosRate: 0.45, pauseMs: 450 },
+      { id: '0.75x', label: '🐢 0.75x 適中', mult: 0.75, stdRate: 0.75, iosRate: 0.62, pauseMs: 250 },
+      { id: '1.0x',  label: '🚶 1.0x 正常', mult: 1.00, stdRate: 1.00, iosRate: 0.92, pauseMs: 0 },
+      { id: '1.2x',  label: '🏃 1.2x 較快', mult: 1.20, stdRate: 1.20, iosRate: 1.15, pauseMs: 0 }
+    ],
+    DEFAULT_SPEED_IDX: 1, // 0.75x
+    HETERO_MAP: [
+      ['第一名', '第一明'],
+      ['第二名', '第二明'],
+      ['第幾名', '第幾明'],
+      ['最後一名', '最後一明'],
+      ['一排', '一牌'],
+      ['數一數', '嫂一嫂'],
+      ['數吓', '嫂吓'],
+      ['數下', '嫂下'],
+      ['數實', '嫂實'],
+      ['數清', '嫂清'],
+      ['數真', '嫂真'],
+      ['數埋', '嫂埋'],
+      ['數多', '嫂多'],
+      ['秒數', '秒嫂'],
+      ['畫一畫', '劃一劃'],
+      ['畫出', '劃出'],
+      ['畫個', '劃個'],
+      ['重疊', '崇疊']
+    ],
+    PHASES: [
+      { id: 'p0', label: '1. 審題', startStep: 0 },
+      { id: 'p1', label: '2. 解 (a)', startStep: 1 },
+      { id: 'p2', label: '3. 剪開', startStep: 3 },
+      { id: 'p3', label: '4. 數邊填答', startStep: 4 },
+      { id: 'p4', label: '✨ 高手思維', startStep: 9, isMaster: true }
+    ],
+    // Geometry of the rectangle matching 138571.jpg closely
+    // TL(72, 42), TR(368, 42), BR(368, 162), BL(72, 162) -> W=296, H=120
+    // Bcut(202, 162) (~44% from left), Tcut(298, 42) (~76.4% from left)
+    GEO: {
+      TL: [72, 42],
+      TR: [368, 42],
+      BR: [368, 162],
+      BL: [72, 162],
+      Bcut: [202, 162],
+      Tcut: [298, 42]
+    },
+    STEPS: [
+      {
+        phase: 0,
+        dur: 2800,
+        segs: [],
+        tag: '原題附圖',
+        subHtml: '準備好未？一齊由頭睇清楚呢條平面圖形題，再用一支鉛筆搞掂佢！',
+        tts: '準備好未？一齊由頭睇清楚呢條平面圖形題，再用一支鉛筆搞掂佢！'
+      },
+      {
+        phase: 1,
+        dur: 4200,
+        segs: ['q1'],
+        tag: '睇外框：4 條直線邊',
+        subHtml: '<span class="sub-prefix">題目問：</span><span class="sub-quote">「上圖是一個 ______ 形。」</span>先唔理入面虛線，數吓最出面大框有 1、2、3、4 條直線邊！',
+        tts: '題目問：上圖是一個空格形。先唔理入面虛線，數吓最出面大框有 1、2、3、4 條直線邊！'
+      },
+      {
+        phase: 1,
+        dur: 4200,
+        segs: ['q1'],
+        tag: '(a) 答案：長方形',
+        subHtml: '4 隻角都方方正正，上下長、左右短，所以係長方形！即刻填上「長方」。',
+        tts: '4 隻角都方方正正，上下長、左右短，所以係長方形！即刻填上長方。'
+      },
+      {
+        phase: 2,
+        dur: 4600,
+        segs: ['q2'],
+        tag: '沿虛線剪成 3 塊',
+        subHtml: '<span class="sub-prefix">題目話：</span><span class="sub-quote">「沿著虛線把右面的圖形剪開後，」</span>剪刀先剪左虛線、再剪右虛線，分成 A、B、E 三塊！',
+        tts: '題目話：沿著虛線把右面的圖形剪開後，剪刀先剪左虛線、再剪右虛線，分成 A、B、E 三塊！'
+      },
+      {
+        phase: 3,
+        dur: 4400,
+        segs: ['q3'],
+        tag: '檢查第 1 塊 A',
+        subHtml: '<span class="sub-prefix">題目話：</span><span class="sub-quote">「可得到兩個 ______ 形」</span>先睇左邊橙色 A 塊，沿周圍數：1、2、3 條邊，係三角形！',
+        tts: '題目話：可得到兩個空格形。先睇左邊橙色 A 塊，沿周圍數：1、2、3 條邊，係三角形！'
+      },
+      {
+        phase: 3,
+        dur: 3400,
+        segs: ['q3'],
+        tag: '估一估中間 B 塊',
+        subHtml: '再睇中間藍色 B 塊！用眼數一數佢周圍有幾多條直線邊，估吓係乜嘢形？',
+        tts: '再睇中間藍色 B 塊！用眼數一數佢周圍有幾多條直線邊，估吓係乜嘢形？',
+        quiz: {
+          q: '🤔 停一停，估一估：中間藍色 B 塊有幾多條直線邊？係乜嘢形？',
+          opts: [
+            { text: '3 條邊，係三角形', correct: true, fb: '啱晒！上面一條、左斜一條、右斜一條，啱啱好 3 條直線邊，又係三角形！' },
+            { text: '4 條邊，係四邊形', correct: false, fb: '再數真啲呀！兩條虛線喺下面連埋一點，加埋上面嗰條，得 3 條邊咋，再揀一次！' },
+            { text: '2 條邊，唔係圖形', correct: false, fb: '唔止 2 條呀！記住數埋最上面嗰條平邊，再數多次試吓！' }
+          ]
+        }
+      },
+      {
+        phase: 3,
+        dur: 4200,
+        segs: ['q3'],
+        tag: '2 個三角形！',
+        subHtml: '1、2、3，藍色 B 塊都係三角形！草稿框起 2 個三角形寫個 2 字，橫線填「三角」！',
+        tts: '1、2、3，藍色 B 塊都係三角形！草稿框起 2 個三角形寫個 2 字，橫線填三角！'
+      },
+      {
+        phase: 3,
+        dur: 3600,
+        segs: ['q4'],
+        tag: '小心睇右邊 E 塊！',
+        subHtml: '<span class="sub-prefix">題目再問：</span><span class="sub-quote">「和一個 ______ 形。」</span>留意右邊虛線冇去到右上角，估吓紫色 E 塊有幾多條邊？',
+        tts: '題目再問：和一個空格形。留意右邊虛線冇去到右上角，估吓紫色 E 塊有幾多條邊？',
+        quiz: {
+          q: '🤔 停一停，估一估：右邊紫色 E 塊一共有幾多條直線邊？',
+          opts: [
+            { text: '3 條邊，係三角形', correct: false, fb: '好易睇漏眼呀！睇真啲右上角上面仲有一小段平邊，唔係尖角嚟㗎，再數多次！' },
+            { text: '4 條邊，係四邊形', correct: true, fb: '叻晒！冇俾佢呃到！上邊、右邊、下邊加左斜邊，一共 4 條直線邊，係四邊形！' },
+            { text: '5 條邊，係五邊形', correct: false, fb: '數多咗一條啦！右邊企直嗰條只係 1 條邊，再數多次試吓！' }
+          ]
+        }
+      },
+      {
+        phase: 3,
+        dur: 4600,
+        segs: ['q4'],
+        tag: '(b) 答案完成！',
+        subHtml: '數實佢：上邊 1、右邊 2、下邊 3、斜邊 4！草稿框起寫個 1 字，橫線填「四邊」！',
+        tts: '數實佢：上邊 1、右邊 2、下邊 3、斜邊 4！草稿框起寫個 1 字，橫線填四邊！'
+      },
+      {
+        phase: 4,
+        dur: 5000,
+        segs: ['q2', 'q3', 'q4'],
+        tag: '✨ 高手思維：點尖角秒殺',
+        subHtml: '✨ 高手秘技：考試唔可以剪卷，只要點出每塊尖角！3 粒點係三角形；右邊多咗右上角變 4 粒點，一秒知係四邊形！',
+        tts: '高手秘技：考試唔可以剪卷，只要點出每塊尖角！3 粒點係三角形；右邊多咗右上角變 4 粒點，一秒知係四邊形！'
+      },
+      {
+        phase: 4,
+        dur: 5200,
+        segs: ['q1', 'q2', 'q3', 'q4'],
+        tag: '✨ 彩蛋：火車軌＝梯形',
+        subHtml: '✨ 進階小秘密：紫色四邊形上下兩條邊好似火車軌平排唔相撞，高年級仲會叫佢做「梯形」！全部完成，叻晒！',
+        tts: '進階小秘密：紫色四邊形上下兩條邊好似火車軌平排唔相撞，高年級仲會叫佢做梯形！全部完成，叻晒！',
+        celebrate: true
+      }
+    ]
+  };
+
+  /* =========================================================
+   * 2. iPad Safari 100% 鎖死香港粵語 TTS 引擎
+   * ========================================================= */
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  let cachedHKVoice = null;
+  let activeUtterances = [];
+
+  function pickHKVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return cachedHKVoice;
+
+    const hkPool = voices.filter(v => {
+      const lang = v.lang || '';
+      const name = v.name || '';
+      if (/zh[-_](CN|TW|SG)|cmn/i.test(lang)) return false;
+      if (/mandarin|putonghua|tingting|meijia|普通話|國語/i.test(name)) return false;
+      return true;
+    });
+
+    const found =
+      hkPool.find(v => /^zh[-_](Hant[-_])?HK$/i.test(v.lang || '') &&
+                       /sin[-_ ]?ji|善怡|siri|ting|tracy|hiugaai|hiumaan|yue|cantonese|香港/i.test(v.name || '')) ||
+      hkPool.find(v => /^zh[-_](Hant[-_])?HK$/i.test(v.lang || '')) ||
+      hkPool.find(v => /yue/i.test(v.lang || '')) ||
+      hkPool.find(v => /sin[-_ ]?ji|善怡|tracy|hiugaai|hiumaan|hong\s*kong|cantonese|粵|廣東/i.test(v.name || '')) ||
+      null;
+
+    cachedHKVoice = found;
+    return cachedHKVoice;
+  }
+
+  function cleanForTTS(raw) {
+    let s = String(raw || '');
+    // Strip emojis, boxes, bars, arrows
+    s = s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}△□◇☆⏢✏️🎨🎯✨🤔💡🔊🔇🐌🐢🚶🏃✓⚠️→←▶⏸⏮⏭🔄|｜\[\]]/gu, ' ');
+    s = s.replace(/_{2,}/g, '空格');
+    s = s.replace(/[−\-]/g, '減').replace(/\+/g, '加').replace(/×/g, '乘').replace(/÷/g, '除').replace(/=/g, '等於');
+    // Protect ordinals first (no lookbehind for full iPad Safari compatibility)
+    s = s.replace(/第\s*2/g, '第二');
+    // Standalone 2 + Cantonese measure words -> 兩
+    s = s.replace(/(^|[^0-9第])2(\s*)(個|隻|位|支|粒|罐|塊|把|條|根|顆|份|組|邊|排|箱|瓶|杯|張|本|件|架|輛|棵|朵|次|倍|元|角|毫|蚊|枚|筆|段|對|疊)/g, '$1兩$3');
+    // Apply heteronym map
+    for (const [k, v] of CONFIG.HETERO_MAP) {
+      s = s.split(k).join(v);
+    }
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  function splitIntoChunks(text, speedMult) {
+    const cleaned = cleanForTTS(text);
+    if (!cleaned) return [];
+    if (speedMult > 0.75) return [cleaned];
+    const parts = cleaned.split(/([，。！？；：、])/).filter(Boolean);
+    const chunks = [];
+    let buf = '';
+    for (const part of parts) {
+      buf += part;
+      if (/[，。！？；：]/.test(part) && buf.trim().length >= 3) {
+        chunks.push(buf.trim());
+        buf = '';
+      }
+    }
+    if (buf.trim()) chunks.push(buf.trim());
+    return chunks.length ? chunks : [cleaned];
+  }
+
+  /* =========================================================
+   * 3. Web Audio 柔和音效合成
+   * ========================================================= */
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+  function playTone(type) {
+    if (state.muted) return;
+    try {
+      ensureAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      if (type === 'pop') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now); osc.stop(now + 0.11);
+      } else if (type === 'snip') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.09);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now); osc.stop(now + 0.11);
+      } else if (type === 'ding') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.setValueAtTime(880, now + 0.09);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.start(now); osc.stop(now + 0.3);
+      } else if (type === 'err') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.linearRampToValueAtTime(240, now + 0.15);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.start(now); osc.stop(now + 0.19);
+      } else if (type === 'celebrate') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now + i * 0.09);
+          g.gain.setValueAtTime(0.08, now + i * 0.09);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.42);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.44);
+        });
+      }
+    } catch (e) {}
+  }
+
+  /* =========================================================
+   * 4. 狀態與 rAF 主迴圈（純 rAF 狀態機）
+   * ========================================================= */
+  const state = {
+    stepIdx: 0,
+    p: 0,
+    playing: false,
+    muted: false,
+    speedIdx: CONFIG.DEFAULT_SPEED_IDX,
+    lastFrameTs: 0,
+    quizActive: false,
+    quizSolved: false,
+    quizStepCleared: {},
+    quizAdvanceDeadline: 0,
+    quizAdvancing: false,
+    // TTS chunk queue managed cleanly via rAF
+    ttsSessionId: 0,
+    ttsChunks: [],
+    ttsChunkIdx: 0,
+    ttsSpeaking: false,
+    ttsWaitPauseUntil: 0,
+    ttsWatchdogUntil: 0,
+    ttsDone: true,
+    ttsActiveUtterance: null,
+    ttsOnComplete: null,
+    // Confetti particles
+    confetti: [],
+    celebratedStep: -1,
+    // Challenge state
+    inChallenge: false,
+    chHintShown: false,
+    chSolved: false,
+    chRevealP: 0
+  };
+
+  function currentSpeed() {
+    return CONFIG.SPEEDS[state.speedIdx];
+  }
+
+  function stopTTS() {
+    state.ttsSessionId++;
+    state.ttsChunks = [];
+    state.ttsChunkIdx = 0;
+    state.ttsSpeaking = false;
+    state.ttsWaitPauseUntil = 0;
+    state.ttsWatchdogUntil = 0;
+    state.ttsDone = true;
+    state.ttsOnComplete = null;
+    state.ttsActiveUtterance = null;
+    if ('speechSynthesis' in window) {
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+  }
+
+  function speakCurrentChunk(sessionId) {
+    if (sessionId !== state.ttsSessionId) return;
+    if (state.muted || !('speechSynthesis' in window)) {
+      state.ttsSpeaking = false;
+      state.ttsDone = true;
+      const cb = state.ttsOnComplete;
+      state.ttsOnComplete = null;
+      if (cb) cb();
+      return;
+    }
+    const chunk = state.ttsChunks[state.ttsChunkIdx];
+    if (!chunk) {
+      state.ttsSpeaking = false;
+      state.ttsDone = true;
+      const cb = state.ttsOnComplete;
+      state.ttsOnComplete = null;
+      if (cb) cb();
+      return;
+    }
+
+    const speedObj = currentSpeed();
+    const voice = pickHKVoice();
+    updateVoiceBadge();
+
+    const u = new SpeechSynthesisUtterance(chunk);
+    // Strict property order required for iPad Safari Cantonese lock
+    u.lang = voice ? (voice.lang || 'zh-HK') : 'zh-HK';
+    if (voice) u.voice = voice;
+    u.rate = isIOS ? speedObj.iosRate : speedObj.stdRate;
+    u.pitch = 1.02;
+    u.volume = 1.0;
+
+    state.ttsActiveUtterance = u;
+    activeUtterances.push(u);
+    if (activeUtterances.length > 8) activeUtterances.shift();
+
+    state.ttsSpeaking = true;
+    state.ttsDone = false;
+
+    const estMs = Math.max(1500, (chunk.length * 360) / speedObj.mult + 1400);
+    state.ttsWatchdogUntil = performance.now() + estMs;
+
+    const handleChunkFinished = () => {
+      if (sessionId !== state.ttsSessionId) return;
+      state.ttsSpeaking = false;
+      state.ttsWatchdogUntil = 0;
+      state.ttsChunkIdx++;
+      if (state.ttsChunkIdx < state.ttsChunks.length) {
+        if (speedObj.pauseMs > 0) {
+          state.ttsWaitPauseUntil = performance.now() + speedObj.pauseMs;
+        } else {
+          speakCurrentChunk(sessionId);
+        }
+      } else {
+        state.ttsDone = true;
+        state.ttsActiveUtterance = null;
+        const cb = state.ttsOnComplete;
+        state.ttsOnComplete = null;
+        if (cb) cb();
+      }
+    };
+
+    u.onend = handleChunkFinished;
+    u.onerror = handleChunkFinished;
+
+    try {
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      handleChunkFinished();
+    }
+  }
+
+  // Synchronously starts chunk 0 inside user gesture stack!
+  function speakText(text, onComplete) {
+    stopTTS();
+    if (state.muted || !('speechSynthesis' in window)) {
+      state.ttsDone = true;
+      if (onComplete) onComplete();
+      return;
+    }
+    const sid = ++state.ttsSessionId;
+    const speedObj = currentSpeed();
+    state.ttsChunks = splitIntoChunks(text, speedObj.mult);
+    state.ttsChunkIdx = 0;
+    state.ttsOnComplete = onComplete || null;
+    if (!state.ttsChunks.length) {
+      state.ttsDone = true;
+      if (onComplete) onComplete();
+      return;
+    }
+    speakCurrentChunk(sid);
+  }
+
+  /* =========================================================
+   * 5. SVG 輔助與純函數渲染
+   * ========================================================= */
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
+  const clamp01 = x => Math.max(0, Math.min(1, x));
+  const easeOut = t => 1 - Math.pow(1 - clamp01(t), 3);
+  const easeInOut = t => {
+    const x = clamp01(t);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  };
+  const subP = (p, a, b) => clamp01((p - a) / Math.max(0.0001, b - a));
+
+  // Pure function 3-pulse flash curve: returns fill opacity (0..1)
+  function flashAlpha(p, start, end, baseTint) {
+    if (p < start) return 0;
+    if (p >= end) return baseTint;
+    const t = (p - start) / (end - start); // 0..1 -> 3 pulses
+    const wave = Math.abs(Math.sin(t * Math.PI * 3));
+    return baseTint + (0.48 - baseTint) * wave;
+  }
+
+  function polyPts(pts, dx = 0, dy = 0) {
+    return pts.map(([x, y]) => `${(x + dx).toFixed(1)},${(y + dy).toFixed(1)}`).join(' ');
+  }
+
+  function ptAlongSeg(p1, p2, t) {
+    return [lerp(p1[0], p2[0], t), lerp(p1[1], p2[1], t)];
+  }
+
+  function segMid(p1, p2, offX = 0, offY = 0) {
+    return [(p1[0] + p2[0]) / 2 + offX, (p1[1] + p2[1]) / 2 + offY];
+  }
+
+  function segLen(p1, p2) {
+    return Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+  }
+
+  // Piece definitions from GEO
+  const G = CONFIG.GEO;
+  const PIECE_A = [G.TL, G.BL, G.Bcut];               // Left triangle (3 sides)
+  const PIECE_B = [G.TL, G.Bcut, G.Tcut];             // Middle triangle (3 sides)
+  const PIECE_E = [G.Tcut, G.TR, G.BR, G.Bcut];       // Right quadrilateral / trapezium (4 sides)
+
+  // Separation offsets when cut open
+  const SEP_A = [-26, 8];
+  const SEP_B = [0, -14];
+  const SEP_E = [26, 8];
+
+  function renderStageA(stepIdx, p) {
+    const svg = document.getElementById('svgStage');
+    let out = '';
+
+    // Defs for crisp markers & glow
+    out += `<defs>
+      <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+        <feDropShadow dx="0" dy="0" stdDeviation="3.2" flood-color="#1d4ed8" flood-opacity="0.45"/>
+      </filter>
+      <filter id="goldGlow" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#f0a500" flood-opacity="0.7"/>
+      </filter>
+    </defs>`;
+
+    // Subtle paper mat background inside Track A
+    out += `<rect x="8" y="6" width="424" height="298" rx="12" fill="#fcfdff" stroke="#e2e8f0" stroke-width="1"/>`;
+
+    // Determine separation factor (0 = intact, 1 = separated)
+    let sep = 0;
+    if (stepIdx === 3) {
+      sep = easeInOut(subP(p, 0.56, 0.92));
+    } else if (stepIdx >= 4 && stepIdx <= 8) {
+      sep = 1;
+    } else if (stepIdx === 9) {
+      // Smoothly bring pieces back together for "exam paper uncut" vertex dot trick!
+      sep = 1 - easeInOut(subP(p, 0.0, 0.25));
+    } else if (stepIdx >= 10) {
+      sep = 0.22; // Slight gentle showcase separation
+    }
+
+    const bounceA = (stepIdx === 4 && p >= 0.66) ? -5 * Math.sin(subP(p, 0.66, 0.96) * Math.PI) : 0;
+    const bounceB = (stepIdx === 6 && p >= 0.54 && p <= 0.77) ? -5 * Math.sin(subP(p, 0.54, 0.77) * Math.PI) : 0;
+    const bounceE = (stepIdx === 8 && p >= 0.54 && p <= 0.77) ? -5 * Math.sin(subP(p, 0.54, 0.77) * Math.PI) : 0;
+    const dxA = SEP_A[0] * sep, dyA = SEP_A[1] * sep + bounceA;
+    const dxB = SEP_B[0] * sep, dyB = SEP_B[1] * sep + bounceB;
+    const dxE = SEP_E[0] * sep, dyE = SEP_E[1] * sep + bounceE;
+
+    // Pen guide tracker (only one blue dot active across Track A / Track B)
+    let penA = null;
+
+    // 1. Original Outer Rectangle & Dashed Lines (Steps 0..3 early)
+    if (stepIdx <= 2) {
+      let fillOp = 0;
+      let strokeCol = '#1e293b';
+      let strokeW = 2.2;
+      if (stepIdx === 1) {
+        fillOp = flashAlpha(p, 0.05, 0.45, 0.10);
+        strokeCol = CONFIG.COLORS.outer;
+        strokeW = 3.2;
+      } else if (stepIdx === 2) {
+        fillOp = 0.08;
+        strokeCol = '#1e293b';
+      }
+      out += `<rect x="${G.TL[0]}" y="${G.TL[1]}" width="${G.TR[0] - G.TL[0]}" height="${G.BL[1] - G.TL[1]}"
+              fill="${CONFIG.COLORS.outer}" fill-opacity="${fillOp.toFixed(3)}"
+              stroke="${strokeCol}" stroke-width="${strokeW}" />`;
+
+      // Dashed internal lines (always faithfully shown as in original photo)
+      out += `<line x1="${G.TL[0]}" y1="${G.TL[1]}" x2="${G.Bcut[0]}" y2="${G.Bcut[1]}"
+              stroke="#334155" stroke-width="2" stroke-dasharray="7 5"/>`;
+      out += `<line x1="${G.Bcut[0]}" y1="${G.Bcut[1]}" x2="${G.Tcut[0]}" y2="${G.Tcut[1]}"
+              stroke="#334155" stroke-width="2" stroke-dasharray="7 5"/>`;
+
+      // Original Scissors icon below Bcut (resting)
+      out += drawScissors(G.Bcut[0] - 8, G.Bcut[1] + 24, -18, 0.25);
+
+      // Step 1: Trace 4 outer edges + pop 1, 2, 3, 4 single-circle badges
+      if (stepIdx === 1) {
+        const edges = [
+          [G.TL, G.TR, 0, -14],
+          [G.TR, G.BR, 16, 0],
+          [G.BR, G.BL, 0, 16],
+          [G.BL, G.TL, -16, 0]
+        ];
+        const traceP = subP(p, 0.25, 0.68);
+        edges.forEach((e, idx) => {
+          const ep = subP(traceP, idx * 0.25, (idx + 1) * 0.25);
+          if (ep > 0) {
+            const cur = ptAlongSeg(e[0], e[1], ep);
+            out += `<line x1="${e[0][0]}" y1="${e[0][1]}" x2="${cur[0]}" y2="${cur[1]}"
+                    stroke="${CONFIG.COLORS.outer}" stroke-width="4.5" stroke-linecap="round"/>`;
+            if (ep < 1) penA = cur;
+            if (ep >= 0.85) {
+              const m = segMid(e[0], e[1], e[2], e[3]);
+              out += drawBadge(m[0], m[1], idx + 1, CONFIG.COLORS.outer, easeOut(subP(ep, 0.85, 1)));
+            }
+          }
+        });
+      }
+
+      // Step 2: Highlight Long vs Short sides + 4 right angles
+      if (stepIdx === 2) {
+        const glowT = easeOut(subP(p, 0.05, 0.45));
+        const pulse = 0.5 + 0.5 * Math.sin(p * Math.PI * 4);
+        // Top & Bottom (Long - Gold)
+        out += `<line x1="${G.TL[0]}" y1="${G.TL[1]}" x2="${G.TR[0]}" y2="${G.TR[1]}"
+                stroke="${CONFIG.COLORS.gold}" stroke-width="${(3.5 + 1.5 * pulse).toFixed(1)}" stroke-opacity="${glowT}"/>`;
+        out += `<line x1="${G.BL[0]}" y1="${G.BL[1]}" x2="${G.BR[0]}" y2="${G.BR[1]}"
+                stroke="${CONFIG.COLORS.gold}" stroke-width="${(3.5 + 1.5 * pulse).toFixed(1)}" stroke-opacity="${glowT}"/>`;
+        // Left & Right (Short - Blue)
+        out += `<line x1="${G.TL[0]}" y1="${G.TL[1]}" x2="${G.BL[0]}" y2="${G.BL[1]}"
+                stroke="${CONFIG.COLORS.blue}" stroke-width="4" stroke-opacity="${glowT}"/>`;
+        out += `<line x1="${G.TR[0]}" y1="${G.TR[1]}" x2="${G.BR[0]}" y2="${G.BR[1]}"
+                stroke="${CONFIG.COLORS.blue}" stroke-width="4" stroke-opacity="${glowT}"/>`;
+        // 4 small right-angle corner boxes
+        const sz = 11;
+        out += `<g stroke="#15803d" stroke-width="2" fill="none" opacity="${glowT}">
+          <path d="M${G.TL[0] + sz},${G.TL[1]} v${sz} h-${sz}"/>
+          <path d="M${G.TR[0] - sz},${G.TR[1]} v${sz} h${sz}"/>
+          <path d="M${G.BL[0] + sz},${G.BL[1]} v-${sz} h-${sz}"/>
+          <path d="M${G.BR[0] - sz},${G.BR[1]} v-${sz} h${sz}"/>
+        </g>`;
+        // Labels "長" & "短"
+        out += `<g font-size="14" font-weight="800" text-anchor="middle" opacity="${glowT}">
+          <rect x="200" y="18" width="40" height="20" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+          <text x="220" y="33" fill="#b45309">較長</text>
+          <rect x="26" y="92" width="38" height="20" rx="6" fill="#e0f2fe" stroke="#0284c7"/>
+          <text x="45" y="107" fill="#0369a1">較短</text>
+        </g>`;
+      }
+    } else {
+      // Steps >= 3: Render the 3 pieces individually so they can separate cleanly!
+      const pieceOpacityA = (stepIdx === 4) ? flashAlpha(p, 0.04, 0.42, 0.18)
+                          : (stepIdx >= 4 ? 0.16 : 0.12 * sep);
+      const pieceOpacityB = (stepIdx === 5) ? flashAlpha(p, 0.04, 0.48, 0.18)
+                          : (stepIdx >= 5 ? 0.16 : 0.12 * sep);
+      const pieceOpacityE = (stepIdx === 7) ? flashAlpha(p, 0.04, 0.48, 0.18)
+                          : (stepIdx >= 7 ? 0.18 : 0.12 * sep);
+
+      const borderA = (stepIdx === 4) ? CONFIG.COLORS.A : (stepIdx >= 4 ? CONFIG.COLORS.A : '#1e293b');
+      const borderB = (stepIdx === 5 || stepIdx === 6) ? CONFIG.COLORS.B : (stepIdx >= 5 ? CONFIG.COLORS.B : '#1e293b');
+      const borderE = (stepIdx === 7 || stepIdx === 8 || stepIdx === 10) ? CONFIG.COLORS.E : (stepIdx >= 7 ? CONFIG.COLORS.E : '#1e293b');
+
+      const swA = (stepIdx === 4) ? 3.2 : 2.2;
+      const swB = (stepIdx === 5 || stepIdx === 6) ? 3.2 : 2.2;
+      const swE = (stepIdx === 7 || stepIdx === 8) ? 3.2 : 2.2;
+
+      // Subtle original dashed frame ghost when separated
+      if (sep > 0.08 && stepIdx <= 8) {
+        out += `<rect x="${G.TL[0]}" y="${G.TL[1]}" width="${G.TR[0] - G.TL[0]}" height="${G.BL[1] - G.TL[1]}"
+                fill="none" stroke="#cbd5e1" stroke-width="1.3" stroke-dasharray="4 4" opacity="${(sep * 0.8).toFixed(2)}"/>`;
+      }
+
+      // Draw Piece A, B, E polygons
+      out += `<polygon points="${polyPts(PIECE_A, dxA, dyA)}" fill="${CONFIG.COLORS.A}" fill-opacity="${pieceOpacityA.toFixed(3)}"
+              stroke="${borderA}" stroke-width="${swA}" stroke-linejoin="round"/>`;
+      out += `<polygon points="${polyPts(PIECE_B, dxB, dyB)}" fill="${CONFIG.COLORS.B}" fill-opacity="${pieceOpacityB.toFixed(3)}"
+              stroke="${borderB}" stroke-width="${swB}" stroke-linejoin="round"/>`;
+      out += `<polygon points="${polyPts(PIECE_E, dxE, dyE)}" fill="${CONFIG.COLORS.E}" fill-opacity="${pieceOpacityE.toFixed(3)}"
+              stroke="${borderE}" stroke-width="${swE}" stroke-linejoin="round"/>`;
+
+      // Piece letter tags (A, B, E) matching scratchpad colors
+      const tagOp = (stepIdx === 3) ? easeOut(subP(p, 0.72, 0.98)) : 1;
+      if (tagOp > 0.02) {
+        out += drawPieceTag(115 + dxA, 128 + dyA, 'A', CONFIG.COLORS.A, tagOp);
+        out += drawPieceTag(196 + dxB, 86 + dyB, 'B', CONFIG.COLORS.B, tagOp);
+        out += drawPieceTag(308 + dxE, 114 + dyE, 'E', CONFIG.COLORS.E, tagOp);
+      }
+
+      // Step 3: Animated scissors cutting along Cut 1 then Cut 2!
+      if (stepIdx === 3) {
+        const cut1P = subP(p, 0.06, 0.30);
+        const cut2P = subP(p, 0.32, 0.55);
+        // Show uncut dashed lines fading as cut happens
+        if (cut1P < 1) {
+          const cur1 = ptAlongSeg(G.Bcut, G.TL, cut1P);
+          out += `<line x1="${cur1[0]}" y1="${cur1[1]}" x2="${G.TL[0]}" y2="${G.TL[1]}"
+                  stroke="#334155" stroke-width="2" stroke-dasharray="7 5"/>`;
+          out += `<line x1="${G.Bcut[0]}" y1="${G.Bcut[1]}" x2="${cur1[0]}" y2="${cur1[1]}"
+                  stroke="#ef4444" stroke-width="3" stroke-dasharray="5 3"/>`;
+          const snipAngle = Math.abs(Math.sin(cut1P * Math.PI * 5));
+          out += drawScissors(cur1[0], cur1[1], -138, snipAngle);
+        } else if (cut2P < 1) {
+          const cur2 = ptAlongSeg(G.Bcut, G.Tcut, cut2P);
+          out += `<line x1="${cur2[0]}" y1="${cur2[1]}" x2="${G.Tcut[0]}" y2="${G.Tcut[1]}"
+                  stroke="#334155" stroke-width="2" stroke-dasharray="7 5"/>`;
+          out += `<line x1="${G.Bcut[0]}" y1="${G.Bcut[1]}" x2="${cur2[0]}" y2="${cur2[1]}"
+                  stroke="#ef4444" stroke-width="3" stroke-dasharray="5 3"/>`;
+          const snipAngle = Math.abs(Math.sin(cut2P * Math.PI * 5));
+          out += drawScissors(cur2[0], cur2[1], -52, snipAngle);
+        } else {
+          // Scissors fly away smoothly
+          const fadeOut = 1 - easeOut(subP(p, 0.56, 0.80));
+          if (fadeOut > 0.02) {
+            out += `<g opacity="${fadeOut.toFixed(2)}">${drawScissors(G.Tcut[0] + 18 * (1 - fadeOut), G.Tcut[1] - 18 * (1 - fadeOut), -52, 0.15)}</g>`;
+          }
+        }
+      }
+
+      // Step 4: Trace Piece A's 3 sides + badges 1, 2, 3
+      if (stepIdx === 4) {
+        const A = PIECE_A.map(([x, y]) => [x + dxA, y + dyA]);
+        const edgesA = [
+          [A[0], A[1], -16, 0],
+          [A[1], A[2], 0, 16],
+          [A[2], A[0], 13, -10]
+        ];
+        const tp = subP(p, 0.22, 0.64);
+        edgesA.forEach((e, i) => {
+          const ep = subP(tp, i / 3, (i + 1) / 3);
+          if (ep > 0) {
+            const cur = ptAlongSeg(e[0], e[1], ep);
+            out += `<line x1="${e[0][0]}" y1="${e[0][1]}" x2="${cur[0]}" y2="${cur[1]}"
+                    stroke="${CONFIG.COLORS.A}" stroke-width="4.5" stroke-linecap="round"/>`;
+            if (ep < 1) penA = cur;
+            if (ep >= 0.8) {
+              const m = segMid(e[0], e[1], e[2], e[3]);
+              out += drawBadge(m[0], m[1], i + 1, CONFIG.COLORS.A, easeOut(subP(ep, 0.8, 1)));
+            }
+          }
+        });
+      }
+
+      // Step 5: Subtle pulse around Piece B for Quiz #1
+      if (stepIdx === 5) {
+        const B = PIECE_B.map(([x, y]) => [x + dxB, y + dyB]);
+        const pulse = 0.4 + 0.6 * Math.abs(Math.sin(p * Math.PI * 3));
+        out += `<polygon points="${polyPts(B)}" fill="none" stroke="${CONFIG.COLORS.B}"
+                stroke-width="${(3 + 2 * pulse).toFixed(1)}" stroke-opacity="${(0.5 + 0.5 * pulse).toFixed(2)}"/>`;
+      }
+
+      // Step 6: Trace Piece B's 3 sides + badges 1, 2, 3
+      if (stepIdx === 6) {
+        const B = PIECE_B.map(([x, y]) => [x + dxB, y + dyB]);
+        const edgesB = [
+          [B[0], B[2], 0, -14],
+          [B[2], B[1], 14, 10],
+          [B[1], B[0], -14, 10]
+        ];
+        const tp = subP(p, 0.08, 0.52);
+        edgesB.forEach((e, i) => {
+          const ep = subP(tp, i / 3, (i + 1) / 3);
+          if (ep > 0) {
+            const cur = ptAlongSeg(e[0], e[1], ep);
+            out += `<line x1="${e[0][0]}" y1="${e[0][1]}" x2="${cur[0]}" y2="${cur[1]}"
+                    stroke="${CONFIG.COLORS.B}" stroke-width="4.5" stroke-linecap="round"/>`;
+            if (ep < 1) penA = cur;
+            if (ep >= 0.8) {
+              const m = segMid(e[0], e[1], e[2], e[3]);
+              out += drawBadge(m[0], m[1], i + 1, CONFIG.COLORS.B, easeOut(subP(ep, 0.8, 1)));
+            }
+          }
+        });
+      }
+
+      // Step 7: Highlight the sneaky short top segment of Piece E for Quiz #2!
+      if (stepIdx === 7) {
+        const E = PIECE_E.map(([x, y]) => [x + dxE, y + dyE]);
+        const pulse = 0.4 + 0.6 * Math.abs(Math.sin(p * Math.PI * 3));
+        // Highlight short top edge Tcut -> TR
+        out += `<line x1="${E[0][0]}" y1="${E[0][1]}" x2="${E[1][0]}" y2="${E[1][1]}"
+                stroke="${CONFIG.COLORS.gold}" stroke-width="${(4.5 + 2.5 * pulse).toFixed(1)}" stroke-linecap="round" filter="url(#goldGlow)"/>`;
+        out += `<circle cx="${E[0][0]}" cy="${E[0][1]}" r="${(5 + 3 * pulse).toFixed(1)}" fill="none" stroke="${CONFIG.COLORS.pink}" stroke-width="2.5"/>`;
+        out += `<g font-size="12.5" font-weight="800" text-anchor="middle">
+          <rect x="${E[0][0] - 28}" y="${E[0][1] - 32}" width="118" height="22" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+          <text x="${E[0][0] + 31}" y="${E[0][1] - 17}" fill="#92400e">👀 呢度仲有條邊!</text>
+        </g>`;
+      }
+
+      // Step 8: Trace Piece E's 4 sides + badges 1, 2, 3, 4
+      if (stepIdx === 8) {
+        const E = PIECE_E.map(([x, y]) => [x + dxE, y + dyE]);
+        const edgesE = [
+          [E[0], E[1], 0, -14],   // Top
+          [E[1], E[2], 16, 0],    // Right
+          [E[2], E[3], 0, 16],    // Bottom
+          [E[3], E[0], -16, -6]   // Slanted
+        ];
+        const tp = subP(p, 0.06, 0.52);
+        edgesE.forEach((e, i) => {
+          const ep = subP(tp, i * 0.25, (i + 1) * 0.25);
+          if (ep > 0) {
+            const cur = ptAlongSeg(e[0], e[1], ep);
+            out += `<line x1="${e[0][0]}" y1="${e[0][1]}" x2="${cur[0]}" y2="${cur[1]}"
+                    stroke="${CONFIG.COLORS.E}" stroke-width="4.5" stroke-linecap="round"/>`;
+            if (ep < 1) penA = cur;
+            if (ep >= 0.8) {
+              const m = segMid(e[0], e[1], e[2], e[3]);
+              out += drawBadge(m[0], m[1], i + 1, CONFIG.COLORS.E, easeOut(subP(ep, 0.8, 1)));
+            }
+          }
+        });
+      }
+
+      // Step 9 (Master Method 1): Vertex Dot Counting on UNCUT diagram!
+      if (stepIdx === 9) {
+        // Re-draw crisp dashed lines when reunited
+        const dOp = easeOut(subP(p, 0.15, 0.35));
+        out += `<line x1="${G.TL[0]}" y1="${G.TL[1]}" x2="${G.Bcut[0]}" y2="${G.Bcut[1]}"
+                stroke="#334155" stroke-width="2" stroke-dasharray="6 4" opacity="${dOp}"/>`;
+        out += `<line x1="${G.Bcut[0]}" y1="${G.Bcut[1]}" x2="${G.Tcut[0]}" y2="${G.Tcut[1]}"
+                stroke="#334155" stroke-width="2" stroke-dasharray="6 4" opacity="${dOp}"/>`;
+
+        // Pop vertex dots cleanly inset slightly inside each region
+        const dotP1 = easeOut(subP(p, 0.26, 0.48));
+        const dotP2 = easeOut(subP(p, 0.46, 0.68));
+        const dotP3 = easeOut(subP(p, 0.66, 0.90));
+
+        // Piece A: 3 orange corner dots
+        if (dotP1 > 0) {
+          const ptsA = [[80, 56], [80, 154], [186, 154]];
+          ptsA.forEach(pt => {
+            out += `<circle cx="${pt[0]}" cy="${pt[1]}" r="${(5.5 * dotP1).toFixed(1)}" fill="${CONFIG.COLORS.A}" stroke="#fff" stroke-width="2"/>`;
+          });
+        }
+        // Piece B: 3 blue corner dots
+        if (dotP2 > 0) {
+          const ptsB = [[92, 50], [202, 148], [282, 50]];
+          ptsB.forEach(pt => {
+            out += `<circle cx="${pt[0]}" cy="${pt[1]}" r="${(5.5 * dotP2).toFixed(1)}" fill="${CONFIG.COLORS.B}" stroke="#fff" stroke-width="2"/>`;
+          });
+        }
+        // Piece E: 4 purple corner dots + glowing ring on top-right extra corner!
+        if (dotP3 > 0) {
+          const ptsE = [[304, 51], [359, 51], [359, 153], [218, 153]];
+          ptsE.forEach(pt => {
+            out += `<circle cx="${pt[0]}" cy="${pt[1]}" r="${(5.8 * dotP3).toFixed(1)}" fill="${CONFIG.COLORS.E}" stroke="#fff" stroke-width="2"/>`;
+          });
+          const ringP = 0.5 + 0.5 * Math.sin(p * Math.PI * 6);
+          out += `<circle cx="359" cy="51" r="${(11 + 4 * ringP).toFixed(1)}" fill="none" stroke="${CONFIG.COLORS.gold}" stroke-width="3"/>`;
+          out += `<g font-size="12.5" font-weight="800" text-anchor="middle" opacity="${dotP3}">
+            <rect x="296" y="10" width="130" height="22" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+            <text x="361" y="25" fill="#92400e">✨ 多出第 4 隻尖角!</text>
+          </g>`;
+        }
+      }
+
+      // Step 10 (Master Method 2): Parallel "Railway Tracks" -> 梯形 bonus!
+      if (stepIdx === 10) {
+        const E = PIECE_E.map(([x, y]) => [x + dxE, y + dyE]);
+        const trP = easeOut(subP(p, 0.08, 0.50));
+        const pulse = 0.5 + 0.5 * Math.sin(p * Math.PI * 5);
+        // Highlight parallel top & bottom sides of E like railway tracks
+        out += `<line x1="${E[0][0]}" y1="${E[0][1]}" x2="${E[1][0]}" y2="${E[1][1]}"
+                stroke="${CONFIG.COLORS.gold}" stroke-width="${(5 + 2 * pulse).toFixed(1)}" stroke-linecap="round" opacity="${trP}" filter="url(#goldGlow)"/>`;
+        out += `<line x1="${E[3][0]}" y1="${E[3][1]}" x2="${E[2][0]}" y2="${E[2][1]}"
+                stroke="${CONFIG.COLORS.gold}" stroke-width="${(5 + 2 * pulse).toFixed(1)}" stroke-linecap="round" opacity="${trP}" filter="url(#goldGlow)"/>`;
+        // Tiny parallel chevrons >
+        out += `<g fill="none" stroke="#b45309" stroke-width="2.4" stroke-linecap="round" opacity="${trP}">
+          <path d="M${(E[0][0]+E[1][0])/2 - 4},${E[0][1] - 5} l6,5 l-6,5"/>
+          <path d="M${(E[3][0]+E[2][0])/2 - 4},${E[3][1] - 5} l6,5 l-6,5"/>
+        </g>`;
+        // VIP Bonus Pill
+        const pillP = easeOut(subP(p, 0.35, 0.72));
+        out += `<g opacity="${pillP}" transform="translate(0, ${(1 - pillP) * 8})">
+          <rect x="206" y="180" width="212" height="28" rx="14" fill="#f3e8ff" stroke="#8d5bd6" stroke-width="2"/>
+          <text x="312" y="199" text-anchor="middle" font-size="13.5" font-weight="800" fill="#5b21b6">🚂 上下平排：進階特稱「梯形」</text>
+        </g>`;
+      }
+    }
+
+    // 2. Faithful Original Answer Area at Bottom of Track A (Handwritten Fill-in-the-Blanks!)
+    out += `<g font-size="16" font-weight="700" fill="#1e293b">
+      <line x1="24" y1="214" x2="416" y2="214" stroke="#e2e8f0" stroke-width="1.2"/>
+      <text x="28" y="242">(a) 上圖是一個</text>
+      <line x1="142" y1="246" x2="218" y2="246" stroke="#1e293b" stroke-width="2"/>
+      <text x="224" y="242">形。</text>
+
+      <text x="28" y="274">(b) 可得到兩個</text>
+      <line x1="144" y1="278" x2="218" y2="278" stroke="#1e293b" stroke-width="2"/>
+      <text x="224" y="274">形和一個</text>
+      <line x1="296" y1="278" x2="370" y2="278" stroke="#1e293b" stroke-width="2"/>
+      <text x="376" y="274">形。</text>
+    </g>`;
+
+    // Fill Answer (a): 長方 (written at Step 2 p=0.58..0.95)
+    const ansAP = (stepIdx > 2) ? 1 : (stepIdx === 2 ? subP(p, 0.58, 0.95) : 0);
+    if (ansAP > 0) {
+      out += drawHandwrittenFill(180, 241, '長方', CONFIG.COLORS.pen, ansAP);
+      if (stepIdx === 2 && ansAP > 0 && ansAP < 1) {
+        penA = [156 + ansAP * 48, 238 + Math.sin(ansAP * 18) * 3];
+      }
+    }
+
+    // Fill Answer (b1): 三角 (written at Step 6 p=0.68..0.96)
+    const ansB1P = (stepIdx > 6) ? 1 : (stepIdx === 6 ? subP(p, 0.78, 0.98) : 0);
+    if (ansB1P > 0) {
+      out += drawHandwrittenFill(181, 273, '三角', CONFIG.COLORS.pen, ansB1P);
+      if (stepIdx === 6 && ansB1P > 0 && ansB1P < 1) {
+        penA = [157 + ansB1P * 48, 270 + Math.sin(ansB1P * 18) * 3];
+      }
+    }
+
+    // Fill Answer (b2): 四邊 (written at Step 8 p=0.68..0.96)
+    const ansB2P = (stepIdx > 8) ? 1 : (stepIdx === 8 ? subP(p, 0.78, 0.98) : 0);
+    if (ansB2P > 0) {
+      out += drawHandwrittenFill(333, 273, '四邊', CONFIG.COLORS.pen, ansB2P);
+      if (stepIdx === 8 && ansB2P > 0 && ansB2P < 1) {
+        penA = [309 + ansB2P * 48, 270 + Math.sin(ansB2P * 18) * 3];
+      }
+    }
+
+    // Single Blue Pen Guide Dot (if active on Track A)
+    if (penA) {
+      out += drawPenDot(penA[0], penA[1]);
+    }
+
+    svg.innerHTML = out;
+  }
+
+  function renderScratchpadB(stepIdx, p) {
+    const svg = document.getElementById('svgScratch');
+    let out = '';
+
+    // Subtle grid lines like exam scratchpad paper
+    out += `<g stroke="#ece4c8" stroke-width="1">`;
+    for (let x = 20; x < 340; x += 24) out += `<line x1="${x}" y1="0" x2="${x}" y2="310"/>`;
+    for (let y = 20; y < 310; y += 24) out += `<line x1="0" y1="${y}" x2="340" y2="${y}"/>`;
+    out += `</g>`;
+
+    // Step 0: Blank scratchpad (Faithful opening!)
+    if (stepIdx === 0) {
+      out += `<text x="170" y="158" text-anchor="middle" font-size="16" font-weight="700" fill="#b5a47a">（空白算草紙：讀到題目先落筆）</text>`;
+      svg.innerHTML = out;
+      return;
+    }
+
+    let penB = null;
+
+    // 1. Mini Quick Sketch of Rectangle (drawn in Step 1)
+    const rP = (stepIdx > 1) ? 1 : subP(p, 0.68, 0.92);
+    if (rP > 0) {
+      // Rectangle path perimeter = 2*(180+74) = 508
+      const dashOff = (1 - easeOut(rP)) * 508;
+      out += `<path d="M40,26 H220 V100 H40 Z" fill="none" stroke="#334155" stroke-width="2.6"
+              stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="508" stroke-dashoffset="${dashOff.toFixed(1)}"/>`;
+      if (stepIdx === 1 && rP > 0 && rP < 1) {
+        const dist = rP * 508;
+        if (dist <= 180) penB = [40 + dist, 26];
+        else if (dist <= 254) penB = [220, 26 + (dist - 180)];
+        else if (dist <= 434) penB = [220 - (dist - 254), 100];
+        else penB = [40, 100 - (dist - 434)];
+      }
+      // 4 short tick marks on the 4 edges + "(a) 長方"
+      const tickP = (stepIdx > 1) ? 1 : subP(p, 0.90, 0.99);
+      if (tickP > 0) {
+        out += `<g stroke="${CONFIG.COLORS.outer}" stroke-width="2.4" opacity="${tickP.toFixed(2)}">
+          <line x1="126" y1="20" x2="126" y2="32"/>
+          <line x1="134" y1="20" x2="134" y2="32"/>
+          <line x1="126" y1="94" x2="126" y2="106"/>
+          <line x1="134" y1="94" x2="134" y2="106"/>
+          <line x1="34" y1="63" x2="46" y2="63"/>
+          <line x1="214" y1="63" x2="226" y2="63"/>
+        </g>`;
+      }
+    }
+
+    // Step 2: Write "(a) 長方" next to mini sketch
+    const aNoteP = (stepIdx > 2) ? 1 : (stepIdx === 2 ? easeOut(subP(p, 0.35, 0.72)) : 0);
+    if (aNoteP > 0) {
+      out += `<g opacity="${aNoteP.toFixed(2)}">
+        <rect x="234" y="42" width="94" height="38" rx="9" fill="#dcfce7" stroke="${CONFIG.COLORS.outer}" stroke-width="2"/>
+        <text x="281" y="67" text-anchor="middle" font-size="18" font-weight="900" fill="#166534">(a) 長方</text>
+      </g>`;
+    }
+
+    // Step 3: Draw V-cut inside mini sketch + label A, B, E
+    if (stepIdx >= 3) {
+      const v1P = (stepIdx > 3) ? 1 : easeOut(subP(p, 0.56, 0.72));
+      const v2P = (stepIdx > 3) ? 1 : easeOut(subP(p, 0.72, 0.88));
+      if (v1P > 0) {
+        const pt = ptAlongSeg([40, 26], [118, 100], v1P);
+        out += `<line x1="40" y1="26" x2="${pt[0]}" y2="${pt[1]}" stroke="#475569" stroke-width="2.4" stroke-dasharray="5 3"/>`;
+        if (stepIdx === 3 && v1P < 1) penB = pt;
+      }
+      if (v2P > 0) {
+        const pt = ptAlongSeg([118, 100], [178, 26], v2P);
+        out += `<line x1="118" y1="100" x2="${pt[0]}" y2="${pt[1]}" stroke="#475569" stroke-width="2.4" stroke-dasharray="5 3"/>`;
+        if (stepIdx === 3 && v2P < 1) penB = pt;
+      }
+      const lblP = (stepIdx > 3) ? 1 : easeOut(subP(p, 0.86, 0.99));
+      if (lblP > 0) {
+        out += `<g font-size="16" font-weight="900" text-anchor="middle" opacity="${lblP.toFixed(2)}">
+          <text x="68" y="84" fill="${CONFIG.COLORS.A}">A</text>
+          <text x="116" y="56" fill="${CONFIG.COLORS.B}">B</text>
+          <text x="186" y="76" fill="${CONFIG.COLORS.E}">E</text>
+        </g>`;
+      }
+    }
+
+    // Horizontal divider on scratchpad
+    if (stepIdx >= 4) {
+      out += `<line x1="20" y1="118" x2="320" y2="118" stroke="#d6c89c" stroke-width="1.5"/>`;
+    }
+
+    // Step 4: Record A : 3 -> △
+    if (stepIdx >= 4) {
+      const p4 = (stepIdx > 4) ? 1 : easeOut(subP(p, 0.66, 0.96));
+      if (p4 > 0) {
+        out += `<g opacity="${p4.toFixed(2)}" transform="translate(0, ${(1 - p4) * 6})">
+          <rect x="24" y="130" width="90" height="36" rx="8" fill="#fff7ed" stroke="${CONFIG.COLORS.A}" stroke-width="2"/>
+          <text x="36" y="154" font-size="21" font-weight="900" fill="${CONFIG.COLORS.A}">A</text>
+          <text x="58" y="154" font-size="19" font-weight="800" fill="#334155">: 3</text>
+          <path d="M94,158 L102,140 L110,158 Z" fill="none" stroke="${CONFIG.COLORS.A}" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>`;
+        if (stepIdx === 4 && p4 > 0.1 && p4 < 0.95) penB = [36 + p4 * 70, 152];
+      }
+    }
+
+    // Step 6: Record B : 3 -> △
+    if (stepIdx >= 6) {
+      const p6 = (stepIdx > 6) ? 1 : easeOut(subP(p, 0.54, 0.68));
+      if (p6 > 0) {
+        if (stepIdx === 6 && p6 > 0.05 && p6 < 0.98) penB = [136 + p6 * 72, 152];
+        out += `<g opacity="${p6.toFixed(2)}" transform="translate(0, ${(1 - p6) * 6})">
+          <rect x="124" y="130" width="90" height="36" rx="8" fill="#ecfeff" stroke="${CONFIG.COLORS.B}" stroke-width="2"/>
+          <text x="136" y="154" font-size="21" font-weight="900" fill="${CONFIG.COLORS.B}">B</text>
+          <text x="158" y="154" font-size="19" font-weight="800" fill="#334155">: 3</text>
+          <path d="M194,158 L202,140 L210,158 Z" fill="none" stroke="${CONFIG.COLORS.B}" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>`;
+      }
+      // Group box around △ △ with "2" on top! (Strictly P1-P2 small-quantity box rule)
+      const box1P = (stepIdx > 6) ? 1 : easeOut(subP(p, 0.64, 0.77));
+      if (box1P > 0) {
+        out += `<g opacity="${box1P.toFixed(2)}">
+          <circle cx="92" cy="196" r="14" fill="#1d4ed8"/>
+          <text x="92" y="202" text-anchor="middle" font-size="18" font-weight="900" fill="#ffffff">2</text>
+          <rect x="28" y="206" width="128" height="46" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.4"/>
+          <path d="M52,240 L68,214 L84,240 Z" fill="#fed7aa" stroke="${CONFIG.COLORS.A}" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M100,240 L116,214 L132,240 Z" fill="#bae6fd" stroke="${CONFIG.COLORS.B}" stroke-width="2.6" stroke-linejoin="round"/>
+          <text x="92" y="274" text-anchor="middle" font-size="17" font-weight="900" fill="#1e3a8a">兩個 三角形</text>
+        </g>`;
+      }
+    }
+
+    // Step 8: Record E : 4 -> ⏢ (4-sided shape) + Group box with "1" on top!
+    if (stepIdx >= 8) {
+      const p8 = (stepIdx > 8) ? 1 : easeOut(subP(p, 0.54, 0.68));
+      if (p8 > 0) {
+        if (stepIdx === 8 && p8 > 0.05 && p8 < 0.98) penB = [236 + p8 * 74, 152];
+        out += `<g opacity="${p8.toFixed(2)}" transform="translate(0, ${(1 - p8) * 6})">
+          <rect x="224" y="130" width="96" height="36" rx="8" fill="#f5f3ff" stroke="${CONFIG.COLORS.E}" stroke-width="2"/>
+          <text x="236" y="154" font-size="21" font-weight="900" fill="${CONFIG.COLORS.E}">E</text>
+          <text x="256" y="154" font-size="19" font-weight="800" fill="#334155">: 4</text>
+          <path d="M294,140 L310,140 L310,158 L286,158 Z" fill="none" stroke="${CONFIG.COLORS.E}" stroke-width="2.4" stroke-linejoin="round"/>
+        </g>`;
+      }
+      const box2P = (stepIdx > 8) ? 1 : easeOut(subP(p, 0.64, 0.77));
+      if (box2P > 0) {
+        out += `<g opacity="${box2P.toFixed(2)}">
+          <circle cx="244" cy="196" r="14" fill="${CONFIG.COLORS.E}"/>
+          <text x="244" y="202" text-anchor="middle" font-size="18" font-weight="900" fill="#ffffff">1</text>
+          <rect x="180" y="206" width="128" height="46" rx="10" fill="#f5f3ff" stroke="${CONFIG.COLORS.E}" stroke-width="2.4"/>
+          <path d="M236,214 L268,214 L268,242 L218,242 Z" fill="#ddd6fe" stroke="${CONFIG.COLORS.E}" stroke-width="2.6" stroke-linejoin="round"/>
+          <text x="244" y="274" text-anchor="middle" font-size="17" font-weight="900" fill="#5b21b6">一個 四邊形</text>
+        </g>`;
+      }
+    }
+
+    // Step 9 & 10: Show Master Trick Corner Dots on the mini sketch!
+    if (stepIdx >= 9) {
+      const mp = (stepIdx > 9) ? 1 : easeOut(subP(p, 0.20, 0.70));
+      out += `<g opacity="${mp.toFixed(2)}">
+        <circle cx="46" cy="36" r="3.4" fill="${CONFIG.COLORS.A}"/>
+        <circle cx="46" cy="94" r="3.4" fill="${CONFIG.COLORS.A}"/>
+        <circle cx="108" cy="94" r="3.4" fill="${CONFIG.COLORS.A}"/>
+
+        <circle cx="54" cy="32" r="3.4" fill="${CONFIG.COLORS.B}"/>
+        <circle cx="118" cy="90" r="3.4" fill="${CONFIG.COLORS.B}"/>
+        <circle cx="168" cy="32" r="3.4" fill="${CONFIG.COLORS.B}"/>
+
+        <circle cx="182" cy="32" r="3.6" fill="${CONFIG.COLORS.E}"/>
+        <circle cx="214" cy="32" r="3.6" fill="${CONFIG.COLORS.E}"/>
+        <circle cx="214" cy="94" r="3.6" fill="${CONFIG.COLORS.E}"/>
+        <circle cx="128" cy="94" r="3.6" fill="${CONFIG.COLORS.E}"/>
+      </g>`;
+      out += `<rect x="24" y="284" width="292" height="22" rx="6" fill="#fef3c7" stroke="#f59e0b" opacity="${mp.toFixed(2)}"/>`;
+      out += `<text x="170" y="299" text-anchor="middle" font-size="13" font-weight="800" fill="#92400e" opacity="${mp.toFixed(2)}">✨ 點尖角速查：3點=三角 ｜ 4點=四邊（梯形）</text>`;
+    }
+
+    if (penB) {
+      out += drawPenDot(penB[0], penB[1]);
+    }
+
+    svg.innerHTML = out;
+  }
+
+  function drawBadge(x, y, num, color, op) {
+    if (op <= 0.02) return '';
+    const r = 11 * (0.7 + 0.3 * op);
+    return `<g opacity="${op.toFixed(2)}">
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${color}" stroke="#ffffff" stroke-width="2"/>
+      <text x="${x.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff">${num}</text>
+    </g>`;
+  }
+
+  function drawPieceTag(x, y, label, color, op) {
+    return `<g opacity="${op.toFixed(2)}">
+      <rect x="${(x - 13).toFixed(1)}" y="${(y - 13).toFixed(1)}" width="26" height="26" rx="7" fill="#ffffff" fill-opacity="0.9" stroke="${color}" stroke-width="2"/>
+      <text x="${x.toFixed(1)}" y="${(y + 6).toFixed(1)}" text-anchor="middle" font-size="16" font-weight="900" fill="${color}">${label}</text>
+    </g>`;
+  }
+
+  function drawHandwrittenFill(cx, y, text, color, prog) {
+    const op = easeOut(subP(prog, 0, 0.35));
+    const clipW = prog * 74;
+    const id = 'clip_' + text + '_' + cx;
+    return `<defs><clipPath id="${id}"><rect x="${cx - 37}" y="${y - 24}" width="${clipW.toFixed(1)}" height="32"/></clipPath></defs>
+      <text x="${cx}" y="${y}" text-anchor="middle" font-size="21" font-weight="900" fill="${color}" opacity="${op.toFixed(2)}" clip-path="url(#${id})">${text}</text>`;
+  }
+
+  function drawPenDot(x, y) {
+    return `<g filter="url(#softGlow)">
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="#1d4ed8" stroke="#ffffff" stroke-width="2.5"/>
+    </g>`;
+  }
+
+  function drawScissors(x, y, angleDeg, openAmt) {
+    const blade = 10 + openAmt * 16;
+    return `<g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${angleDeg})">
+      <g transform="rotate(${-blade.toFixed(1)})">
+        <line x1="0" y1="0" x2="22" y2="0" stroke="#334155" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="-11" cy="-6" r="6" fill="none" stroke="#334155" stroke-width="2.6"/>
+        <line x1="-5" y1="-4" x2="0" y2="0" stroke="#334155" stroke-width="2.6"/>
+      </g>
+      <g transform="rotate(${blade.toFixed(1)})">
+        <line x1="0" y1="0" x2="22" y2="0" stroke="#475569" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="-11" cy="6" r="6" fill="none" stroke="#475569" stroke-width="2.6"/>
+        <line x1="-5" y1="4" x2="0" y2="0" stroke="#475569" stroke-width="2.6"/>
+      </g>
+      <circle cx="0" cy="0" r="2.2" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.2"/>
+    </g>`;
+  }
+
+  /* =========================================================
+   * 6. 挑戰類似題 SVG 渲染
+   * ========================================================= */
+  function renderChallengeSVG() {
+    const svg = document.getElementById('svgChallenge');
+    // Square: TL(75,30), TR(255,30), BR(255,210), BL(75,210) (180x180)
+    // Cut 1: TL(75,30) -> MidBottom(165,210)
+    // Cut 2: MidBottom(165,210) -> MidRight(255,120)
+    const sep = state.chSolved ? easeInOut(state.chRevealP) : 0;
+    const dx1 = -18 * sep, dy1 = 10 * sep;
+    const dx2 = 16 * sep,  dy2 = 14 * sep;
+    const dx3 = 12 * sep,  dy3 = -12 * sep;
+
+    const P1 = [[75,30], [75,210], [165,210]];                 // Left triangle
+    const P2 = [[165,210], [255,210], [255,120]];              // Bottom-right triangle
+    const P3 = [[75,30], [255,30], [255,120], [165,210]];      // Top-right quadrilateral (4 sides!)
+
+    let out = '';
+    if (!state.chSolved) {
+      // Clean exam style B&W diagram by default
+      out += `<rect x="75" y="30" width="180" height="180" fill="#ffffff" stroke="#1e293b" stroke-width="2.4"/>`;
+      out += `<line x1="75" y1="30" x2="165" y2="210" stroke="#334155" stroke-width="2.2" stroke-dasharray="7 5"/>`;
+      out += `<line x1="165" y1="210" x2="255" y2="120" stroke="#334155" stroke-width="2.2" stroke-dasharray="7 5"/>`;
+      out += drawScissors(165, 228, -90, 0.2);
+
+      // If Hint toggled: show ONLY minimalist safe-symbol corner dots & letters A, B, E
+      if (state.chHintShown) {
+        out += `<g font-size="16" font-weight="900" text-anchor="middle">
+          <text x="106" y="168" fill="#d97706">A (3點)</text>
+          <text x="220" y="190" fill="#0284c7">B (3點)</text>
+          <text x="192" y="96" fill="#7c3aed">E (4點)</text>
+        </g>`;
+        // Corner dots
+        [[83,52],[83,202],[153,202]].forEach(pt => out += `<circle cx="${pt[0]}" cy="${pt[1]}" r="4" fill="#d97706"/>`);
+        [[178,202],[247,202],[247,134]].forEach(pt => out += `<circle cx="${pt[0]}" cy="${pt[1]}" r="4" fill="#0284c7"/>`);
+        [[88,38],[247,38],[247,114],[166,196]].forEach(pt => out += `<circle cx="${pt[0]}" cy="${pt[1]}" r="4.2" fill="#7c3aed"/>`);
+      }
+    } else {
+      // Full colored verification animation!
+      out += `<polygon points="${polyPts(P1, dx1, dy1)}" fill="${CONFIG.COLORS.A}" fill-opacity="0.2" stroke="${CONFIG.COLORS.A}" stroke-width="2.8" stroke-linejoin="round"/>`;
+      out += `<polygon points="${polyPts(P2, dx2, dy2)}" fill="${CONFIG.COLORS.B}" fill-opacity="0.2" stroke="${CONFIG.COLORS.B}" stroke-width="2.8" stroke-linejoin="round"/>`;
+      out += `<polygon points="${polyPts(P3, dx3, dy3)}" fill="${CONFIG.COLORS.E}" fill-opacity="0.2" stroke="${CONFIG.COLORS.E}" stroke-width="2.8" stroke-linejoin="round"/>`;
+
+      out += `<g font-size="15" font-weight="900" text-anchor="middle" opacity="${sep.toFixed(2)}">
+        <text x="${(108 + dx1).toFixed(1)}" y="${(166 + dy1).toFixed(1)}" fill="${CONFIG.COLORS.A}">三角形</text>
+        <text x="${(224 + dx2).toFixed(1)}" y="${(190 + dy2).toFixed(1)}" fill="${CONFIG.COLORS.B}">三角形</text>
+        <text x="${(188 + dx3).toFixed(1)}" y="${(96 + dy3).toFixed(1)}" fill="${CONFIG.COLORS.E}">四邊形 (4條邊)</text>
+      </g>`;
+    }
+    svg.innerHTML = out;
+  }
+
+  /* =========================================================
+   * 7. 彩紙慶祝（純 rAF）
+   * ========================================================= */
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const cctx = confettiCanvas.getContext('2d');
+  function resizeConfetti() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeConfetti);
+  resizeConfetti();
+
+  function launchConfetti() {
+    playTone('celebrate');
+    const cols = ['#f4711f', '#0aa5c9', '#8d5bd6', '#33b26a', '#f0a500', '#e8467c'];
+    state.confetti = [];
+    for (let i = 0; i < 75; i++) {
+      state.confetti.push({
+        x: Math.random() * confettiCanvas.width,
+        y: -20 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 3.5,
+        vy: 2.2 + Math.random() * 3.2,
+        w: 7 + Math.random() * 6,
+        h: 5 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.2,
+        col: cols[i % cols.length],
+        life: 1
+      });
+    }
+  }
+
+  function stepConfetti() {
+    if (!state.confetti.length) return;
+    cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    let alive = 0;
+    for (const c of state.confetti) {
+      c.x += c.vx;
+      c.y += c.vy;
+      c.rot += c.vr;
+      c.vy += 0.04;
+      if (c.y > confettiCanvas.height * 0.78) c.life -= 0.025;
+      if (c.life > 0 && c.y < confettiCanvas.height + 30) {
+        alive++;
+        cctx.save();
+        cctx.globalAlpha = Math.max(0, c.life);
+        cctx.translate(c.x, c.y);
+        cctx.rotate(c.rot);
+        cctx.fillStyle = c.col;
+        cctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+        cctx.restore();
+      }
+    }
+    if (!alive) {
+      state.confetti = [];
+      cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+  }
+
+  /* =========================================================
+   * 8. UI 同步與互動控制
+   * ========================================================= */
+  const elPhaseNav = document.getElementById('phaseNav');
+  const elSubtitle = document.getElementById('subtitleBox');
+  const elStepCounter = document.getElementById('stepCounter');
+  const elTrackATag = document.getElementById('trackATag');
+  const elNarrationArea = document.getElementById('narrationArea');
+  const elQuizBar = document.getElementById('quizBar');
+  const elQuizQ = document.getElementById('quizQ');
+  const elQuizOpts = document.getElementById('quizOpts');
+  const elQuizFb = document.getElementById('quizFb');
+  const elBtnQuizSkip = document.getElementById('btnQuizSkip');
+  const elBtnPlay = document.getElementById('btnPlay');
+  const elBtnPrev = document.getElementById('btnPrev');
+  const elBtnNext = document.getElementById('btnNext');
+  const elBtnSpeed = document.getElementById('btnSpeed');
+  const elBtnMute = document.getElementById('btnMute');
+  const elBtnVoice = document.getElementById('btnVoiceStatus');
+  const elVoiceTip = document.getElementById('voiceTip');
+  const elMantra = document.getElementById('mantraPill');
+  const elBtnChallenge = document.getElementById('btnChallenge');
+
+  function buildPhaseNav() {
+    elPhaseNav.innerHTML = '';
+    CONFIG.PHASES.forEach((ph, idx) => {
+      const b = document.createElement('button');
+      b.className = 'phase-pill' + (ph.isMaster ? ' master' : '');
+      b.textContent = ph.label;
+      b.dataset.phase = idx;
+      b.addEventListener('click', () => {
+        exitChallenge();
+        jumpToStep(ph.startStep, true);
+      });
+      elPhaseNav.appendChild(b);
+    });
+  }
+
+  function updateVoiceBadge() {
+    const v = cachedHKVoice;
+    if (v) {
+      elBtnVoice.textContent = '✓ 粵語';
+      elBtnVoice.classList.remove('warn');
+      elVoiceTip.textContent = `已鎖定香港粵語聲線：${v.name}（${v.lang}）`;
+    } else {
+      elBtnVoice.textContent = '⚠️ 下載粵語';
+      elBtnVoice.classList.add('warn');
+      elVoiceTip.textContent = '未偵測到香港粵語聲線：請到「iPad 設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文（香港）」下載粵語聲線。';
+    }
+  }
+
+  function updateQuestionCard(stepIdx, p) {
+    const step = CONFIG.STEPS[stepIdx];
+    document.querySelectorAll('.q-seg').forEach(el => {
+      el.classList.toggle('active', step.segs.includes(el.dataset.seg));
+    });
+    document.getElementById('qBlankA').textContent = (stepIdx > 2 || (stepIdx === 2 && p >= 0.85)) ? '長方' : '\u00A0';
+    document.getElementById('qBlankB1').textContent = (stepIdx > 6 || (stepIdx === 6 && p >= 0.85)) ? '三角' : '\u00A0';
+    document.getElementById('qBlankB2').textContent = (stepIdx > 8 || (stepIdx === 8 && p >= 0.85)) ? '四邊' : '\u00A0';
+  }
+
+  function updateUI() {
+    const step = CONFIG.STEPS[state.stepIdx];
+    elSubtitle.innerHTML = step.subHtml;
+    elStepCounter.textContent = `第 ${state.stepIdx + 1} / ${CONFIG.STEPS.length} 步`;
+    elTrackATag.textContent = step.tag;
+
+    // Phase pills
+    document.querySelectorAll('.phase-pill').forEach((el, idx) => {
+      el.classList.toggle('active', idx === step.phase);
+      el.classList.toggle('done', idx < step.phase);
+    });
+
+    elBtnPrev.disabled = state.stepIdx === 0;
+    elBtnNext.disabled = state.stepIdx === CONFIG.STEPS.length - 1;
+    elBtnPlay.textContent = state.playing ? '⏸ 暫停' : (state.stepIdx === CONFIG.STEPS.length - 1 && state.p >= 1 ? '🔄 重播' : '▶ 播放');
+
+    const isEnd = state.stepIdx === CONFIG.STEPS.length - 1;
+    elMantra.classList.toggle('show', isEnd);
+    elBtnChallenge.classList.toggle('show', isEnd);
+  }
+
+  function openQuiz(stepIdx) {
+    const quiz = CONFIG.STEPS[stepIdx].quiz;
+    if (!quiz) return;
+    state.quizActive = true;
+    state.quizSolved = false;
+    state.quizAdvancing = false;
+    state.quizAdvanceDeadline = 0;
+    state.playing = false;
+
+    elNarrationArea.style.display = 'none';
+    elQuizBar.classList.add('show');
+    elQuizQ.textContent = quiz.q;
+    elQuizFb.className = 'quiz-fb';
+    elQuizFb.textContent = '';
+    elBtnQuizSkip.textContent = '跳過／繼續 ▶';
+    elBtnQuizSkip.classList.remove('ready');
+
+    elQuizOpts.innerHTML = '';
+    quiz.opts.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.className = 'quiz-opt';
+      btn.textContent = opt.text;
+      btn.addEventListener('click', () => {
+        if (state.quizSolved) return;
+        // Synchronous speech inside click event!
+        if (opt.correct) {
+          btn.classList.add('correct');
+          playTone('ding');
+          state.quizSolved = true;
+          state.quizStepCleared[stepIdx] = true;
+          state.quizAdvancing = true;
+          elQuizFb.textContent = '✅ ' + opt.fb;
+          elQuizFb.className = 'quiz-fb show ok';
+          elBtnQuizSkip.textContent = '繼續下一步 ▶';
+          elBtnQuizSkip.classList.add('ready');
+
+          const speedObj = currentSpeed();
+          const estSec = state.muted ? 1.1 : (Math.max(1.8, (opt.fb.length * 0.34) / speedObj.mult) + 0.8);
+          state.quizAdvanceDeadline = performance.now() + estSec * 1000;
+
+          speakText(opt.fb, () => {
+            if (state.quizActive && state.quizSolved && state.quizAdvancing) {
+              finishQuizAndAdvance();
+            }
+          });
+        } else {
+          btn.classList.add('wrong');
+          playTone('err');
+          elQuizFb.textContent = '💡 ' + opt.fb;
+          elQuizFb.className = 'quiz-fb show err';
+          // Speak gentle hint synchronously inside click; keep buttons clickable!
+          speakText(opt.fb);
+        }
+      });
+      elQuizOpts.appendChild(btn);
+    });
+    updateUI();
+  }
+
+  function closeQuiz() {
+    state.quizActive = false;
+    state.quizSolved = false;
+    state.quizAdvancing = false;
+    state.quizAdvanceDeadline = 0;
+    elQuizBar.classList.remove('show');
+    elNarrationArea.style.display = 'flex';
+  }
+
+  function finishQuizAndAdvance() {
+    if (!state.quizActive) return;
+    closeQuiz();
+    if (state.stepIdx < CONFIG.STEPS.length - 1) {
+      jumpToStep(state.stepIdx + 1, true);
+    }
+  }
+
+  function jumpToStep(idx, autoPlay) {
+    closeQuiz();
+    stopTTS();
+    state.stepIdx = Math.max(0, Math.min(CONFIG.STEPS.length - 1, idx));
+    state.p = 0;
+    state.playing = Boolean(autoPlay);
+    state.lastFrameTs = performance.now();
+
+    const step = CONFIG.STEPS[state.stepIdx];
+    if (step.celebrate && state.celebratedStep !== state.stepIdx) {
+      state.celebratedStep = state.stepIdx;
+      launchConfetti();
+    } else if (!step.celebrate) {
+      state.celebratedStep = -1;
+    }
+
+    if (state.stepIdx === 3) playTone('snip');
+    else if (state.stepIdx > 0) playTone('pop');
+
+    updateUI();
+    updateQuestionCard(state.stepIdx, 0);
+    renderStageA(state.stepIdx, 0);
+    renderScratchpadB(state.stepIdx, 0);
+
+    // Synchronously start narration for this step
+    speakText(step.tts);
+  }
+
+  function enterChallenge() {
+    stopTTS();
+    state.playing = false;
+    state.inChallenge = true;
+    document.getElementById('mainStage').style.display = 'none';
+    document.getElementById('questionCard').style.display = 'none';
+    document.getElementById('bottomDock').style.display = 'none';
+    document.getElementById('challengeView').classList.add('show');
+    renderChallengeSVG();
+    speakText('挑戰類似題！左圖是一個正方形。沿著虛線剪開後，可得到邊幾個圖形？可以試下點出每塊嘅尖角！');
+  }
+
+  function exitChallenge() {
+    if (!state.inChallenge) return;
+    stopTTS();
+    state.inChallenge = false;
+    document.getElementById('challengeView').classList.remove('show');
+    document.getElementById('mainStage').style.display = 'grid';
+    document.getElementById('questionCard').style.display = 'flex';
+    document.getElementById('bottomDock').style.display = 'flex';
+    updateUI();
+  }
+
+  /* =========================================================
+   * 9. 單一 rAF 主動畫＋語音排程＋保底迴圈
+   * ========================================================= */
+  function mainLoop(ts) {
+    if (!state.lastFrameTs) state.lastFrameTs = ts;
+    const dt = Math.min(80, Math.max(0, ts - state.lastFrameTs));
+    state.lastFrameTs = ts;
+
+    // 1. TTS breathing pause between chunks (pure rAF)
+    if (state.ttsWaitPauseUntil > 0 && ts >= state.ttsWaitPauseUntil) {
+      state.ttsWaitPauseUntil = 0;
+      speakCurrentChunk(state.ttsSessionId);
+    }
+
+    // 2. TTS per-chunk watchdog (prevents iPad Safari onend hang)
+    if (state.ttsSpeaking && state.ttsWatchdogUntil > 0 && ts >= state.ttsWatchdogUntil) {
+      state.ttsWatchdogUntil = 0;
+      const sid = state.ttsSessionId;
+      state.ttsSpeaking = false;
+      state.ttsChunkIdx++;
+      if (state.ttsChunkIdx < state.ttsChunks.length) {
+        speakCurrentChunk(sid);
+      } else {
+        state.ttsDone = true;
+        state.ttsActiveUtterance = null;
+        const cb = state.ttsOnComplete;
+        state.ttsOnComplete = null;
+        if (cb) cb();
+      }
+    }
+
+    // 3. Quiz dual-track rAF auto-advance watchdog
+    if (state.quizActive && state.quizSolved && state.quizAdvancing && state.quizAdvanceDeadline > 0 && ts >= state.quizAdvanceDeadline) {
+      finishQuizAndAdvance();
+    }
+
+    // 4. Main animation progress
+    if (!state.inChallenge && state.playing && !state.quizActive) {
+      const step = CONFIG.STEPS[state.stepIdx];
+      const effDur = step.dur / currentSpeed().mult;
+      state.p = Math.min(1, state.p + dt / effDur);
+
+      renderStageA(state.stepIdx, state.p);
+      renderScratchpadB(state.stepIdx, state.p);
+      updateQuestionCard(state.stepIdx, state.p);
+
+      // Step completed visually AND TTS done -> trigger quiz or advance!
+      if (state.p >= 1 && state.ttsDone) {
+        if (step.quiz && !state.quizStepCleared[state.stepIdx]) {
+          openQuiz(state.stepIdx);
+        } else if (state.stepIdx < CONFIG.STEPS.length - 1) {
+          jumpToStep(state.stepIdx + 1, true);
+        } else {
+          state.playing = false;
+          updateUI();
+        }
+      }
+    }
+
+    // 5. Challenge reveal animation
+    if (state.inChallenge && state.chSolved && state.chRevealP < 1) {
+      state.chRevealP = Math.min(1, state.chRevealP + dt / 950);
+      renderChallengeSVG();
+    }
+
+    // 6. Confetti
+    stepConfetti();
+
+    requestAnimationFrame(mainLoop);
+  }
+
+  /* =========================================================
+   * 10. 事件綁定與啟動
+   * ========================================================= */
+  elBtnPlay.addEventListener('click', () => {
+    ensureAudio();
+    if (state.quizActive) {
+      if (state.quizSolved) finishQuizAndAdvance();
+      return;
+    }
+    if (state.playing) {
+      state.playing = false;
+      stopTTS();
+      updateUI();
+    } else {
+      if (state.stepIdx === CONFIG.STEPS.length - 1 && state.p >= 1) {
+        state.quizStepCleared = {};
+        jumpToStep(0, true);
+      } else {
+        state.playing = true;
+        state.lastFrameTs = performance.now();
+        updateUI();
+        if (state.p === 0 || state.ttsDone) {
+          speakText(CONFIG.STEPS[state.stepIdx].tts);
+        }
+      }
+    }
+  });
+
+  elBtnPrev.addEventListener('click', () => {
+    ensureAudio();
+    if (state.stepIdx > 0) jumpToStep(state.stepIdx - 1, true);
+  });
+
+  elBtnNext.addEventListener('click', () => {
+    ensureAudio();
+    if (state.stepIdx < CONFIG.STEPS.length - 1) jumpToStep(state.stepIdx + 1, true);
+  });
+
+  document.getElementById('btnReplay').addEventListener('click', () => {
+    ensureAudio();
+    state.quizStepCleared = {};
+    jumpToStep(0, true);
+  });
+
+  elBtnQuizSkip.addEventListener('click', () => {
+    ensureAudio();
+    state.quizStepCleared[state.stepIdx] = true;
+    finishQuizAndAdvance();
+  });
+
+  elBtnSpeed.addEventListener('click', () => {
+    ensureAudio();
+    state.speedIdx = (state.speedIdx + 1) % CONFIG.SPEEDS.length;
+    elBtnSpeed.textContent = currentSpeed().label;
+    // Re-speak current step synchronously in click handler at new speed!
+    if (!state.inChallenge && !state.quizActive) {
+      speakText(CONFIG.STEPS[state.stepIdx].tts);
+    }
+  });
+
+  elBtnMute.addEventListener('click', () => {
+    state.muted = !state.muted;
+    elBtnMute.textContent = state.muted ? '🔇 靜音' : '🔊 有聲';
+    elBtnMute.classList.toggle('muted', state.muted);
+    if (state.muted) stopTTS();
+    else if (!state.inChallenge && !state.quizActive) {
+      speakText(CONFIG.STEPS[state.stepIdx].tts);
+    }
+  });
+
+  elBtnVoice.addEventListener('click', () => {
+    pickHKVoice();
+    updateVoiceBadge();
+    elVoiceTip.classList.toggle('show');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!elBtnVoice.contains(e.target) && !elVoiceTip.contains(e.target)) {
+      elVoiceTip.classList.remove('show');
+    }
+  });
+
+  elBtnChallenge.addEventListener('click', () => {
+    ensureAudio();
+    enterChallenge();
+  });
+
+  document.getElementById('btnBackMain').addEventListener('click', () => {
+    exitChallenge();
+  });
+
+  // Challenge interactions
+  document.getElementById('btnChHint').addEventListener('click', () => {
+    state.chHintShown = !state.chHintShown;
+    document.getElementById('chSketchBox').classList.toggle('show', state.chHintShown);
+    renderChallengeSVG();
+    if (state.chHintShown) {
+      speakText('睇吓草稿提示：左下 A 同右下 B 各有 3 粒尖角，右上 E 有 4 粒尖角！');
+    }
+  });
+
+  document.querySelectorAll('.ch-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      const idx = Number(btn.dataset.ch);
+      const fb = document.getElementById('chFb');
+      if (idx === 0) {
+        btn.classList.add('correct');
+        state.chSolved = true;
+        state.chRevealP = 0;
+        fb.textContent = '🎉 啱晒！左下同右下係兩個三角形，右上塊有 4 條直線邊（4 隻尖角），係一個四邊形！你已經完全識做啦！';
+        fb.className = 'ch-fb ok';
+        launchConfetti();
+        speakText('啱晒！左下同右下係兩個三角形，右上塊有 4 條直線邊，係一個四邊形！你已經完全識做啦！');
+      } else {
+        btn.classList.add('wrong');
+        playTone('err');
+        const msg = idx === 1
+          ? '差少少！留意右上角嗰塊，虛線冇去到右上角，佢有 4 隻尖角，唔係三角形呀，試多一次！'
+          : '再數真啲呀！左下同右下兩塊都係 3 條邊嘅三角形嚟㗎，再揀一次！';
+        fb.textContent = '💡 ' + msg;
+        fb.className = 'ch-fb err';
+        speakText(msg);
+      }
+    });
+  });
+
+  // Keyboard shortcuts for desktop
+  document.addEventListener('keydown', (e) => {
+    if (state.inChallenge) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      elBtnPlay.click();
+    } else if (e.code === 'ArrowRight') {
+      elBtnNext.click();
+    } else if (e.code === 'ArrowLeft') {
+      elBtnPrev.click();
+    }
+  });
+
+  // Initialize voices & first paint
+  if ('speechSynthesis' in window) {
+    pickHKVoice();
+    window.speechSynthesis.onvoiceschanged = () => {
+      pickHKVoice();
+      updateVoiceBadge();
+    };
+  }
+  buildPhaseNav();
+  updateVoiceBadge();
+  updateUI();
+  updateQuestionCard(0, 0);
+  renderStageA(0, 0);
+  renderScratchpadB(0, 0);
+  requestAnimationFrame(mainLoop);
+})();
+</script>
+</body>
+</html>
