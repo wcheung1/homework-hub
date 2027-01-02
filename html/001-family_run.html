@@ -1,0 +1,3746 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>一家三口（爸爸 vs 囡囡 vs 媽媽）｜維港海傍球場 190m 3D 同場比賽（iPad Safari 全兼容正式版）</title>
+<style>
+  :root {
+    --dad: #38bdf8;
+    --dad-dark: #0284c7;
+    --dau: #fb7185;
+    --dau-dark: #e11d48;
+    --mom: #f59e0b;
+    --mom-dark: #d97706;
+    --glass: rgba(15, 23, 42, 0.78);
+    --glass-strong: rgba(15, 23, 42, 0.90);
+    --border: rgba(148, 163, 184, 0.28);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --pace-bottom: 104px;
+    --fc-bottom: 216px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; height: 100dvh; overflow: hidden;
+    background: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    color: var(--text);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    touch-action: none;
+  }
+  #canvas-wrap {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+  #canvas-wrap:active { cursor: grabbing; }
+  canvas#gl-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  /* Floating 3D-projected runner tags */
+  .runner-tag {
+    position: fixed;
+    transform: translate(-50%, -100%);
+    pointer-events: none;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.36);
+    transition: opacity 0.15s ease;
+    z-index: 10;
+  }
+  .runner-tag.dad {
+    background: rgba(14, 165, 233, 0.88);
+    border: 1px solid rgba(186, 230, 253, 0.94);
+    color: #fff;
+  }
+  .runner-tag.daughter {
+    background: rgba(244, 63, 94, 0.88);
+    border: 1px solid rgba(254, 205, 211, 0.94);
+    color: #fff;
+  }
+  .runner-tag.mom {
+    background: rgba(217, 119, 6, 0.90);
+    border: 1px solid rgba(254, 240, 138, 0.95);
+    color: #fff;
+  }
+
+  /* =====================================================
+     TOP SAFE ZONE: UNIFIED CLOCK + 3-RUNNER 100M PACE BAR + SUBTITLES
+     All real-time pace data moved to top sky zone so bottom pitch is 100% unobstructed!
+     ===================================================== */
+  #top-safe-zone {
+    position: fixed; top: max(6px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    width: min(96vw, 1020px);
+    pointer-events: none;
+    z-index: 25;
+  }
+  #scoreboard {
+    pointer-events: auto;
+    display: flex; align-items: stretch; gap: 8px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    padding: 5px 10px;
+    border-radius: 13px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.32);
+    width: 100%;
+  }
+  .sb-clock-wrap {
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    padding-right: 10px;
+    border-right: 1px solid rgba(148,163,184,0.22);
+    min-width: 144px; flex-shrink: 0; gap: 2px;
+  }
+  .sb-label { font-size: 9.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.4px; }
+  #master-clock {
+    font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 22px; font-weight: 900; line-height: 1.05;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 12px rgba(56,189,248,0.35);
+  }
+  #lead-badge {
+    padding: 1.5px 7px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.20);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #bae6fd; font-size: 10px; font-weight: 700;
+    white-space: nowrap; max-width: 165px; overflow: hidden; text-overflow: ellipsis;
+  }
+  #lead-badge.pink { background: rgba(244, 63, 94, 0.22); border-color: rgba(251, 113, 133, 0.5); color: #fecdd3; }
+  #lead-badge.amber { background: rgba(245, 158, 11, 0.24); border-color: rgba(251, 191, 36, 0.55); color: #fde68a; }
+  #lead-badge.neutral { background: rgba(148, 163, 184, 0.2); border-color: rgba(148, 163, 184, 0.45); color: #e2e8f0; }
+
+  /* 3 Ultra-Compact Runner 100m Pace Strips inside Top Sky Bar */
+  #pace-deck {
+    flex: 1;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
+    min-width: 0;
+  }
+  .pace-card {
+    background: rgba(30, 41, 59, 0.62);
+    border: 1px solid rgba(148, 163, 184, 0.20);
+    border-radius: 10px;
+    padding: 4px 8px 5px 8px;
+    min-width: 0;
+  }
+  #card-dad { border-top: 2.5px solid var(--dad); }
+  #card-dau { border-top: 2.5px solid var(--dau); }
+  #card-mom { border-top: 2.5px solid var(--mom); }
+
+  .pc-header { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 1px; }
+  .pc-name { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .pc-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .pc-dot.dad { background: var(--dad); box-shadow: 0 0 6px var(--dad); }
+  .pc-dot.dau { background: var(--dau); box-shadow: 0 0 6px var(--dau); }
+  .pc-dot.mom { background: var(--mom); box-shadow: 0 0 6px var(--mom); }
+  .pc-status { font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 999px; background: rgba(255,255,255,0.10); color: #e2e8f0; white-space: nowrap; }
+  .pc-status.finished { background: rgba(34, 197, 94, 0.25); border: 1px solid rgba(74, 222, 128, 0.6); color: #bbf7d0; }
+
+  .pc-main-row { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; margin: 1px 0 3px 0; }
+  .pc-pace-left { display: flex; align-items: baseline; gap: 3px; }
+  .pc-pace-val {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 20px; font-weight: 900; line-height: 1;
+    font-variant-numeric: tabular-nums; letter-spacing: -0.4px;
+  }
+  #dad-pace100 { color: #7dd3fc; }
+  #dau-pace100 { color: #fda4af; }
+  #mom-pace100 { color: #fde68a; }
+  .pc-pace-unit { font-size: 9.5px; font-weight: 700; color: #cbd5e1; white-space: nowrap; }
+  .pc-trend { font-weight: 800; font-size: 9.5px; white-space: nowrap; }
+  .pc-trend.up { color: #4ade80; }
+  .pc-trend.down { color: #fbbf24; }
+  .pc-trend.steady { color: #94a3b8; }
+
+  .bar-pair { display: flex; flex-direction: column; gap: 2px; margin-bottom: 3px; }
+  .gauge-track { width: 100%; height: 3.5px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; }
+  .gauge-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.06s linear; }
+  #dad-gauge { background: linear-gradient(90deg, #0ea5e9, #38bdf8, #4ade80); }
+  #dau-gauge { background: linear-gradient(90deg, #e11d48, #fb7185, #fbbf24); }
+  #mom-gauge { background: linear-gradient(90deg, #b45309, #f59e0b, #fde047); }
+
+  .mbar-track { width: 100%; height: 2.5px; background: rgba(255,255,255,0.09); border-radius: 999px; overflow: hidden; }
+  .mbar-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.06s linear; }
+  .mbar-fill.dad { background: #38bdf8; }
+  .mbar-fill.dau { background: #fb7185; }
+  .mbar-fill.mom { background: #fbbf24; }
+
+  .pc-stats-inline {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 9.5px; font-weight: 700; color: #cbd5e1;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .pc-stats-inline .sub-k { color: var(--muted); font-family: inherit; font-weight: 600; }
+
+  /* Compact Top-HUD Mode (when user wants an even slimmer top bar) */
+  body.hud-minimal .bar-pair,
+  body.hud-minimal .pc-stats-inline,
+  body.hud-minimal .sb-label { display: none; }
+  body.hud-minimal #scoreboard { padding: 4px 10px; }
+  body.hud-minimal .pace-card { padding: 3px 7px; }
+  body.hud-minimal .pc-pace-val { font-size: 18px; }
+
+  /* Non-blocking Sky-Zone Subtitle Strip */
+  #subtitle-bar {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: rgba(9, 13, 24, 0.76);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    padding: 4px 14px;
+    border-radius: 11px;
+    box-shadow: 0 5px 16px rgba(0,0,0,0.36);
+    max-width: min(92vw, 840px);
+    text-align: center;
+    line-height: 1.3;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  #subtitle-bar.visible { opacity: 1; transform: translateY(0); }
+  #subtitle-bar.hidden-by-user { display: none !important; }
+  .sub-ch-tag {
+    flex-shrink: 0;
+    font-size: 10.5px; font-weight: 800;
+    padding: 1.5px 6px; border-radius: 6px;
+    background: #7c3aed; color: #fff;
+    letter-spacing: 0.3px;
+  }
+  .sub-ch-tag.dad { background: #0284c7; }
+  .sub-ch-tag.daughter { background: #e11d48; }
+  .sub-ch-tag.mom { background: #d97706; }
+  .sub-ch-tag.all { background: #7c3aed; }
+  #subtitle-text { color: #ffffff; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,0.88); }
+  #subtitle-bar[data-size="sm"] #subtitle-text { font-size: 13px; }
+  #subtitle-bar[data-size="md"] #subtitle-text { font-size: 16.5px; }
+  #subtitle-bar[data-size="lg"] #subtitle-text { font-size: 21px; }
+  #subtitle-bar[data-size="xl"] #subtitle-text { font-size: 25px; }
+
+  /* =====================================================
+     TOP-LEFT VOICE BADGE & LEFT LOSSLESS 3D OPTICAL ZOOM BAR
+     ===================================================== */
+  #voice-badge {
+    position: fixed; top: 10px; left: 10px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid var(--border);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    border-radius: 10px; padding: 5px 9px;
+    font-size: 10px; color: #cbd5e1;
+    z-index: 22; max-width: 175px; line-height: 1.32;
+    transition: opacity 0.2s ease;
+  }
+  #voice-badge strong { color: #f8fafc; display: block; font-size: 10.5px; margin-bottom: 1px; }
+
+  #zoom-widget {
+    position: fixed; left: 10px; top: 52%; transform: translateY(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    background: rgba(15, 23, 42, 0.76);
+    border: 1px solid var(--border);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    padding: 7px 6px; border-radius: 13px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.34);
+    z-index: 24;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  #zoom-widget.clean-hide { opacity: 0; pointer-events: none; transform: translate(-18px, -50%); }
+  .zoom-title { font-size: 9px; font-weight: 800; color: #94a3b8; letter-spacing: 0.4px; }
+  button.zoom-btn {
+    width: 30px; height: 30px; border-radius: 8px;
+    border: 1px solid rgba(148,163,184,0.34);
+    background: rgba(30, 41, 59, 0.90); color: #f8fafc;
+    font-size: 17px; font-weight: 800; line-height: 1;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.14s ease;
+  }
+  button.zoom-btn:hover { background: #0284c7; border-color: #7dd3fc; }
+  button.zoom-btn:active { transform: scale(0.92); }
+  .zoom-slider-box { height: 100px; width: 24px; display: flex; align-items: center; justify-content: center; }
+  input#zoom-slider {
+    -webkit-appearance: none; appearance: none;
+    width: 94px; height: 5px;
+    transform: rotate(-90deg);
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(148,163,184,0.35), rgba(56,189,248,0.8));
+    outline: none; cursor: pointer;
+  }
+  input#zoom-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 15px; height: 15px; border-radius: 50%;
+    background: #ffffff; border: 2px solid #38bdf8;
+    box-shadow: 0 0 8px rgba(56,189,248,0.75); cursor: pointer;
+  }
+  #zoom-readout { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; font-weight: 800; color: #7dd3fc; font-variant-numeric: tabular-nums; }
+  button.zoom-reset {
+    font-size: 9px; font-weight: 700; padding: 2.5px 5px;
+    border-radius: 6px; border: 1px solid rgba(148,163,184,0.28);
+    background: rgba(30,41,59,0.75); color: #cbd5e1; cursor: pointer;
+  }
+  button.zoom-reset:hover { background: rgba(51,65,85,0.95); color: #fff; }
+
+  /* Free Camera Flight Pad (Compact corner position so center bottom stays open) */
+  #freecam-pad {
+    position: fixed; bottom: var(--fc-bottom); left: 12px;
+    display: none; align-items: center; gap: 8px;
+    background: rgba(15, 23, 42, 0.84);
+    border: 1px solid rgba(20, 184, 166, 0.5);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    padding: 7px 10px; border-radius: 13px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.4);
+    z-index: 26;
+    transition: bottom 0.25s ease;
+  }
+  #freecam-pad.show { display: flex; }
+  #freecam-pad.clean-hide { display: none !important; }
+  .dpad-grid { display: grid; grid-template-columns: repeat(3, 28px); grid-template-rows: repeat(2, 26px); gap: 3px; }
+  .dpad-elev { display: flex; flex-direction: column; gap: 3px; }
+  button.fc-btn {
+    border: 1px solid rgba(148,163,184,0.32);
+    background: rgba(30,41,59,0.9); color: #f1f5f9;
+    border-radius: 7px; font-size: 10.5px; font-weight: 800;
+    cursor: pointer; padding: 0 6px; height: 26px;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none;
+  }
+  button.fc-btn:hover, button.fc-btn.pressed { background: #0d9488; border-color: #5eead4; color: #fff; }
+  .fc-help { font-size: 9.5px; color: #cbd5e1; line-height: 1.4; max-width: 155px; }
+  .fc-help b { color: #5eead4; }
+
+  /* =====================================================
+     TOP-RIGHT TACTICAL MINI-MAP + 3-CURVE 100M PACE CHART
+     ===================================================== */
+  #radar-card {
+    position: fixed; top: 96px; right: 12px;
+    width: 194px;
+    background: rgba(15, 23, 42, 0.74);
+    border: 1px solid var(--border);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border-radius: 13px;
+    padding: 7px 9px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.32);
+    z-index: 22;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  #radar-card.collapsed { opacity: 0; pointer-events: none; transform: translateX(16px); }
+  .radar-hdr { display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; font-weight: 700; color: #cbd5e1; margin-bottom: 4px; }
+  canvas#minimap-canvas { width: 176px; height: 106px; display: block; border-radius: 7px; background: rgba(15, 23, 42, 0.55); }
+  canvas#pacechart-canvas { width: 176px; height: 68px; display: block; margin-top: 5px; border-radius: 7px; background: rgba(15, 23, 42, 0.55); }
+
+  /* =====================================================
+     SLIM AUTO-HIDING BOTTOM BROADCAST CONTROL DOCK
+     Slides completely away during playback so bottom runners are 100% clear!
+     ===================================================== */
+  #control-dock {
+    position: fixed; bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+    width: min(98vw, 1260px);
+    background: rgba(15, 23, 42, 0.80);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border-radius: 14px;
+    padding: 6px 11px 7px 11px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.42);
+    display: flex; flex-direction: column; gap: 5px;
+    z-index: 30;
+    transition: opacity 0.26s ease, transform 0.26s ease;
+  }
+  body.clean-broadcast #control-dock,
+  body.dock-collapsed #control-dock {
+    opacity: 0; pointer-events: none; transform: translate(-50%, 118%);
+  }
+
+  /* Tiny unobtrusive corner toggle pill shown when dock is collapsed */
+  #dock-reopen-pill {
+    position: fixed; bottom: max(10px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-right));
+    display: flex; align-items: center; gap: 5px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    padding: 4px 8px; border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    z-index: 32;
+    opacity: 0; pointer-events: none; transform: translateY(14px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  body.dock-collapsed:not(.clean-broadcast) #dock-reopen-pill {
+    opacity: 0.88; pointer-events: auto; transform: translateY(0);
+  }
+  #dock-reopen-pill:hover { opacity: 1; background: rgba(15, 23, 42, 0.92); }
+  #dock-reopen-pill button {
+    appearance: none; border: none; background: transparent; color: #f8fafc;
+    font-size: 11px; font-weight: 800; cursor: pointer; padding: 2px 5px;
+    border-radius: 999px; font-family: inherit;
+  }
+  #dock-reopen-pill button:hover { background: rgba(56, 189, 248, 0.25); }
+
+  .timeline-row { display: flex; align-items: center; gap: 9px; }
+  .time-lbl { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; font-weight: 700; color: #cbd5e1; min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+  .scrubber-wrap { position: relative; flex: 1; height: 20px; display: flex; align-items: center; }
+  input#scrubber {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 5px; border-radius: 999px;
+    background: rgba(148,163,184,0.32); outline: none; cursor: pointer; z-index: 2;
+  }
+  input#scrubber::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #ffffff; border: 2px solid #38bdf8;
+    box-shadow: 0 0 8px rgba(56,189,248,0.7); cursor: pointer;
+  }
+  .finish-marker { position: absolute; top: 1px; transform: translateX(-50%); width: 2px; height: 18px; pointer-events: none; z-index: 1; }
+  .finish-marker.dad { left: 59.52%; background: var(--dad); }
+  .finish-marker.dad::after { content: "爸爸40s"; position: absolute; top: -11px; left: 50%; transform: translateX(-50%); font-size: 8.5px; font-weight: 700; color: #7dd3fc; white-space: nowrap; }
+  .finish-marker.dau { left: 84.72%; background: var(--dau); }
+  .finish-marker.dau::after { content: "囡囡56.9s"; position: absolute; top: -11px; left: 50%; transform: translateX(-50%); font-size: 8.5px; font-weight: 700; color: #fda4af; white-space: nowrap; }
+
+  .btn-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }
+  .ctrl-group { display: flex; align-items: center; gap: 3.5px; flex-wrap: wrap; }
+  .group-lbl { font-size: 10px; font-weight: 700; color: var(--muted); margin-right: 2px; white-space: nowrap; }
+  .divider { width: 1px; height: 17px; background: rgba(148,163,184,0.22); margin: 0 2px; }
+  button.btn {
+    appearance: none; border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(30, 41, 59, 0.84); color: #e2e8f0;
+    padding: 4px 7.5px; border-radius: 7.5px;
+    font-size: 11px; font-weight: 700;
+    cursor: pointer; transition: all 0.14s ease;
+    font-family: inherit; white-space: nowrap;
+  }
+  button.btn:hover { background: rgba(51, 65, 85, 0.96); border-color: #94a3b8; }
+  button.btn.primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); border-color: #7dd3fc; color: #fff; }
+  button.btn.active { background: linear-gradient(135deg, #0ea5e9, #2563eb); border-color: #7dd3fc; color: #fff; box-shadow: 0 0 10px rgba(14,165,233,0.4); }
+  button.btn.pink.active { background: linear-gradient(135deg, #fb7185, #e11d48); border-color: #fda4af; color: #fff; box-shadow: 0 0 10px rgba(244,63,94,0.4); }
+  button.btn.amber.active { background: linear-gradient(135deg, #f59e0b, #d97706); border-color: #fde68a; color: #fff; box-shadow: 0 0 10px rgba(245,158,11,0.45); }
+  button.btn.purple.active { background: linear-gradient(135deg, #8b5cf6, #6d28d9); border-color: #c4b5fd; color: #fff; box-shadow: 0 0 10px rgba(139,92,246,0.4); }
+  button.btn.teal.active { background: linear-gradient(135deg, #14b8a6, #0d9488); border-color: #5eead4; color: #fff; box-shadow: 0 0 10px rgba(20,184,166,0.45); }
+  button.btn.mute.active { background: linear-gradient(135deg, #475569, #334155); border-color: #94a3b8; color: #f8fafc; }
+  button.btn.rec-active {
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    border-color: #fca5a5; color: #fff;
+    animation: pulseRec 1.1s ease-in-out infinite;
+  }
+  @keyframes pulseRec {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.65); }
+    50% { box-shadow: 0 0 14px 3px rgba(239,68,68,0.4); }
+  }
+
+  /* Floating Minimal Recording Pill */
+  #rec-float-pill {
+    position: fixed; top: 12px; left: 12px;
+    display: none; align-items: center; gap: 7px;
+    background: rgba(15, 23, 42, 0.90);
+    border: 1px solid rgba(248, 113, 113, 0.65);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    padding: 6px 11px; border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    z-index: 45;
+  }
+  #rec-float-pill { transition: opacity 0.35s ease; }
+  #rec-float-pill.show { display: flex; }
+  #rec-float-pill.idle-fade { opacity: 0; pointer-events: none; }
+  #ipad-clean-pill {
+    position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-right));
+    display: none; align-items: center; gap: 6px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    padding: 6px 10px; border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    z-index: 46; transition: opacity 0.35s ease;
+  }
+  #ipad-clean-pill.show { display: flex; }
+  #ipad-clean-pill.idle-fade { opacity: 0.14; }
+  .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; animation: pulseRec 1s infinite; }
+
+  /* Toast */
+  #toast {
+    position: fixed; top: 14px; left: 50%; transform: translate(-50%, -20px);
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    color: #f8fafc; font-size: 12px; font-weight: 700;
+    padding: 9px 16px; border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+    z-index: 90; opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    max-width: 90vw; text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(9, 13, 24, 0.65);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center;
+    z-index: 55; padding: 14px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal-box {
+    width: min(95vw, 720px);
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid rgba(148,163,184,0.35);
+    border-radius: 20px; padding: 20px 22px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.62);
+    max-height: 92vh; overflow-y: auto;
+  }
+  .modal-box.compact { width: min(94vw, 560px); }
+  .modal-title { font-size: 19px; font-weight: 900; text-align: center; margin-bottom: 4px; }
+  .modal-sub { font-size: 12px; color: var(--muted); text-align: center; margin-bottom: 14px; }
+
+  .rec-option {
+    background: rgba(30,41,59,0.75);
+    border: 1px solid rgba(148,163,184,0.25);
+    border-radius: 14px; padding: 12px 14px; margin-bottom: 10px;
+  }
+  .rec-option.featured { border-color: rgba(56, 189, 248, 0.55); background: rgba(14, 116, 144, 0.16); }
+  .rec-opt-title { font-size: 14px; font-weight: 800; margin-bottom: 5px; display: flex; align-items: center; justify-content: space-between; }
+  .rec-opt-desc { font-size: 12px; color: #cbd5e1; line-height: 1.5; margin-bottom: 10px; }
+  .rec-checks { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; font-size: 12px; color: #e2e8f0; }
+  .rec-checks label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+  .rec-checks input { width: 15px; height: 15px; accent-color: #38bdf8; }
+  .rec-badge { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(34, 197, 94, 0.25); color: #86efac; border: 1px solid rgba(74,222,128,0.45); }
+
+  .sum-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .sum-col { background: rgba(30,41,59,0.76); border-radius: 14px; padding: 11px 12px; border: 1px solid rgba(148,163,184,0.2); }
+  .sum-col.dad { border-top: 3px solid var(--dad); }
+  .sum-col.dau { border-top: 3px solid var(--dau); }
+  .sum-col.mom { border-top: 3px solid var(--mom); }
+  .sum-col h3 { font-size: 13.5px; margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
+  .sum-row { display: flex; justify-content: space-between; font-size: 11.5px; padding: 3.5px 0; border-bottom: 1px solid rgba(148,163,184,0.12); }
+  .sum-row:last-child { border-bottom: none; }
+  .sum-row b { font-family: ui-monospace, Menlo, monospace; }
+  .modal-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+  /* Countdown Overlay */
+  #countdown-overlay {
+    position: fixed; inset: 0; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 40; opacity: 0; transition: opacity 0.2s ease;
+  }
+  #countdown-overlay.show { opacity: 1; }
+  #countdown-num {
+    font-size: 112px; font-weight: 900; color: #ffffff;
+    text-shadow: 0 8px 32px rgba(0,0,0,0.65), 0 0 42px rgba(56,189,248,0.75);
+    transform: scale(0.8); transition: transform 0.2s ease;
+  }
+  #countdown-overlay.show #countdown-num { transform: scale(1); }
+
+  /* Loading Screen */
+  #loading-screen {
+    position: fixed; inset: 0; background: #0f172a;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    z-index: 100; transition: opacity 0.45s ease;
+  }
+  .spinner {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 4px solid rgba(245, 158, 11, 0.25);
+    border-top-color: #f59e0b;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Responsive Compact Layout for Mobile / Tablet */
+  @media (max-width: 1180px) {
+    #voice-badge { display: none; }
+  }
+  @media (max-width: 960px) {
+    #scoreboard { flex-direction: column; gap: 5px; padding: 5px 8px; }
+    .sb-clock-wrap { flex-direction: row; justify-content: space-between; width: 100%; padding-right: 0; border-right: none; border-bottom: 1px solid rgba(148,163,184,0.20); padding-bottom: 3px; min-width: 0; }
+    .sb-label { display: none; }
+    #master-clock { font-size: 18px; }
+    #pace-deck { gap: 4px; }
+    .pace-card { padding: 3px 5px; }
+    .pc-name { font-size: 10px; }
+    .pc-status { display: none; }
+    .pc-pace-val { font-size: 16px; }
+    .pc-pace-unit { font-size: 8.5px; }
+    .pc-trend { display: none; }
+    .pc-stats-inline { font-size: 8.5px; }
+    .pc-stats-inline .best-wrap { display: none; }
+    #radar-card { display: none; }
+    #zoom-widget { left: 6px; padding: 5px 4px; }
+    .zoom-slider-box { height: 76px; }
+    input#zoom-slider { width: 70px; }
+    .fc-help { display: none; }
+    .sum-grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loading-screen">
+  <div class="spinner"></div>
+  <div style="font-size:16px;font-weight:800;">正在啟動一家三口 3D 維港海傍同場比賽...</div>
+  <div id="loading-status" style="font-size:12px;color:#94a3b8;">載入 Three.js WebGL 渲染引擎</div>
+  <div id="ipad-quicklook-hint" style="font-size:11px;color:#64748b;max-width:86vw;text-align:center;line-height:1.5;margin-top:6px;">
+    提示：如喺 iPad「檔案」App 直接預覽而停喺呢頁，係因為 iPadOS 預覽會停用 3D 程式；請改用 Edge、Documents 或「捷徑」喺 Safari 打開（並確認已連上 Wi-Fi）。
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="canvas-wrap"></div>
+
+<!-- Floating 3D Runner Labels -->
+<div id="tag-dad" class="runner-tag dad">👨 爸爸</div>
+<div id="tag-daughter" class="runner-tag daughter">👧 囡囡</div>
+<div id="tag-mom" class="runner-tag mom">👩 媽媽</div>
+
+<!-- Top-Left Voice Status Badge -->
+<div id="voice-badge">
+  <strong>🎙️ 五聲道廣東話旁白</strong>
+  <span id="voice-status">偵測系統粵語語音中...</span>
+</div>
+
+<!-- Left Dedicated Lossless 3D Optical Zoom Bar -->
+<div id="zoom-widget" title="無損 3D 光學鏡頭縮放（唔會放大網頁降低畫質）">
+  <span class="zoom-title">3D 縮放</span>
+  <button class="zoom-btn" id="btn-zoom-in" title="拉近鏡頭 (+)">＋</button>
+  <div class="zoom-slider-box">
+    <input type="range" id="zoom-slider" min="0.5" max="3.5" step="0.05" value="1.0" />
+  </div>
+  <button class="zoom-btn" id="btn-zoom-out" title="拉遠鏡頭 (-)">－</button>
+  <span id="zoom-readout">1.0x</span>
+  <button class="zoom-reset" id="btn-zoom-reset" title="重設 1.0x (0)">重設</button>
+</div>
+
+<!-- Top-Center Safe Sky Zone: Unified Clock + 3-Runner 100m Pace Strip + Non-Blocking Subtitles -->
+<div id="top-safe-zone">
+  <div id="scoreboard">
+    <div class="sb-clock-wrap">
+      <span class="sb-label">一家三口計時 (190m)</span>
+      <span id="master-clock">00:00.00</span>
+      <span id="lead-badge" class="neutral">三人起跑線就位</span>
+    </div>
+
+    <!-- 3-Runner Continuous 100m Pace Telemetry (Moved to Top Sky Area — Zero Bottom Blocking!) -->
+    <div id="pace-deck">
+      <div class="pace-card" id="card-dad">
+        <div class="pc-header">
+          <div class="pc-name"><span class="pc-dot dad"></span>👨 爸爸</div>
+          <span class="pc-status" id="dad-status">準備起跑</span>
+        </div>
+        <div class="pc-main-row">
+          <div class="pc-pace-left">
+            <span class="pc-pace-val" id="dad-pace100">--.-</span>
+            <span class="pc-pace-unit">秒/100m</span>
+          </div>
+          <span class="pc-trend steady" id="dad-trend">● 待命</span>
+        </div>
+        <div class="bar-pair">
+          <div class="gauge-track"><div class="gauge-fill" id="dad-gauge"></div></div>
+          <div class="mbar-track"><div class="mbar-fill dad" id="sb-bar-dad"></div></div>
+        </div>
+        <div class="pc-stats-inline">
+          <span id="dad-vel">0.00 m/s</span>
+          <span id="dad-dist">0.0 m</span>
+          <span class="best-wrap"><span class="sub-k">快 </span><span id="dad-best">--.-</span></span>
+        </div>
+      </div>
+
+      <div class="pace-card" id="card-dau">
+        <div class="pc-header">
+          <div class="pc-name"><span class="pc-dot dau"></span>👧 囡囡</div>
+          <span class="pc-status" id="dau-status">準備起跑</span>
+        </div>
+        <div class="pc-main-row">
+          <div class="pc-pace-left">
+            <span class="pc-pace-val" id="dau-pace100">--.-</span>
+            <span class="pc-pace-unit">秒/100m</span>
+          </div>
+          <span class="pc-trend steady" id="dau-trend">● 待命</span>
+        </div>
+        <div class="bar-pair">
+          <div class="gauge-track"><div class="gauge-fill" id="dau-gauge"></div></div>
+          <div class="mbar-track"><div class="mbar-fill dau" id="sb-bar-dau"></div></div>
+        </div>
+        <div class="pc-stats-inline">
+          <span id="dau-vel">0.00 m/s</span>
+          <span id="dau-dist">0.0 m</span>
+          <span class="best-wrap"><span class="sub-k">快 </span><span id="dau-best">--.-</span></span>
+        </div>
+      </div>
+
+      <div class="pace-card" id="card-mom">
+        <div class="pc-header">
+          <div class="pc-name"><span class="pc-dot mom"></span>👩 媽媽</div>
+          <span class="pc-status" id="mom-status">準備起跑</span>
+        </div>
+        <div class="pc-main-row">
+          <div class="pc-pace-left">
+            <span class="pc-pace-val" id="mom-pace100">--.-</span>
+            <span class="pc-pace-unit">秒/100m</span>
+          </div>
+          <span class="pc-trend steady" id="mom-trend">● 待命</span>
+        </div>
+        <div class="bar-pair">
+          <div class="gauge-track"><div class="gauge-fill" id="mom-gauge"></div></div>
+          <div class="mbar-track"><div class="mbar-fill mom" id="sb-bar-mom"></div></div>
+        </div>
+        <div class="pc-stats-inline">
+          <span id="mom-vel">0.00 m/s</span>
+          <span id="mom-dist">0.0 m</span>
+          <span class="best-wrap"><span class="sub-k">快 </span><span id="mom-best">--.-</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden pct mirrors (kept for zero-error JS compatibility) -->
+  <span id="sb-pct-dad" style="display:none;">0%</span>
+  <span id="sb-pct-dau" style="display:none;">0%</span>
+  <span id="sb-pct-mom" style="display:none;">0%</span>
+
+  <!-- Non-blocking Subtitle Strip (Top Sky Safe Zone) -->
+  <div id="subtitle-bar" data-size="md">
+    <span class="sub-ch-tag all" id="sub-ch-tag">全場旁白</span>
+    <span id="subtitle-text">準備就緒！按「▶ 開始比賽」一家三口同場出發！（開跑後底部控制列會自動收起，完全唔遮跑手）</span>
+  </div>
+</div>
+
+<!-- Top-Right Tactical Mini-Map + 3-Curve Real-Time 100m Pace Chart -->
+<div id="radar-card">
+  <div class="radar-hdr">
+    <span>📍 三人球場實時雷達</span>
+    <span style="color:#94a3b8;">58m × 34m</span>
+  </div>
+  <canvas id="minimap-canvas" width="368" height="224"></canvas>
+  <div class="radar-hdr" style="margin-top:6px;">
+    <span>📈 三人 100米配速曲線</span>
+    <span style="color:#94a3b8;">越上越快</span>
+  </div>
+  <canvas id="pacechart-canvas" width="368" height="148"></canvas>
+</div>
+
+<!-- Free Camera Flight Pad -->
+<div id="freecam-pad">
+  <div class="dpad-grid">
+    <div></div>
+    <button class="fc-btn" data-move="fwd" title="向前飛 (W)">▲</button>
+    <div></div>
+    <button class="fc-btn" data-move="left" title="向左移 (A)">◀</button>
+    <button class="fc-btn" data-move="back" title="向後退 (S)">▼</button>
+    <button class="fc-btn" data-move="right" title="向右移 (D)">▶</button>
+  </div>
+  <div class="dpad-elev">
+    <button class="fc-btn" data-move="up" title="升高 (E)">升 ▲</button>
+    <button class="fc-btn" data-move="down" title="降低 (Q)">降 ▼</button>
+  </div>
+  <div class="fc-help">
+    <b>左鍵拖曳</b> 轉動視線<br>
+    <b>右鍵拖曳 / WASD</b> 移動<br>
+    <b>Q / E</b> 升降・<b>左邊條</b> 縮放
+  </div>
+  <button class="fc-btn" id="btn-fc-reset" style="height:36px;padding:0 8px;">重設</button>
+</div>
+
+<!-- Tiny Corner Pill to Reopen Auto-Hidden Control Dock -->
+<div id="dock-reopen-pill">
+  <button id="btn-mini-play" title="播放 / 暫停 (空白鍵)">⏸</button>
+  <button id="btn-dock-open" title="展開控制列 (快捷鍵 H)">▲ 控制列</button>
+</div>
+
+<!-- Countdown Overlay -->
+<div id="countdown-overlay"><div id="countdown-num">3</div></div>
+
+<!-- Floating Minimal Recording Bar (Top-Left when Clean Broadcast Mode hides dock) -->
+<div id="rec-float-pill">
+  <span class="rec-dot"></span>
+  <span id="rec-pill-label" style="font-size:12px;font-weight:800;">錄影中</span>
+  <button class="btn" id="btn-toggle-dock-rec">顯示控制列</button>
+  <button class="btn rec-active" id="btn-stop-rec-float">⏹ 停止並下載</button>
+</div>
+
+<!-- Minimal Floating Pill for iPad Native Screen-Recording Clean Mode -->
+<div id="ipad-clean-pill">
+  <button class="btn primary" id="btn-ipad-clean-play">▶ 開始比賽</button>
+  <button class="btn" id="btn-ipad-clean-exit">退出純淨模式</button>
+</div>
+
+<!-- Recording Setup Modal -->
+<div class="modal-backdrop" id="record-modal">
+  <div class="modal-box compact">
+    <div class="modal-title">🎬 錄製一家三口有聲影片（WhatsApp 分享）</div>
+    <div class="modal-sub" id="rec-format-note">偵測瀏覽器最佳影片格式中...</div>
+
+    <div class="rec-option featured" id="rec-opt-ipad" style="display:none;">
+      <div class="rec-opt-title">
+        <span>📱 iPad / iPhone 系統螢幕錄影純淨模式（連廣東話旁白）</span>
+        <span class="rec-badge">iPad 最推薦</span>
+      </div>
+      <div class="rec-opt-desc">
+        iPad Safari 唔支援網頁內直接截取分頁語音。按下面掣進入<b>純淨電視轉播畫面</b>，再由 iPad 右上角向下拉開「控制中心」撳內建<b>「螢幕錄影」</b>，最後點右下角開始比賽，就可以錄齊高清 3D 畫面、廣東話旁白同鳴槍聲！
+      </div>
+      <button class="btn primary" id="btn-enter-ipad-clean" style="width:100%;padding:9px;font-size:13px;">📺 進入純淨轉播畫面（準備 iPad 螢幕錄影）</button>
+    </div>
+
+    <div class="rec-option featured" id="rec-opt-tab">
+      <div class="rec-opt-title">
+        <span>🎙️ 分頁連聲錄影（收錄廣東話旁白＋鳴槍聲）</span>
+        <span class="rec-badge">電腦推薦</span>
+      </div>
+      <div class="rec-opt-desc">
+        按下面掣後，喺瀏覽器彈出清單揀返<b>「此分頁（一家三口比賽）」</b>，並剔選底部<b>「同時分享分頁音訊」</b>。系統會將廣東話旁白、音效、字幕同三張實時 100 米速度卡一併錄低！
+      </div>
+      <div class="rec-checks">
+        <label><input type="checkbox" id="chk-autostart" checked /> 錄影開始後自動 3-2-1 出發，三人完賽並講完最後一句自動下載</label>
+        <label><input type="checkbox" id="chk-clean-ui" checked /> 錄影時自動隱藏底部掣列同縮放條（保留純淨電視轉播畫面）</label>
+      </div>
+      <button class="btn primary" id="btn-start-tab-rec" style="width:100%;padding:9px;font-size:13px;">🎙️ 揀選此分頁並開始連聲錄影</button>
+    </div>
+
+    <div class="rec-option">
+      <div class="rec-opt-title">
+        <span>🎥 快速內建畫布錄影（收齊三張數據卡＋鳴槍／衝線音效，無語音旁白）</span>
+      </div>
+      <div class="rec-opt-desc" style="margin-bottom:8px;">
+        如使用手機／平板不支援分頁錄影，可用此模式輸出含三張 100 米配速卡與頂部字幕嘅影片（如需旁白建議直接用手機系統螢幕錄影）。
+      </div>
+      <button class="btn" id="btn-start-canvas-rec" style="width:100%;padding:7px;">開始快速內建錄影</button>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" id="btn-close-rec-modal">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- Post-Race 3-Runner Podium Summary Modal -->
+<div class="modal-backdrop" id="summary-modal">
+  <div class="modal-box">
+    <div class="modal-title">🏁 一家三口 190.0 米海傍同場比賽完滿結束！</div>
+    <div class="modal-sub">方案 A 公平標準賽道（綠場 58m × 34m・外圍紅道三並排 190.0m）</div>
+    <div class="sum-grid-3">
+      <div class="sum-col dad">
+        <h3><span>👨 爸爸 Dad</span><span style="color:#7dd3fc;">🥇 冠軍</span></h3>
+        <div class="sum-row"><span>官方完賽</span><b>40.00 秒</b></div>
+        <div class="sum-row"><span>平均 100m</span><b>21.1 秒</b></div>
+        <div class="sum-row"><span>最快 100m</span><b>15.6 秒</b></div>
+        <div class="sum-row"><span>平均速度</span><b>4.75 m/s</b></div>
+      </div>
+      <div class="sum-col dau">
+        <h3><span>👧 囡囡</span><span style="color:#fda4af;">🥈 亞軍</span></h3>
+        <div class="sum-row"><span>等距完賽</span><b>56.93 秒</b></div>
+        <div class="sum-row"><span>平均 100m</span><b>30.0 秒</b></div>
+        <div class="sum-row"><span>最快 100m</span><b>22.5 秒</b></div>
+        <div class="sum-row"><span>平均速度</span><b>3.34 m/s</b></div>
+      </div>
+      <div class="sum-col mom">
+        <h3><span>👩 媽媽 Mom</span><span style="color:#fde68a;">🥉 季軍</span></h3>
+        <div class="sum-row"><span>等距完賽</span><b>67.20 秒</b></div>
+        <div class="sum-row"><span>平均 100m</span><b>35.4 秒</b></div>
+        <div class="sum-row"><span>最快 100m</span><b>26.9 秒</b></div>
+        <div class="sum-row"><span>平均速度</span><b>2.83 m/s</b></div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:#cbd5e1;text-align:center;margin-bottom:14px;line-height:1.58;">
+      爸爸最後直路飆至 <b>15.6 秒 / 100m</b> 奪冠；囡囡開段爆出 <b>22.5 秒 / 100m</b> 穩奪亞軍；<br>
+      媽媽最後 25 米突然發力衝出全場最快 <b>26.9 秒 / 100m</b> 微笑托眼鏡衝線，全家表現滿分！
+    </div>
+    <div class="modal-actions">
+      <button class="btn primary" id="sum-replay">🔄 倒數重播比賽</button>
+      <button class="btn" id="sum-close">留喺賽場自由睇</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Broadcast Controls -->
+<div id="control-dock">
+  <div class="timeline-row">
+    <span class="time-lbl" id="t-cur">00.00s</span>
+    <div class="scrubber-wrap">
+      <div class="finish-marker dad" title="爸爸 40.00s 衝線"></div>
+      <div class="finish-marker dau" title="囡囡 56.93s 衝線"></div>
+      <input type="range" id="scrubber" min="0" max="67.20" step="0.01" value="0" />
+    </div>
+    <span class="time-lbl">67.20s</span>
+  </div>
+
+  <div class="btn-row">
+    <!-- Playback -->
+    <div class="ctrl-group">
+      <button class="btn primary" id="btn-play">▶ 開始比賽</button>
+      <button class="btn" id="btn-replay">🔄 重播</button>
+      <button class="btn" id="btn-speed">1.0x</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- 7 Camera Modes -->
+    <div class="ctrl-group">
+      <span class="group-lbl">鏡頭</span>
+      <button class="btn active" data-cam="grandstand">原片看台</button>
+      <button class="btn" data-cam="broadcast">三人追焦</button>
+      <button class="btn" data-cam="dad">爸爸</button>
+      <button class="btn pink" data-cam="daughter">囡囡</button>
+      <button class="btn amber" data-cam="mom">媽媽</button>
+      <button class="btn" data-cam="top">鳥瞰</button>
+      <button class="btn teal" data-cam="free">🛸 自由</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- 5-Channel Anti-Cutoff Cantonese Commentary -->
+    <div class="ctrl-group">
+      <span class="group-lbl">廣東話</span>
+      <button class="btn purple active" data-ch="all">🎙️ 全場</button>
+      <button class="btn" data-ch="dad">👨 爸爸</button>
+      <button class="btn pink" data-ch="daughter">👧 囡囡</button>
+      <button class="btn amber" data-ch="mom">👩 媽媽</button>
+      <button class="btn mute" data-ch="mute">🔇</button>
+      <button class="btn" id="btn-voice-rate" title="微調廣東話旁白語速">語速:標準</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Subtitle Size -->
+    <div class="ctrl-group">
+      <span class="group-lbl">字幕</span>
+      <button class="btn" data-sub="off">關</button>
+      <button class="btn" data-sub="sm">小</button>
+      <button class="btn active" data-sub="md">中</button>
+      <button class="btn" data-sub="lg">大</button>
+      <button class="btn" data-sub="xl">特大</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Extras & Record -->
+    <div class="ctrl-group">
+      <button class="btn active" id="btn-radar" title="開關三人雷達及曲線圖">雷達</button>
+      <button class="btn active" id="btn-tags" title="開關人物頭頂標籤">標籤</button>
+      <button class="btn" id="btn-hud-slim" title="切換頂部數據條為超精簡模式">精簡頂欄</button>
+      <button class="btn active" id="btn-autohide" title="開跑後自動收起底部控制列，完全唔遮跑手">自動收起</button>
+      <button class="btn" id="btn-dock-hide" title="立即收起底部控制列 (快捷鍵 H)">▼ 收起</button>
+      <button class="btn" id="btn-fs" title="全螢幕觀看">⛶</button>
+      <button class="btn primary" id="btn-rec" title="連廣東話旁白錄製有聲 MP4 影片">⏺ 錄製有聲片</button>
+    </div>
+  </div>
+</div>
+
+<!-- Three.js UMD with multi-CDN fallback -->
+<script>
+(function loadThreeWithFallback() {
+  const cdns = [
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js",
+    "https://unpkg.com/three@0.128.0/build/three.min.js"
+  ];
+  let idx = 0;
+  function tryNext() {
+    if (idx >= cdns.length) {
+      document.getElementById("loading-status").textContent = "未能載入 Three.js，請檢查網絡連線後重新整理頁面。";
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = cdns[idx++];
+    s.onload = () => { if (window.THREE) initApp(); else tryNext(); };
+    s.onerror = tryNext;
+    document.head.appendChild(s);
+  }
+  tryNext();
+})();
+
+function initApp() {
+  const statusEl = document.getElementById("loading-status");
+  statusEl.textContent = "建構一家三口 190.0m 同步配速與五聲道旁白引擎...";
+
+  let toastTimer = null;
+  function showToast(msg, ms = 3600) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), ms);
+  }
+
+  // ============================================================
+  // 1. EXACT 190.0m 3-LANE TRACK GEOMETRY & MONOTONE PCHIP MODEL
+  // ============================================================
+  const TRACK = {
+    L: 190.0,
+    xW: -27.7381,
+    xE:  30.9500,
+    zN: -18.9500,
+    zS:  18.9500,
+    r:    1.8500,
+    xP0: 26.1060
+  };
+  const LANE = { dad: -0.50, daughter: 0.00, mom: +0.55 };
+  const ARC_LEN = 0.5 * Math.PI * TRACK.r;
+  const SEG_D0 = (TRACK.xE - TRACK.r) - TRACK.xP0;
+  const SEG_D2 = (TRACK.zS - TRACK.zN) - 2 * TRACK.r;
+  const SEG_D4 = (TRACK.xE - TRACK.xW) - 2 * TRACK.r;
+  const SEG_D6 = SEG_D2;
+
+  function sampleTrack(dist, laneOffset = 0) {
+    let s = ((dist % TRACK.L) + TRACK.L) % TRACK.L;
+    let x, z, tx, tz, kappa = 0;
+    let acc = 0;
+    if (s < acc + SEG_D0) {
+      const u = s - acc;
+      x = TRACK.xP0 + u; z = TRACK.zS; tx = 1; tz = 0;
+    } else if (s < (acc += SEG_D0) + ARC_LEN) {
+      const u = s - acc;
+      const ang = Math.PI / 2 - u / TRACK.r;
+      x = (TRACK.xE - TRACK.r) + TRACK.r * Math.cos(ang);
+      z = (TRACK.zS - TRACK.r) + TRACK.r * Math.sin(ang);
+      tx = Math.sin(ang); tz = -Math.cos(ang); kappa = 1 / TRACK.r;
+    } else if (s < (acc += ARC_LEN) + SEG_D2) {
+      const u = s - acc;
+      x = TRACK.xE; z = (TRACK.zS - TRACK.r) - u; tx = 0; tz = -1;
+    } else if (s < (acc += SEG_D2) + ARC_LEN) {
+      const u = s - acc;
+      const ang = 0 - u / TRACK.r;
+      x = (TRACK.xE - TRACK.r) + TRACK.r * Math.cos(ang);
+      z = (TRACK.zN + TRACK.r) + TRACK.r * Math.sin(ang);
+      tx = Math.sin(ang); tz = -Math.cos(ang); kappa = 1 / TRACK.r;
+    } else if (s < (acc += ARC_LEN) + SEG_D4) {
+      const u = s - acc;
+      x = (TRACK.xE - TRACK.r) - u; z = TRACK.zN; tx = -1; tz = 0;
+    } else if (s < (acc += SEG_D4) + ARC_LEN) {
+      const u = s - acc;
+      const ang = -Math.PI / 2 - u / TRACK.r;
+      x = (TRACK.xW + TRACK.r) + TRACK.r * Math.cos(ang);
+      z = (TRACK.zN + TRACK.r) + TRACK.r * Math.sin(ang);
+      tx = Math.sin(ang); tz = -Math.cos(ang); kappa = 1 / TRACK.r;
+    } else if (s < (acc += ARC_LEN) + SEG_D6) {
+      const u = s - acc;
+      x = TRACK.xW; z = (TRACK.zN + TRACK.r) + u; tx = 0; tz = 1;
+    } else if (s < (acc += SEG_D6) + ARC_LEN) {
+      const u = s - acc;
+      const ang = Math.PI - u / TRACK.r;
+      x = (TRACK.xW + TRACK.r) + TRACK.r * Math.cos(ang);
+      z = (TRACK.zS - TRACK.r) + TRACK.r * Math.sin(ang);
+      tx = Math.sin(ang); tz = -Math.cos(ang); kappa = 1 / TRACK.r;
+    } else {
+      acc += ARC_LEN;
+      const u = s - acc;
+      x = (TRACK.xW + TRACK.r) + u; z = TRACK.zS; tx = 1; tz = 0;
+    }
+    const nx = -tz, nz = tx;
+    return { x: x + nx * laneOffset, z: z + nz * laneOffset, tx, tz, nx, nz, kappa, yaw: Math.atan2(tx, tz) };
+  }
+
+  // Verified Synchronized 190.0m Plan A Split Points for All 3 Family Members
+  const DAD_PTS = [
+    [0.00, 0.0], [1.85, 5.9], [5.05, 22.8], [8.40, 41.2], [11.10, 54.1],
+    [14.70, 71.6], [18.45, 89.1], [21.05, 99.4], [25.90, 117.8], [29.85, 136.2],
+    [32.55, 146.5], [35.85, 164.0], [38.65, 181.5], [40.00, 190.0]
+  ];
+  const DAU_PTS = [
+    [0.00, 0.0], [2.05, 5.9], [6.10, 22.8], [10.50, 41.2], [13.95, 54.1],
+    [19.45, 71.6], [24.40, 89.1], [27.50, 99.4], [32.70, 117.8], [38.87, 136.2],
+    [42.23, 146.5], [48.93, 164.0], [51.63, 172.7], [54.13, 181.5], [56.93, 190.0]
+  ];
+  const MOM_PTS = [
+    [0.00, 0.0], [2.45, 5.9], [7.80, 22.8], [14.00, 41.2], [18.40, 54.1],
+    [25.00, 71.6], [31.20, 89.1], [35.40, 99.4], [41.30, 117.8], [47.40, 136.2],
+    [52.00, 146.5], [58.70, 164.0], [61.30, 172.7], [63.80, 181.5], [67.20, 190.0]
+  ];
+  const DAD_FINISH = 40.00;
+  const DAU_FINISH = 56.93;
+  const MOM_FINISH = 67.20;
+  const RACE_END = MOM_FINISH;
+
+  function buildPCHIP(pts, v0) {
+    const n = pts.length;
+    const t = pts.map(p => p[0]);
+    const y = pts.map(p => p[1]);
+    const h = [], delta = [];
+    for (let i = 0; i < n - 1; i++) {
+      h[i] = t[i + 1] - t[i];
+      delta[i] = (y[i + 1] - y[i]) / h[i];
+    }
+    const d = new Array(n).fill(0);
+    for (let i = 1; i < n - 1; i++) {
+      if (delta[i - 1] * delta[i] <= 0) d[i] = 0;
+      else {
+        const w1 = 2 * h[i] + h[i - 1];
+        const w2 = h[i] + 2 * h[i - 1];
+        d[i] = (w1 + w2) / (w1 / delta[i - 1] + w2 / delta[i]);
+      }
+    }
+    d[0] = v0;
+    d[n - 1] = delta[n - 2];
+    for (let i = 0; i < n - 1; i++) {
+      if (d[i] > 2.4 * delta[i]) d[i] = 2.4 * delta[i];
+      if (d[i + 1] > 2.4 * delta[i]) d[i + 1] = 2.4 * delta[i];
+    }
+    return { t, y, h, d, n, tMax: t[n - 1] };
+  }
+
+  function evalPCHIP(m, x) {
+    if (x <= 0) return { s: 0, v: 0, dv: 0, finished: false };
+    if (x >= m.tMax) return { s: TRACK.L, v: 0, dv: 0, finished: true };
+    let lo = 0, hi = m.n - 2;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (m.t[mid] <= x) lo = mid;
+      else hi = mid - 1;
+    }
+    const i = lo, hiLen = m.h[i];
+    const u = (x - m.t[i]) / hiLen;
+    const u2 = u * u, u3 = u2 * u;
+    const s = (2 * u3 - 3 * u2 + 1) * m.y[i]
+            + (u3 - 2 * u2 + u) * hiLen * m.d[i]
+            + (-2 * u3 + 3 * u2) * m.y[i + 1]
+            + (u3 - u2) * hiLen * m.d[i + 1];
+    const v = ((6 * u2 - 6 * u) / hiLen) * m.y[i]
+            + (3 * u2 - 4 * u + 1) * m.d[i]
+            + ((-6 * u2 + 6 * u) / hiLen) * m.y[i + 1]
+            + (3 * u2 - 2 * u) * m.d[i + 1];
+    const dv = ((12 * u - 6) / (hiLen * hiLen)) * m.y[i]
+             + ((6 * u - 4) / hiLen) * m.d[i]
+             + ((-12 * u + 6) / (hiLen * hiLen)) * m.y[i + 1]
+             + ((6 * u - 2) / hiLen) * m.d[i + 1];
+    return { s, v: Math.max(0.8, v), dv, finished: false };
+  }
+
+  const dadCurve = buildPCHIP(DAD_PTS, 1.85);
+  const dauCurve = buildPCHIP(DAU_PTS, 1.65);
+  const momCurve = buildPCHIP(MOM_PTS, 1.40);
+
+  // Precompute 3-curve pace history up to 67.20s (every 0.2s -> 336 samples)
+  const PACE_SAMPLES = 336;
+  const paceHistoryDad = [], paceHistoryDau = [], paceHistoryMom = [];
+  for (let i = 0; i <= PACE_SAMPLES; i++) {
+    const tt = (i / PACE_SAMPLES) * RACE_END;
+    const dE = evalPCHIP(dadCurve, tt);
+    const gE = evalPCHIP(dauCurve, tt);
+    const mE = evalPCHIP(momCurve, tt);
+    paceHistoryDad.push(tt > 0.05 && !dE.finished ? 100 / dE.v : null);
+    paceHistoryDau.push(tt > 0.05 && !gE.finished ? 100 / gE.v : null);
+    paceHistoryMom.push(tt > 0.05 && !mE.finished ? 100 / mE.v : null);
+  }
+
+  // ============================================================
+  // 2. FIVE-CHANNEL ANTI-CUTOFF CANTONESE COMMENTARY + WEB AUDIO SFX
+  // ============================================================
+  const COMMENTARY_SCRIPTS = {
+    all: [
+      { t: 0.1,  maxDelay: 4.5, text: "一家三口開跑！爸爸囡囡同媽媽齊齊衝出起跑線！" },
+      { t: 8.0,  maxDelay: 4.5, text: "入海傍直路！爸爸十八秒領先，囡囡緊隨，媽媽好穩陣！" },
+      { t: 16.5, maxDelay: 4.5, text: "過中線喇！爸爸穩守廿秒百米，囡囡第二，媽媽笑住跑！" },
+      { t: 25.0, maxDelay: 4.5, text: "去到左龍門，爸爸避波友減速，囡囡同媽媽穩步推進！" },
+      { t: 33.2, maxDelay: 4.2, text: "爸爸殺入大直路！全面爆衝，飆到十六秒百米！" },
+      { t: 39.8, maxDelay: 5.0, text: "爸爸舉手奪冠！四十秒正完賽，轉身幫家人打氣！" },
+      { t: 48.5, maxDelay: 4.5, text: "囡囡最後加速！媽媽過咗西南角，準備入大直路！" },
+      { t: 56.6, maxDelay: 4.5, text: "囡囡揮手攞亞軍！五十六秒九三，齊齊等媽媽！" },
+      { t: 63.8, maxDelay: 6.5, text: "媽媽尾段爆衝廿六點九秒！微笑托眼鏡衝線，全家完賽！", isFinal: true }
+    ],
+    dad: [
+      { t: 0.1,  maxDelay: 4.5, text: "爸爸專線！一家三口起步，爸爸已經好有爆發力！" },
+      { t: 8.0,  maxDelay: 4.5, text: "過右龍門入直路！大步流星，百米去到十八秒！" },
+      { t: 16.0, maxDelay: 4.5, text: "過遠邊中線！穩守廿秒百米巡航，姿態好輕鬆！" },
+      { t: 24.0, maxDelay: 4.5, text: "西北角入彎減速，左龍門前小心避波友再提速！" },
+      { t: 32.5, maxDelay: 4.2, text: "繞過西南角入直路！爸爸開盡馬力全速爆衝！" },
+      { t: 39.6, maxDelay: 5.0, text: "舉高雙手奪冠！四十秒正，尾段飆到十五點六秒！" },
+      { t: 49.0, maxDelay: 5.0, text: "爸爸企喺終點線拍晒手，先幫衝緊返嚟嘅囡囡加油！" },
+      { t: 59.5, maxDelay: 6.5, text: "囡囡完賽喇！爸爸同個女齊齊大聲幫媽媽衝刺打氣！", isFinal: true }
+    ],
+    daughter: [
+      { t: 0.1,  maxDelay: 4.5, text: "囡囡專線！白衫格仔裙起步，馬尾彈下彈下好精神！" },
+      { t: 7.8,  maxDelay: 4.5, text: "開局超快！右邊直路衝出廿二點五秒，穩佔第二！" },
+      { t: 16.2, maxDelay: 4.5, text: "入海傍直路，囡囡聰明咁調返節奏，一步步穩跑！" },
+      { t: 25.0, maxDelay: 4.5, text: "過咗半程喇！轉過西北角水馬陣，步姿好輕盈！" },
+      { t: 34.5, maxDelay: 4.5, text: "跑過左龍門，開始有啲攰，但囡囡完全冇放棄！" },
+      { t: 43.2, maxDelay: 4.2, text: "轉入最後大直路！咬緊牙關調呼吸，爸爸喺前面等！" },
+      { t: 50.5, maxDelay: 3.8, text: "最後廿五米！見到終點，囡囡再加速衝刺！" },
+      { t: 56.6, maxDelay: 6.5, text: "揮手衝線攞第二！五十六秒九三，拍手幫媽媽打氣！", isFinal: true }
+    ],
+    mom: [
+      { t: 0.1,  maxDelay: 4.5, text: "媽媽專線！深啡外套配眼鏡，媽媽笑住由起跑線出發！" },
+      { t: 8.2,  maxDelay: 4.5, text: "過右邊龍門背後！開段好順暢，百米去到卅一點七秒！" },
+      { t: 16.8, maxDelay: 4.5, text: "入海傍遠邊直路！穩守卅四秒百米，唔急唔躁好穩陣！" },
+      { t: 25.8, maxDelay: 4.5, text: "過遠邊中線！媽媽調勻呼吸，享受海傍微風繼續跑！" },
+      { t: 35.0, maxDelay: 4.5, text: "轉過西北角水馬陣！步頻好均勻，跑去左邊龍門！" },
+      { t: 44.5, maxDelay: 4.5, text: "過咗左龍門向西南角進發，媽媽依然保持輕鬆笑容！" },
+      { t: 52.8, maxDelay: 4.2, text: "笑住過鐵馬彎！仲有最後直路，爸爸囡囡等緊你！" },
+      { t: 60.4, maxDelay: 3.8, text: "最後廿五米！媽媽突然發力，爆出廿六點九秒！" },
+      { t: 66.2, maxDelay: 6.5, text: "托一托眼鏡輕鬆衝線！六十七秒二零，全家完賽！", isFinal: true }
+    ]
+  };
+
+  let activeChannel = "all"; // 'all' | 'dad' | 'daughter' | 'mom' | 'mute'
+  let lastSubtitleChannel = "all";
+  let subSize = "md";
+  let cantoneseVoice = null;
+  let lastSpokenIdx = -1;
+  let currentSubText = "準備就緒！按「▶ 開始比賽」一家三口同場出發！";
+
+  const VOICE_RATES = [
+    { label: "語速:慢",   val: 0.90 },
+    { label: "語速:標準", val: 1.05 },
+    { label: "語速:快",   val: 1.25 }
+  ];
+  let voiceRateIdx = 1;
+  let isSpeaking = false;
+  let pendingCue = null;
+  let speakFallbackTimer = null;
+  let activeUtterance = null;
+  let speechSessionId = 0;
+
+  const isIOSOrIPadOS = /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let speechUnlocked = false;
+  let safariSpeakTimer = null;
+
+  function detectVoices() {
+    const statusNode = document.getElementById("voice-status");
+    if (!("speechSynthesis" in window)) {
+      statusNode.textContent = "瀏覽器不支援語音（實時字幕運作中）";
+      return;
+    }
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return;
+    const hkVoices = voices.filter(v =>
+      /zh[-_]hk|yue/i.test(v.lang) || /cantonese|hong\s*kong|sin-?ji|hiugaai|hiumaan|wanlung|粵語|廣東話/i.test(v.name)
+    );
+    if (hkVoices.length) {
+      // On iPadOS/macOS Safari prefer Apple's local Sinji/Sin-ji zh-HK voice; on Chrome prefer Google/Sin-ji/HiuMaan
+      cantoneseVoice = hkVoices.find(v => v.localService && /sin-?ji|hiumaan|hiugaai|wanlung/i.test(v.name))
+        || hkVoices.find(v => /google|sin-?ji|hiumaan|hiugaai|wanlung/i.test(v.name))
+        || hkVoices.find(v => v.localService)
+        || hkVoices[0];
+      statusNode.textContent = "已鎖定粵語：" + cantoneseVoice.name.slice(0, 22);
+    } else {
+      const zhAny = voices.find(v => /^zh/i.test(v.lang));
+      cantoneseVoice = zhAny || null;
+      statusNode.textContent = zhAny
+        ? "未見粵語包，暫用中文語音＋粵語字幕"
+        : "系統未裝粵語包（粵語字幕運作中）";
+    }
+  }
+
+  /**
+   * iPadOS / iOS Safari requires the VERY FIRST speechSynthesis.speak() and AudioContext.resume()
+   * to fire synchronously inside a real tap/click handler — otherwise later calls inside
+   * setTimeout / requestAnimationFrame are silently dropped by WebKit!
+   */
+  function unlockSpeechForSafari() {
+    if (speechUnlocked || !("speechSynthesis" in window)) return;
+    try {
+      detectVoices();
+      window.speechSynthesis.cancel();
+      const primer = new SpeechSynthesisUtterance(" ");
+      primer.lang = "zh-HK";
+      if (cantoneseVoice) primer.voice = cantoneseVoice;
+      primer.volume = 0;
+      primer.rate = 2.0;
+      window.speechSynthesis.speak(primer);
+      speechUnlocked = true;
+    } catch (e) {}
+  }
+  if ("speechSynthesis" in window) {
+    detectVoices();
+    window.speechSynthesis.onvoiceschanged = detectVoices;
+  }
+
+  const subBarEl = document.getElementById("subtitle-bar");
+  const subTextEl = document.getElementById("subtitle-text");
+  const subChTagEl = document.getElementById("sub-ch-tag");
+
+  function setSubtitleDisplay(text, ch) {
+    currentSubText = text;
+    subTextEl.textContent = text;
+    const mutedSuffix = activeChannel === "mute" ? " (靜音)" : "";
+    const chClass = ch === "dad" ? "dad" : (ch === "daughter" ? "daughter" : (ch === "mom" ? "mom" : "all"));
+    const chLabel = ch === "dad" ? "爸爸專線" : (ch === "daughter" ? "囡囡專線" : (ch === "mom" ? "媽媽專線" : "全場旁白"));
+    subChTagEl.className = "sub-ch-tag " + chClass;
+    subChTagEl.textContent = chLabel + mutedSuffix;
+    if (subSize !== "off" && text) subBarEl.classList.add("visible");
+    else subBarEl.classList.remove("visible");
+  }
+  setSubtitleDisplay(currentSubText, "all");
+
+  function estimateSpeechMs(text, effRate) {
+    const chars = (text.match(/[\u4e00-\u9fff]/g) || []).length;
+    const punc = Math.max(0, (text.match(/[，。！？；]/g) || []).length - 1);
+    return Math.round(((chars / 3.1 + punc * 0.35 + 1.6) / Math.max(0.7, effRate)) * 1000);
+  }
+
+  function finishCurrentSpeech(sessionId) {
+    if (sessionId !== speechSessionId) return;
+    if (speakFallbackTimer) { clearTimeout(speakFallbackTimer); speakFallbackTimer = null; }
+    isSpeaking = false;
+    activeUtterance = null;
+    if (pendingCue && isPlaying && activeChannel !== "mute") {
+      const next = pendingCue;
+      pendingCue = null;
+      const curT = Math.min(RACE_END, raceTime);
+      const isTimely = next.item.isFinal || (curT <= next.item.t + (next.item.maxDelay || 4.5));
+      if (isTimely) {
+        setSubtitleDisplay(next.item.text, next.ch);
+        speakCantonese(next.item.text, false);
+      }
+    } else if (pendingCue && activeChannel === "mute") {
+      const next = pendingCue;
+      pendingCue = null;
+      setSubtitleDisplay(next.item.text, next.ch);
+    }
+  }
+
+  function speakCantonese(text, interruptNow = true) {
+    if (activeChannel === "mute") return;
+    if (!("speechSynthesis" in window)) return;
+    try {
+      if (!cantoneseVoice) detectVoices();
+      if (safariSpeakTimer) { clearTimeout(safariSpeakTimer); safariSpeakTimer = null; }
+      if (interruptNow) {
+        speechSessionId++;
+        pendingCue = null;
+        if (speakFallbackTimer) { clearTimeout(speakFallbackTimer); speakFallbackTimer = null; }
+        window.speechSynthesis.cancel();
+      }
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      const mySession = ++speechSessionId;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-HK";
+      if (cantoneseVoice) u.voice = cantoneseVoice;
+      const baseRate = VOICE_RATES[voiceRateIdx].val;
+      const effRate = Math.min(1.55, Math.max(0.78, baseRate * Math.max(0.85, Math.min(1.35, playbackRate))));
+      u.rate = effRate; u.pitch = 1.02; u.volume = 1.0;
+      isSpeaking = true;
+      activeUtterance = u;
+      speechUnlocked = true;
+      u.onend = () => finishCurrentSpeech(mySession);
+      u.onerror = () => finishCurrentSpeech(mySession);
+      if (speakFallbackTimer) clearTimeout(speakFallbackTimer);
+      speakFallbackTimer = setTimeout(() => finishCurrentSpeech(mySession), estimateSpeechMs(text, effRate));
+      // On iPadOS/iOS Safari, calling speak() on the exact same tick after cancel() can occasionally drop the utterance
+      if (isIOSOrIPadOS && interruptNow) {
+        safariSpeakTimer = setTimeout(() => {
+          safariSpeakTimer = null;
+          if (mySession === speechSessionId) {
+            try {
+              if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+              window.speechSynthesis.speak(u);
+            } catch (e) { finishCurrentSpeech(mySession); }
+          }
+        }, 45);
+      } else {
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) { isSpeaking = false; }
+  }
+
+  function stopSpeech() {
+    speechSessionId++;
+    isSpeaking = false; pendingCue = null; activeUtterance = null;
+    if (safariSpeakTimer) { clearTimeout(safariSpeakTimer); safariSpeakTimer = null; }
+    if (speakFallbackTimer) { clearTimeout(speakFallbackTimer); speakFallbackTimer = null; }
+    if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  function updateCommentary(raceT, forceRetrigger = false) {
+    const chForSub = activeChannel === "mute" ? lastSubtitleChannel : activeChannel;
+    const list = COMMENTARY_SCRIPTS[chForSub] || COMMENTARY_SCRIPTS.all;
+    let activeIdx = -1;
+    for (let i = 0; i < list.length; i++) {
+      if (raceT >= list[i].t) activeIdx = i;
+      else break;
+    }
+    if (activeIdx < 0) return;
+
+    if (forceRetrigger) {
+      lastSpokenIdx = activeIdx;
+      const item = list[activeIdx];
+      setSubtitleDisplay(item.text, chForSub);
+      if (activeChannel !== "mute" && isPlaying) speakCantonese(item.text, true);
+      return;
+    }
+
+    if (activeIdx > lastSpokenIdx) {
+      lastSpokenIdx = activeIdx;
+      const item = list[activeIdx];
+      if (activeChannel === "mute" || !isPlaying || !("speechSynthesis" in window)) {
+        setSubtitleDisplay(item.text, chForSub);
+      } else if (!isSpeaking) {
+        setSubtitleDisplay(item.text, chForSub);
+        speakCantonese(item.text, false);
+      } else {
+        pendingCue = { item, ch: chForSub, idx: activeIdx };
+      }
+    }
+  }
+
+  // Web Audio Synthesizer
+  let audioCtx = null, audioDest = null;
+  let webAudioUnlocked = false;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        audioCtx = new AC();
+        try {
+          if (typeof audioCtx.createMediaStreamDestination === "function") {
+            audioDest = audioCtx.createMediaStreamDestination();
+            const keepOsc = audioCtx.createOscillator();
+            const keepGain = audioCtx.createGain();
+            keepGain.gain.value = 0.00001;
+            keepOsc.connect(keepGain); keepGain.connect(audioDest); keepOsc.start();
+          }
+        } catch (e) { audioDest = null; }
+      }
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      try { audioCtx.resume(); } catch (e) {}
+    }
+    if (audioCtx && !webAudioUnlocked) {
+      try {
+        const silentBuf = audioCtx.createBuffer(1, 1, 22050);
+        const srcNode = audioCtx.createBufferSource();
+        srcNode.buffer = silentBuf;
+        srcNode.connect(audioCtx.destination);
+        srcNode.start(0);
+        webAudioUnlocked = true;
+      } catch (e) {}
+    }
+  }
+  function playTone(freq, dur, vol = 0.18, type = "sine") {
+    if (activeChannel === "mute") return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(vol, now); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    if (audioDest) gain.connect(audioDest);
+    osc.start(now); osc.stop(now + dur);
+  }
+  function playStartingGun() {
+    if (activeChannel === "mute") return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const bufSize = Math.floor(audioCtx.sampleRate * 0.22);
+    const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.035));
+    const noise = audioCtx.createBufferSource(); noise.buffer = buf;
+    const gain = audioCtx.createGain(); gain.gain.setValueAtTime(0.35, now);
+    noise.connect(gain); gain.connect(audioCtx.destination);
+    if (audioDest) gain.connect(audioDest);
+    noise.start(now);
+    playTone(1046.5, 0.26, 0.16, "triangle");
+  }
+  function playFinishChime(isFinale = false) {
+    playTone(587.33, 0.15, 0.14, "triangle");
+    setTimeout(() => playTone(880.0, 0.24, 0.16, "triangle"), 110);
+    setTimeout(() => playTone(1174.66, 0.40, 0.16, "triangle"), 220);
+    if (isFinale) setTimeout(() => playTone(1567.98, 0.50, 0.16, "triangle"), 340);
+  }
+
+  // ============================================================
+  // 3. THREE.JS RENDERER, SCENE, LIGHTING & HARBOURFRONT WORLD
+  // ============================================================
+  const wrap = document.getElementById("canvas-wrap");
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: "high-performance",
+      preserveDrawingBuffer: true
+    });
+  } catch (err) {
+    statusEl.textContent = "無法啟動 3D WebGL 引擎，請確認喺 Safari / Edge 打開而非檔案預覽模式。";
+    return;
+  }
+  renderer.domElement.id = "gl-canvas";
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  wrap.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xc8d8e6);
+  scene.fog = new THREE.FogExp2(0xcbd9e6, 0.0036);
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.2, 520);
+
+  (function createSkyDome() {
+    const c = document.createElement("canvas"); c.width = 512; c.height = 512;
+    const ctx = c.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0.00, "#7ea7cf"); grad.addColorStop(0.32, "#a8c4dd");
+    grad.addColorStop(0.50, "#d4e0ea"); grad.addColorStop(0.56, "#e3e9ee"); grad.addColorStop(1.00, "#9ab0c1");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    for (let i = 0; i < 45; i++) {
+      ctx.beginPath(); ctx.ellipse(Math.random() * 512, 50 + Math.random() * 190, 30 + Math.random() * 90, 8 + Math.random() * 20, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false })));
+  })();
+
+  const hemiLight = new THREE.HemisphereLight(0xeef6ff, 0x7c6f64, 0.88);
+  hemiLight.position.set(0, 80, 0); scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xfff6e8, 1.05);
+  sunLight.position.set(42, 68, 36); sunLight.castShadow = true;
+  sunLight.shadow.mapSize.width = 2048; sunLight.shadow.mapSize.height = 2048;
+  sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 180;
+  const sd = 48;
+  sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
+  sunLight.shadow.camera.top = sd;   sunLight.shadow.camera.bottom = -sd;
+  sunLight.shadow.bias = -0.0005; scene.add(sunLight);
+
+  const fillLight = new THREE.DirectionalLight(0xcbe2ff, 0.38);
+  fillLight.position.set(-45, 28, -40); scene.add(fillLight);
+
+  // Procedural Textures
+  function createPitchTexture() {
+    const W = 2048, H = 1200;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#2f7f4f"; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 60; i++) {
+      const x = Math.random() * W, y = Math.random() * H, r = 40 + Math.random() * 140;
+      const g = ctx.createRadialGradient(x, y, 5, x, y, r);
+      g.addColorStop(0, Math.random() > 0.5 ? "rgba(74,160,104,0.08)" : "rgba(28,82,50,0.08)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 20000; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.045)";
+      ctx.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+    }
+    const sx = wx => ((wx + 29) / 58) * W, sz = wz => ((wz + 17) / 34) * H, pxM = W / 58;
+    ctx.strokeStyle = "#facc15"; ctx.lineWidth = Math.max(3, 0.085 * pxM);
+    const nbX1 = 28.6, nbX0 = nbX1 - 30.5, nbHalfZ = 15.25 / 2;
+    ctx.strokeRect(sx(nbX0), sz(-nbHalfZ), (nbX1 - nbX0) * pxM, 15.25 * pxM);
+    ctx.beginPath();
+    ctx.moveTo(sx(nbX0 + 10.17), sz(-nbHalfZ)); ctx.lineTo(sx(nbX0 + 10.17), sz(nbHalfZ));
+    ctx.moveTo(sx(nbX0 + 20.33), sz(-nbHalfZ)); ctx.lineTo(sx(nbX0 + 20.33), sz(nbHalfZ));
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(sx((nbX0 + nbX1) / 2), sz(0), 0.55 * pxM, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(sx(nbX0), sz(0), 4.9 * pxM, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(sx(nbX1), sz(0), 4.9 * pxM, Math.PI / 2, 1.5 * Math.PI); ctx.stroke();
+
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.94)"; ctx.fillStyle = "rgba(248, 250, 252, 0.94)";
+    ctx.lineWidth = Math.max(4, 0.13 * pxM);
+    const pad = 0.08;
+    ctx.strokeRect(sx(-29 + pad), sz(-17 + pad), (58 - 2 * pad) * pxM, (34 - 2 * pad) * pxM);
+    ctx.beginPath(); ctx.moveTo(sx(0), sz(-17)); ctx.lineTo(sx(0), sz(17)); ctx.stroke();
+    ctx.beginPath(); ctx.arc(sx(0), sz(0), 6.0 * pxM, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(sx(0), sz(0), 0.24 * pxM, 0, Math.PI * 2); ctx.fill();
+    const penD = 11.5, penW = 20.0, goalD = 4.5, goalW = 10.5;
+    ctx.strokeRect(sx(-29 + pad), sz(-penW / 2), penD * pxM, penW * pxM);
+    ctx.strokeRect(sx(-29 + pad), sz(-goalW / 2), goalD * pxM, goalW * pxM);
+    ctx.strokeRect(sx(29 - pad - penD), sz(-penW / 2), penD * pxM, penW * pxM);
+    ctx.strokeRect(sx(29 - pad - goalD), sz(-goalW / 2), goalD * pxM, goalW * pxM);
+    const pSpot = 8.8;
+    ctx.beginPath(); ctx.arc(sx(-29 + pSpot), sz(0), 0.22 * pxM, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(sx(29 - pSpot), sz(0), 0.22 * pxM, 0, Math.PI * 2); ctx.fill();
+    const arcA = Math.acos((penD - pSpot) / 5.5);
+    ctx.beginPath(); ctx.arc(sx(-29 + pSpot), sz(0), 5.5 * pxM, -arcA, arcA); ctx.stroke();
+    ctx.beginPath(); ctx.arc(sx(29 - pSpot), sz(0), 5.5 * pxM, Math.PI - arcA, Math.PI + arcA); ctx.stroke();
+    const cr = 1.0 * pxM;
+    ctx.beginPath(); ctx.arc(sx(-29 + pad), sz(-17 + pad), cr, 0, Math.PI / 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(sx(29 - pad), sz(-17 + pad), cr, Math.PI / 2, Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(sx(29 - pad), sz(17 - pad), cr, Math.PI, 1.5 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(sx(-29 + pad), sz(17 - pad), cr, 1.5 * Math.PI, 2 * Math.PI); ctx.stroke();
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return tex;
+  }
+
+  function createRedApronTexture() {
+    const c = document.createElement("canvas"); c.width = 512; c.height = 512;
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#9d4e40"; ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 14000; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,215,200,0.05)" : "rgba(45,18,12,0.065)";
+      ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+    }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(16, 10);
+    tex.encoding = THREE.sRGBEncoding; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return tex;
+  }
+
+  function createNetTexture() {
+    const c = document.createElement("canvas"); c.width = 128; c.height = 128;
+    const ctx = c.getContext("2d"); ctx.strokeStyle = "rgba(248, 250, 252, 0.72)"; ctx.lineWidth = 3;
+    for (let i = -128; i <= 256; i += 16) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 128, 128); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i + 128, 0); ctx.lineTo(i, 128); ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(5, 2.5);
+    return tex;
+  }
+
+  function createPlaidSkirtTexture() {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#d9dce2"; ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 256; i += 32) {
+      ctx.fillStyle = "rgba(45, 52, 64, 0.55)"; ctx.fillRect(i, 0, 10, 256); ctx.fillRect(0, i, 256, 10);
+      ctx.fillStyle = "rgba(185, 38, 52, 0.72)"; ctx.fillRect(i + 16, 0, 3, 256); ctx.fillRect(0, i + 16, 256, 3);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.65)"; ctx.fillRect(i + 23, 0, 2, 256); ctx.fillRect(0, i + 23, 256, 2);
+    }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 1.5); tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function createTowerFacadeTexture(baseHex, accentHex) {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 512;
+    const ctx = c.getContext("2d"); ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 256, 512);
+    ctx.fillStyle = accentHex; for (let x = 0; x < 256; x += 64) ctx.fillRect(x, 0, 8, 512);
+    for (let y = 10; y < 500; y += 22) {
+      for (let x = 14; x < 248; x += 32) {
+        ctx.fillStyle = Math.sin(x * 13 + y * 7) > 0.3 ? "#4b6276" : "#2f4050"; ctx.fillRect(x, y, 20, 12);
+        ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(x + 2, y + 2, 6, 4);
+      }
+      ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.fillRect(0, y + 15, 256, 2);
+    }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function createFenceTexture() {
+    const c = document.createElement("canvas"); c.width = 128; c.height = 128;
+    const ctx = c.getContext("2d"); ctx.strokeStyle = "rgba(24, 62, 46, 0.85)"; ctx.lineWidth = 4;
+    for (let i = -128; i <= 256; i += 16) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 128, 128); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i + 128, 0); ctx.lineTo(i, 128); ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(18, 4);
+    return tex;
+  }
+
+  const envGroup = new THREE.Group();
+  scene.add(envGroup);
+
+  const promenade = new THREE.Mesh(new THREE.BoxGeometry(116, 0.6, 82), new THREE.MeshStandardMaterial({ color: 0xb0b5ba, roughness: 0.92, metalness: 0.04 }));
+  promenade.position.set(0, -0.34, 4); promenade.receiveShadow = true; envGroup.add(promenade);
+
+  const redApron = new THREE.Mesh(new THREE.PlaneGeometry(68.2, 43.4), new THREE.MeshStandardMaterial({ map: createRedApronTexture(), roughness: 0.86, metalness: 0.02 }));
+  redApron.rotation.x = -Math.PI / 2; redApron.position.set(0.3, 0.0, 0); redApron.receiveShadow = true; envGroup.add(redApron);
+
+  const greenPitch = new THREE.Mesh(new THREE.PlaneGeometry(58.0, 34.0), new THREE.MeshStandardMaterial({ map: createPitchTexture(), roughness: 0.82, metalness: 0.02 }));
+  greenPitch.rotation.x = -Math.PI / 2; greenPitch.position.set(0, 0.014, 0); greenPitch.receiveShadow = true; envGroup.add(greenPitch);
+
+  // Start / Finish Checkered Strip (3.6m wide for 3 lanes) + Distance Decals + 3 Subtle Track Guides
+  (function buildStartFinishAndMarkers() {
+    const c = document.createElement("canvas"); c.width = 64; c.height = 256;
+    const ctx = c.getContext("2d");
+    for (let y = 0; y < 256; y += 16) {
+      for (let x = 0; x < 64; x += 16) {
+        ctx.fillStyle = ((x / 16 + y / 16) % 2 === 0) ? "#ffffff" : "#1e293b";
+        ctx.fillRect(x, y, 16, 16);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 3.6), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }));
+    strip.rotation.x = -Math.PI / 2; strip.position.set(TRACK.xP0, 0.024, TRACK.zS); envGroup.add(strip);
+
+    [50, 100, 150].forEach(d => {
+      const p = sampleTrack(d, 0);
+      const dc = document.createElement("canvas"); dc.width = 256; dc.height = 96;
+      const dctx = dc.getContext("2d");
+      dctx.fillStyle = "rgba(255,255,255,0.82)"; dctx.fillRect(0, 42, 256, 10);
+      dctx.font = "900 42px ui-monospace, 'PingFang HK', sans-serif";
+      dctx.textAlign = "center"; dctx.fillStyle = "rgba(255,255,255,0.92)";
+      dctx.fillText(d + "m", 128, 36);
+      const dtex = new THREE.CanvasTexture(dc); dtex.encoding = THREE.sRGBEncoding;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.0), new THREE.MeshBasicMaterial({ map: dtex, transparent: true, opacity: 0.72, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.rotation.z = p.yaw - Math.PI / 2; m.position.set(p.x, 0.026, p.z); envGroup.add(m);
+    });
+
+    [[LANE.dad, 0x38bdf8], [LANE.daughter, 0xfb7185], [LANE.mom, 0xf59e0b]].forEach(([offset, col]) => {
+      const pts = [];
+      for (let i = 0; i <= 240; i++) {
+        const p = sampleTrack((i / 240) * TRACK.L, offset);
+        pts.push(new THREE.Vector3(p.x, 0.028, p.z));
+      }
+      envGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.28 })
+      ));
+    });
+  })();
+
+  // Dynamic Glowing Progress Trails for All 3 Runners
+  function createProgressTrail(colorHex) {
+    const maxPts = 220;
+    const positions = new Float32Array(maxPts * 3);
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geom.setDrawRange(0, 0);
+    const line = new THREE.Line(geom, new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.90 }));
+    scene.add(line);
+    return {
+      update(curDist, laneOffset) {
+        const clamped = Math.min(TRACK.L, Math.max(0, curDist));
+        const count = Math.max(2, Math.floor((clamped / TRACK.L) * (maxPts - 1)) + 1);
+        const attr = geom.attributes.position;
+        for (let i = 0; i < count; i++) {
+          const d = (i / (count - 1)) * clamped;
+          const p = sampleTrack(d, laneOffset);
+          attr.setXYZ(i, p.x, 0.048, p.z);
+        }
+        attr.needsUpdate = true;
+        geom.setDrawRange(0, clamped > 0.2 ? count : 0);
+      }
+    };
+  }
+  const dadTrail = createProgressTrail(0x38bdf8);
+  const dauTrail = createProgressTrail(0xfb7185);
+  const momTrail = createProgressTrail(0xf59e0b);
+
+  // Confetti Particle System
+  const confettiParticles = [];
+  const confettiGeo = new THREE.PlaneGeometry(0.14, 0.08);
+  function spawnConfettiBurst(worldPos, palette, count = 65) {
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(confettiGeo, new THREE.MeshBasicMaterial({ color: palette[i % palette.length], side: THREE.DoubleSide }));
+      m.position.set(worldPos.x + (Math.random() - 0.5) * 1.6, 2.2 + Math.random() * 0.9, worldPos.z + (Math.random() - 0.5) * 1.6);
+      scene.add(m);
+      confettiParticles.push({
+        mesh: m, vx: (Math.random() - 0.5) * 5.6, vy: 3.3 + Math.random() * 4.8, vz: (Math.random() - 0.5) * 5.6,
+        rx: (Math.random() - 0.5) * 9, ry: (Math.random() - 0.5) * 9, life: 3.8 + Math.random() * 1.5
+      });
+    }
+  }
+  function updateConfetti(dt) {
+    for (let i = confettiParticles.length - 1; i >= 0; i--) {
+      const p = confettiParticles[i]; p.life -= dt;
+      if (p.life <= 0) { scene.remove(p.mesh); p.mesh.material.dispose(); confettiParticles.splice(i, 1); continue; }
+      p.vy -= 7.2 * dt; p.vx *= 0.985; p.vz *= 0.985;
+      p.mesh.position.x += p.vx * dt; p.mesh.position.y = Math.max(0.05, p.mesh.position.y + p.vy * dt); p.mesh.position.z += p.vz * dt;
+      p.mesh.rotation.x += p.rx * dt; p.mesh.rotation.y += p.ry * dt;
+    }
+  }
+  function clearConfetti() {
+    while (confettiParticles.length) { const p = confettiParticles.pop(); scene.remove(p.mesh); p.mesh.material.dispose(); }
+  }
+
+  // Goals (d=1.20m for clean 3-lane clearance), Grandstand, Barriers, Fence, Trees, Floodlights, City & Harbour
+  const netTex = createNetTexture();
+  function buildGoal(xPos, facingDir) {
+    const g = new THREE.Group();
+    const w = 5.2, h = 2.1, d = 1.20;
+    const postMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.55 });
+    const postGeo = new THREE.CylinderGeometry(0.055, 0.055, h, 12);
+    const lp = new THREE.Mesh(postGeo, postMat); lp.position.set(0, h / 2, -w / 2); lp.castShadow = true;
+    const rp = new THREE.Mesh(postGeo, postMat); rp.position.set(0, h / 2, w / 2); rp.castShadow = true;
+    const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, w + 0.1, 12), postMat);
+    cb.rotation.x = Math.PI / 2; cb.position.set(0, h, 0); cb.castShadow = true;
+    const backX = -facingDir * d;
+    const tb = cb.clone(); tb.position.set(backX, h - 0.15, 0);
+    const bb = cb.clone(); bb.position.set(backX, 0.06, 0);
+    const stGeo = new THREE.CylinderGeometry(0.04, 0.04, d, 8);
+    [-w / 2, w / 2].forEach(zp => {
+      const ts = new THREE.Mesh(stGeo, postMat); ts.rotation.z = Math.PI / 2; ts.position.set(backX / 2, h - 0.07, zp);
+      const bs = new THREE.Mesh(stGeo, postMat); bs.rotation.z = Math.PI / 2; bs.position.set(backX / 2, 0.06, zp);
+      const bp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, h - 0.15, 8), postMat); bp.position.set(backX, (h - 0.15) / 2, zp);
+      g.add(ts, bs, bp);
+    });
+    const netMat = new THREE.MeshStandardMaterial({ map: netTex, transparent: true, opacity: 0.48, side: THREE.DoubleSide, roughness: 0.9, depthWrite: false });
+    const bn = new THREE.Mesh(new THREE.PlaneGeometry(w, h - 0.15), netMat); bn.rotation.y = Math.PI / 2; bn.position.set(backX, (h - 0.15) / 2, 0);
+    const tn = new THREE.Mesh(new THREE.PlaneGeometry(d, w), netMat); tn.rotation.x = Math.PI / 2; tn.position.set(backX / 2, h - 0.08, 0);
+    const snL = new THREE.Mesh(new THREE.PlaneGeometry(d, h - 0.1), netMat); snL.position.set(backX / 2, (h - 0.1) / 2, -w / 2);
+    const snR = snL.clone(); snR.position.z = w / 2;
+    g.add(lp, rp, cb, tb, bb, bn, tn, snL, snR);
+    g.position.set(xPos, 0, 0); envGroup.add(g);
+  }
+  buildGoal(29.0, -1); buildGoal(-29.0, +1);
+
+  (function buildGrandstand() {
+    const gs = new THREE.Group();
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0x9aa2aa, roughness: 0.9 });
+    const peachMat = new THREE.MeshStandardMaterial({ color: 0xd9b39d, roughness: 0.85 });
+    const yellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.55 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.28, metalness: 0.82 });
+    const len = 54.0, zF = 21.6, tiers = 5;
+    for (let i = 0; i < tiers; i++) {
+      const h = 0.52, d = 1.05;
+      const step = new THREE.Mesh(new THREE.BoxGeometry(len, h * (i + 1), d), concreteMat);
+      step.position.set(0, (h * (i + 1)) / 2, zF + 0.7 + i * d); step.castShadow = true; step.receiveShadow = true;
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(len, 0.04, 0.11), yellowMat);
+      strip.position.set(0, h * (i + 1) + 0.015, zF + 0.7 + i * d - d / 2 + 0.06);
+      gs.add(step, strip);
+    }
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(len + 0.8, 3.6, 0.45), peachMat);
+    backWall.position.set(0, 1.8, zF + 0.7 + tiers * 1.05); backWall.castShadow = true; gs.add(backWall);
+    [-len / 2 - 0.2, len / 2 + 0.2].forEach(xp => {
+      const sw = new THREE.Mesh(new THREE.BoxGeometry(0.42, 2.8, tiers * 1.05 + 0.8), peachMat);
+      sw.position.set(xp, 1.4, zF + 0.5 + (tiers * 1.05) / 2); sw.castShadow = true; gs.add(sw);
+    });
+    const railZ = zF - 0.05, rS = -26.0, rE = 25.0;
+    const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, rE - rS, 10), steelMat);
+    topBar.rotation.z = Math.PI / 2; topBar.position.set((rS + rE) / 2, 1.02, railZ);
+    const midBar = topBar.clone(); midBar.position.y = 0.55; gs.add(topBar, midBar);
+    for (let x = rS; x <= rE + 0.01; x += 2.0) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.04, 8), steelMat);
+      post.position.set(x, 0.52, railZ); post.castShadow = true; gs.add(post);
+    }
+    envGroup.add(gs);
+  })();
+
+  (function buildBarriersAndFence() {
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 });
+    for (let i = 0; i < 19; i++) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.92, 35.0 / 19 - 0.08), i % 2 === 0 ? redMat : whiteMat);
+      b.position.set(-30.9, 0.46, -17.5 + (i + 0.5) * (35.0 / 19)); b.castShadow = true; b.receiveShadow = true;
+      envGroup.add(b);
+    }
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5, metalness: 0.5 });
+    for (let i = 0; i < 4; i++) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.95, 0.08), ironMat);
+      m.position.set(-29.2 + i * 1.9, 0.48, 21.15); m.castShadow = true; envGroup.add(m);
+    }
+    const fence = new THREE.Mesh(
+      new THREE.PlaneGeometry(43.5, 5.4),
+      new THREE.MeshStandardMaterial({ map: createFenceTexture(), transparent: true, opacity: 0.88, side: THREE.DoubleSide, roughness: 0.7 })
+    );
+    fence.rotation.y = Math.PI / 2; fence.position.set(34.2, 2.7, 0); envGroup.add(fence);
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e4736, roughness: 0.55, metalness: 0.4 });
+    for (let z = -21.5; z <= 21.5; z += 4.3) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 5.6, 8), poleMat);
+      p.position.set(34.2, 2.8, z); p.castShadow = true; envGroup.add(p);
+    }
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6f5b4a, roughness: 0.92 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x3b6e3c, roughness: 0.8 });
+    [[37.5,-14],[38.2,-5],[37.8,5],[38.4,15],[25,-24.5],[14,-25.2],[2,-24.8],[-12,-25.0],[-23,-24.5]].forEach(([tx, tz], idx) => {
+      const tree = new THREE.Group(), h = 6.2 + (idx % 3) * 1.4;
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, h, 8), trunkMat);
+      tr.position.y = h / 2; tr.castShadow = true; tree.add(tr);
+      if (tx > 30) {
+        for (let f = 0; f < 7; f++) {
+          const ang = (f / 7) * Math.PI * 2;
+          const fr = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.8, 5), leafMat);
+          fr.position.set(Math.cos(ang) * 1.15, h - 0.1, Math.sin(ang) * 1.15);
+          fr.rotation.z = -Math.PI / 2.6; fr.rotation.y = -ang; tree.add(fr);
+        }
+      } else {
+        for (let c = 0; c < 4; c++) {
+          const pf = new THREE.Mesh(new THREE.DodecahedronGeometry(1.75 + (c % 2) * 0.45, 1), leafMat);
+          pf.position.set((c - 1.5) * 0.8, h + (c % 2) * 0.55, ((c % 3) - 1) * 0.7); pf.castShadow = true; tree.add(pf);
+        }
+      }
+      tree.position.set(tx, 0, tz); envGroup.add(tree);
+    });
+    const lPoleMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4, metalness: 0.65 });
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xfefce8 });
+    [[-26,-21.8],[0,-21.8],[26,-21.8],[-26,22.2],[0,22.2],[26,22.2]].forEach(([px, pz]) => {
+      const g = new THREE.Group();
+      const po = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.2, 13.5, 10), lPoleMat); po.position.y = 6.75; po.castShadow = true;
+      const hd = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.65, 0.35), lPoleMat);
+      hd.position.set(0, 13.5, pz < 0 ? 0.2 : -0.2); hd.rotation.x = pz < 0 ? 0.35 : -0.35;
+      const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 0.45), lampMat);
+      gl.position.set(0, 0, pz < 0 ? 0.19 : -0.19); if (pz > 0) gl.rotation.y = Math.PI;
+      hd.add(gl); g.add(po, hd); g.position.set(px, 0, pz); envGroup.add(g);
+    });
+  })();
+
+  let harbourWater;
+  (function buildCityAndHarbour() {
+    const pav = new THREE.Mesh(new THREE.BoxGeometry(24, 5.2, 9), new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.8 }));
+    pav.position.set(16, 2.6, -32); envGroup.add(pav);
+    const t1 = createTowerFacadeTexture("#c2a88c", "#a68b6f");
+    const t2 = createTowerFacadeTexture("#b7a28c", "#96806b");
+    [
+      { x:-94, z:-22, w:22, h:78, d:20, tex:t1 }, { x:-98, z:10, w:21, h:86, d:22, tex:t2 },
+      { x:-90, z:38, w:20, h:70, d:20, tex:t1 }, { x:-118, z:-6, w:24, h:96, d:24, tex:t2 }
+    ].forEach(t => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.d), new THREE.MeshStandardMaterial({ map: t.tex, roughness: 0.82 }));
+      m.position.set(t.x, t.h / 2 - 0.5, t.z); envGroup.add(m);
+    });
+    harbourWater = new THREE.Mesh(new THREE.PlaneGeometry(520, 220, 32, 16), new THREE.MeshStandardMaterial({ color: 0x3b6e84, roughness: 0.28, metalness: 0.35 }));
+    harbourWater.rotation.x = -Math.PI / 2; harbourWater.position.set(0, -1.2, -148); envGroup.add(harbourWater);
+    const skyMat = new THREE.MeshStandardMaterial({ color: 0x8ea2b5, roughness: 0.9 });
+    for (let i = 0; i < 36; i++) {
+      const bw = 6 + (i % 5) * 3.5, bh = 16 + Math.abs(Math.sin(i * 1.7)) * 46;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 10), skyMat);
+      b.position.set(-185 + i * 11, bh / 2 - 1.2, -215 - (i % 3) * 14); envGroup.add(b);
+    }
+  })();
+
+  const ambientPlayers = [];
+  (function buildAmbientPlayers() {
+    const cols = [0xe2e8f0, 0x1d4ed8, 0xf59e0b, 0x1e293b, 0xe2e8f0, 0x1d4ed8];
+    [[-10,-4],[-4,5],[3,-6],[10,4],[-15,2],[14,-3]].forEach(([ax, az], idx) => {
+      const g = new THREE.Group();
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.65, 8), new THREE.MeshStandardMaterial({ color: cols[idx], roughness: 0.8 }));
+      torso.position.y = 1.12; torso.castShadow = true;
+      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.82, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 }));
+      legs.position.y = 0.41; legs.castShadow = true;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), new THREE.MeshStandardMaterial({ color: 0xe6be9e, roughness: 0.7 }));
+      head.position.y = 1.56;
+      g.add(torso, legs, head); g.position.set(ax, 0, az); envGroup.add(g);
+      ambientPlayers.push({ mesh: g, ax, az, phase: idx * 1.3 });
+    });
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }));
+    ball.position.set(0, 0.12, 0); ball.castShadow = true; envGroup.add(ball);
+    ambientPlayers.ball = ball;
+  })();
+
+  // ============================================================
+  // 4. ARTICULATED 3D RUNNERS (DAD, DAUGHTER & MOM)
+  // ============================================================
+  function makeCapsuleLimb(rT, rB, len, mat) {
+    const g = new THREE.Group();
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(rT, rB, len, 10), mat);
+    cyl.position.y = -len / 2; cyl.castShadow = true;
+    const cT = new THREE.Mesh(new THREE.SphereGeometry(rT, 10, 8), mat);
+    const cB = new THREE.Mesh(new THREE.SphereGeometry(rB, 10, 8), mat); cB.position.y = -len;
+    g.add(cyl, cT, cB);
+    return g;
+  }
+
+  function createRunnerCharacter(opts) {
+    const isDaughter = opts.type === "daughter";
+    const isMom = opts.type === "mom";
+    const scale = isDaughter ? 0.70 : (isMom ? 0.92 : 1.0);
+    const root = new THREE.Group();
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.36 * scale + 0.08, 0.48 * scale + 0.10, 32),
+      new THREE.MeshBasicMaterial({ color: opts.ringColor, transparent: true, opacity: 0.80, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.038; root.add(ring);
+
+    const shadowBlob = new THREE.Mesh(
+      new THREE.CircleGeometry(0.38 * scale + 0.06, 20),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 })
+    );
+    shadowBlob.rotation.x = -Math.PI / 2; shadowBlob.position.y = 0.032; root.add(shadowBlob);
+
+    const body = new THREE.Group(); root.add(body);
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf0c7a5, roughness: 0.65 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x17171c, roughness: 0.72 });
+    const shirtMat = new THREE.MeshStandardMaterial({ color: opts.shirtColor, roughness: isMom ? 0.82 : 0.72 });
+    const pantsMat = new THREE.MeshStandardMaterial({ color: opts.pantsColor, roughness: 0.85 });
+    const sockMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: opts.shoeColor, roughness: 0.55 });
+    const soleMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.65 });
+
+    const pelvis = new THREE.Group(); pelvis.position.y = 0.90 * scale; body.add(pelvis);
+    const hipMesh = new THREE.Mesh(new THREE.SphereGeometry(0.145 * scale, 12, 10), isMom ? shirtMat : pantsMat);
+    hipMesh.scale.set(1.15, 0.78, 0.92); pelvis.add(hipMesh);
+
+    if (isMom) {
+      const jacketHem = new THREE.Mesh(new THREE.CylinderGeometry(0.155 * scale, 0.185 * scale, 0.17 * scale, 14), shirtMat);
+      jacketHem.scale.set(1.10, 1.0, 0.86); jacketHem.position.y = -0.02 * scale; jacketHem.castShadow = true;
+      pelvis.add(jacketHem);
+    }
+
+    let skirtMesh = null;
+    if (isDaughter) {
+      const skirtGeo = new THREE.CylinderGeometry(0.145 * scale, 0.30 * scale, 0.42 * scale, 20, 1, false);
+      const posAttr = skirtGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        if (posAttr.getY(i) < 0) {
+          const vx = posAttr.getX(i), vz = posAttr.getZ(i);
+          const pleat = 1.0 + 0.08 * Math.sin(Math.atan2(vz, vx) * 12);
+          posAttr.setX(i, vx * pleat); posAttr.setZ(i, vz * pleat);
+        }
+      }
+      skirtGeo.computeVertexNormals();
+      skirtMesh = new THREE.Mesh(skirtGeo, new THREE.MeshStandardMaterial({ map: createPlaidSkirtTexture(), roughness: 0.78, side: THREE.DoubleSide }));
+      skirtMesh.position.y = -0.10 * scale; skirtMesh.castShadow = true; pelvis.add(skirtMesh);
+    }
+
+    const spine = new THREE.Group(); spine.position.y = 0.05 * scale; pelvis.add(spine);
+    const torsoH = 0.50 * scale;
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry((isMom ? 0.158 : 0.165) * scale, (isMom ? 0.142 : 0.135) * scale, torsoH, 14), shirtMat);
+    torso.scale.set(isMom ? 1.08 : 1.15, 1.0, isMom ? 0.84 : 0.78);
+    torso.position.y = torsoH / 2; torso.castShadow = true; spine.add(torso);
+
+    if (isMom) {
+      const zip = new THREE.Mesh(new THREE.BoxGeometry(0.018 * scale, torsoH * 0.92, 0.018 * scale), new THREE.MeshStandardMaterial({ color: 0x2a1d16, roughness: 0.5, metalness: 0.35 }));
+      zip.position.set(0, torsoH / 2, 0.128 * scale); spine.add(zip);
+      const standCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.092 * scale, 0.105 * scale, 0.075 * scale, 14), shirtMat);
+      standCollar.position.y = torsoH + 0.025 * scale; spine.add(standCollar);
+    } else {
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.085 * scale, 0.022 * scale, 8, 16), shirtMat);
+      collar.rotation.x = Math.PI / 2; collar.position.y = torsoH + 0.01 * scale; spine.add(collar);
+    }
+
+    const headGroup = new THREE.Group(); headGroup.position.y = torsoH + 0.04 * scale; spine.add(headGroup);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055 * scale, 0.062 * scale, 0.09 * scale, 10), skinMat);
+    neck.position.y = 0.04 * scale; headGroup.add(neck);
+    const headR = (isDaughter ? 0.145 : 0.118) * scale;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(headR, 16, 14), skinMat);
+    head.scale.set(0.94, 1.06, 0.98); head.position.y = 0.08 * scale + headR; head.castShadow = true; headGroup.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(headR * 1.06, 16, 12, 0, Math.PI * 2, 0, Math.PI * (isMom ? 0.68 : 0.62)), hairMat);
+    hair.position.copy(head.position); hair.position.y += 0.012 * scale; hair.rotation.x = -0.22; headGroup.add(hair);
+
+    let ponytailPivot = null;
+    if (isDaughter) {
+      ponytailPivot = new THREE.Group();
+      ponytailPivot.position.set(0, head.position.y - 0.01 * scale, -headR * 0.95);
+      headGroup.add(ponytailPivot);
+      ponytailPivot.add(new THREE.Mesh(new THREE.TorusGeometry(0.032 * scale, 0.012 * scale, 8, 12), new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.5 })));
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.055 * scale, 0.28 * scale, 10), hairMat);
+      tail.position.set(0, -0.14 * scale, -0.04 * scale); tail.rotation.x = 0.35; tail.castShadow = true; ponytailPivot.add(tail);
+    }
+
+    let momHairPivot = null;
+    if (isMom) {
+      const glasses = new THREE.Group();
+      glasses.position.set(0, head.position.y + 0.010 * scale, headR * 0.98);
+      headGroup.add(glasses);
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.3, metalness: 0.5 });
+      const lensMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.28, roughness: 0.1, metalness: 0.2 });
+      [-1, 1].forEach(side => {
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.030 * scale, 0.0052 * scale, 8, 18), frameMat);
+        rim.position.x = side * 0.041 * scale;
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.027 * scale, 16), lensMat);
+        lens.position.set(side * 0.041 * scale, 0, -0.001);
+        const temple = new THREE.Mesh(new THREE.BoxGeometry(0.006 * scale, 0.006 * scale, headR * 1.15), frameMat);
+        temple.position.set(side * 0.072 * scale, 0.005 * scale, -headR * 0.55);
+        glasses.add(rim, lens, temple);
+      });
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.024 * scale, 0.006 * scale, 0.006 * scale), frameMat);
+      bridge.position.y = 0.004 * scale; glasses.add(bridge);
+
+      [-1, 1].forEach(side => {
+        const sideLock = new THREE.Mesh(new THREE.BoxGeometry(0.038 * scale, 0.18 * scale, 0.065 * scale), hairMat);
+        sideLock.position.set(side * headR * 0.88, head.position.y - 0.055 * scale, -0.015 * scale);
+        sideLock.rotation.z = side * 0.10; sideLock.castShadow = true; headGroup.add(sideLock);
+      });
+
+      momHairPivot = new THREE.Group();
+      momHairPivot.position.set(0, head.position.y - 0.01 * scale, -headR * 0.82);
+      headGroup.add(momHairPivot);
+      const hairBackMain = new THREE.Mesh(
+        new THREE.CylinderGeometry(headR * 0.85, headR * 0.96, 0.27 * scale, 12, 1, false, Math.PI * 0.55, Math.PI * 0.90),
+        hairMat
+      );
+      hairBackMain.position.set(0, -0.125 * scale, 0.04 * scale); hairBackMain.castShadow = true;
+      const hairBackSheet = new THREE.Mesh(new THREE.BoxGeometry(0.19 * scale, 0.26 * scale, 0.065 * scale), hairMat);
+      hairBackSheet.position.set(0, -0.13 * scale, -0.028 * scale); hairBackSheet.rotation.x = 0.12; hairBackSheet.castShadow = true;
+      momHairPivot.add(hairBackMain, hairBackSheet);
+    }
+
+    function makeArm(side) {
+      const shoulder = new THREE.Group(); shoulder.position.set(side * (isMom ? 0.195 : 0.21) * scale, torsoH - 0.05 * scale, 0); spine.add(shoulder);
+      const uLen = 0.27 * scale, fLen = 0.25 * scale;
+      shoulder.add(makeCapsuleLimb(0.052 * scale, 0.045 * scale, uLen, shirtMat));
+      const elbow = new THREE.Group(); elbow.position.y = -uLen; shoulder.add(elbow);
+      elbow.add(makeCapsuleLimb(0.043 * scale, 0.036 * scale, fLen, (isDaughter || isMom) ? shirtMat : skinMat));
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.042 * scale, 8, 8), skinMat); hand.position.y = -fLen; elbow.add(hand);
+      return { shoulder, elbow };
+    }
+    const leftArm = makeArm(-1), rightArm = makeArm(+1);
+
+    function makeLeg(side) {
+      const hip = new THREE.Group(); hip.position.set(side * 0.105 * scale, -0.03 * scale, 0); pelvis.add(hip);
+      const tLen = 0.43 * scale, sLen = 0.41 * scale;
+      const lMat = isDaughter ? skinMat : pantsMat;
+      hip.add(makeCapsuleLimb(0.072 * scale, 0.056 * scale, tLen, lMat));
+      const knee = new THREE.Group(); knee.position.y = -tLen; hip.add(knee);
+      knee.add(makeCapsuleLimb(0.054 * scale, 0.042 * scale, sLen, lMat));
+      if (isDaughter) {
+        const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * scale, 0.043 * scale, 0.14 * scale, 10), sockMat);
+        sock.position.y = -sLen + 0.07 * scale; knee.add(sock);
+      }
+      const foot = new THREE.Group(); foot.position.set(0, -sLen, 0.03 * scale); knee.add(foot);
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(0.095 * scale, 0.065 * scale, 0.22 * scale), shoeMat);
+      sh.position.set(0, -0.01 * scale, 0.04 * scale); sh.castShadow = true;
+      const sl = new THREE.Mesh(new THREE.BoxGeometry(0.10 * scale, 0.025 * scale, 0.23 * scale), soleMat);
+      sl.position.set(0, -0.042 * scale, 0.04 * scale);
+      foot.add(sh, sl);
+      return { hip, knee, foot };
+    }
+    const leftLeg = makeLeg(-1), rightLeg = makeLeg(+1);
+
+    let stridePhase = 0;
+    function updatePose(dt, speed, curvature, mode) {
+      const maxRef = isDaughter ? 4.5 : (isMom ? 3.9 : 6.4);
+      const sf = Math.min(1.15, Math.max(0, speed / maxRef));
+      if (mode === "ready") {
+        body.position.y = -0.04 * scale; body.rotation.z = 0;
+        spine.rotation.x = 0.24; spine.rotation.y = 0.12; pelvis.rotation.y = -0.10;
+        leftLeg.hip.rotation.x = -0.32; leftLeg.knee.rotation.x = 0.42;
+        rightLeg.hip.rotation.x = 0.26; rightLeg.knee.rotation.x = 0.34;
+        leftArm.shoulder.rotation.x = 0.40; leftArm.elbow.rotation.x = -1.15;
+        rightArm.shoulder.rotation.x = -0.42; rightArm.elbow.rotation.x = -1.08;
+        leftArm.shoulder.rotation.z = -0.12; rightArm.shoulder.rotation.z = 0.12;
+        if (ponytailPivot) ponytailPivot.rotation.x = 0.15;
+        if (momHairPivot) momHairPivot.rotation.x = 0.12;
+        return;
+      }
+      if (mode === "celebrate_dad") {
+        stridePhase += dt * 4.2;
+        body.position.y = Math.abs(Math.sin(stridePhase)) * 0.03; body.rotation.z *= 0.85;
+        spine.rotation.x = -0.04; spine.rotation.y = Math.sin(stridePhase) * 0.06;
+        leftArm.shoulder.rotation.x = -2.45; leftArm.shoulder.rotation.z = -0.42; leftArm.elbow.rotation.x = -0.35;
+        rightArm.shoulder.rotation.x = -2.45; rightArm.shoulder.rotation.z = 0.42; rightArm.elbow.rotation.x = -0.35;
+        leftLeg.hip.rotation.x *= 0.85; leftLeg.knee.rotation.x *= 0.85;
+        rightLeg.hip.rotation.x *= 0.85; rightLeg.knee.rotation.x *= 0.85;
+        return;
+      }
+      if (mode === "cheer_dad" || mode === "cheer_daughter") {
+        const freq = mode === "cheer_daughter" ? 9.0 : 7.5;
+        stridePhase += dt * freq;
+        body.position.y = Math.abs(Math.sin(stridePhase * 0.5)) * (mode === "cheer_daughter" ? 0.042 : 0.025);
+        body.rotation.z *= 0.85; spine.rotation.x = 0.04; spine.rotation.y = 0;
+        const clap = Math.sin(stridePhase) * 0.18;
+        leftArm.shoulder.rotation.x = -1.1; leftArm.shoulder.rotation.z = 0.35 + clap; leftArm.elbow.rotation.x = -1.2;
+        rightArm.shoulder.rotation.x = -1.1; rightArm.shoulder.rotation.z = -0.35 - clap; rightArm.elbow.rotation.x = -1.2;
+        leftLeg.hip.rotation.x = -0.05; leftLeg.knee.rotation.x = 0.08;
+        rightLeg.hip.rotation.x = 0.05; rightLeg.knee.rotation.x = 0.08;
+        if (ponytailPivot) ponytailPivot.rotation.x = 0.15 + Math.abs(Math.sin(stridePhase * 0.5)) * 0.20;
+        return;
+      }
+      if (mode === "celebrate_daughter") {
+        stridePhase += dt * 6.5;
+        body.position.y = Math.abs(Math.sin(stridePhase * 0.5)) * 0.028; body.rotation.z *= 0.85;
+        spine.rotation.x = 0.02; spine.rotation.y = 0;
+        leftArm.shoulder.rotation.x = -0.15; leftArm.shoulder.rotation.z = -0.15; leftArm.elbow.rotation.x = -0.25;
+        rightArm.shoulder.rotation.x = -2.65; rightArm.shoulder.rotation.z = 0.38 + Math.sin(stridePhase) * 0.28; rightArm.elbow.rotation.x = -0.45;
+        leftLeg.hip.rotation.x *= 0.85; leftLeg.knee.rotation.x *= 0.85;
+        rightLeg.hip.rotation.x *= 0.85; rightLeg.knee.rotation.x *= 0.85;
+        if (ponytailPivot) ponytailPivot.rotation.x = 0.12 + Math.sin(stridePhase) * 0.12;
+        return;
+      }
+      if (mode === "celebrate_mom") {
+        stridePhase += dt * 4.0;
+        body.position.y = Math.abs(Math.sin(stridePhase * 0.5)) * 0.018; body.rotation.z *= 0.85;
+        spine.rotation.x = 0.03; spine.rotation.y = Math.sin(stridePhase * 0.5) * 0.05;
+        leftArm.shoulder.rotation.x = -0.12; leftArm.shoulder.rotation.z = -0.14; leftArm.elbow.rotation.x = -0.35;
+        const tap = Math.sin(stridePhase * 1.4) * 0.08;
+        rightArm.shoulder.rotation.x = -1.98 + tap; rightArm.shoulder.rotation.z = -0.32; rightArm.elbow.rotation.x = -1.60 - tap * 0.6;
+        leftLeg.hip.rotation.x *= 0.85; leftLeg.knee.rotation.x *= 0.85;
+        rightLeg.hip.rotation.x *= 0.85; rightLeg.knee.rotation.x *= 0.85;
+        if (momHairPivot) { momHairPivot.rotation.x = 0.10 + Math.sin(stridePhase * 0.8) * 0.05; momHairPivot.rotation.z = Math.sin(stridePhase * 0.5) * 0.04; }
+        return;
+      }
+
+      const cadence = (isDaughter ? 8.6 : (isMom ? 6.8 : 6.4)) + sf * (isDaughter ? 8.4 : (isMom ? 6.6 : 8.0));
+      stridePhase += dt * cadence;
+      const sL = Math.sin(stridePhase), cL = Math.cos(stridePhase);
+      const sR = -sL, cR = -cL;
+      body.position.y = (0.040 + 0.060 * sf) * scale * Math.abs(sL);
+      const targetBank = Math.min(0.28, curvature * speed * speed * 0.015);
+      body.rotation.z += (targetBank - body.rotation.z) * Math.min(1, dt * 8);
+      spine.rotation.x = (isMom ? 0.10 : 0.12) + (isMom ? 0.16 : 0.22) * sf;
+      spine.rotation.y = -sL * (0.12 + 0.09 * sf);
+      pelvis.rotation.y = sL * (0.09 + 0.05 * sf);
+      const hipAmp = (isMom ? 0.34 : 0.40) + (isMom ? 0.44 : 0.58) * sf;
+      leftLeg.hip.rotation.x = -sL * hipAmp; rightLeg.hip.rotation.x = -sR * hipAmp;
+      const kneeMax = (isMom ? 0.82 : 0.92) + (isMom ? 0.70 : 0.88) * sf;
+      leftLeg.knee.rotation.x = Math.max(0.08, (0.55 - 0.55 * cL) * kneeMax);
+      rightLeg.knee.rotation.x = Math.max(0.08, (0.55 - 0.55 * cR) * kneeMax);
+      const armAmp = (isMom ? 0.40 : 0.46) + (isMom ? 0.52 : 0.66) * sf;
+      leftArm.shoulder.rotation.x = sL * armAmp; rightArm.shoulder.rotation.x = sR * armAmp;
+      leftArm.shoulder.rotation.z = -0.10; rightArm.shoulder.rotation.z = 0.10;
+      const elbowBend = -(1.10 + 0.42 * sf);
+      leftArm.elbow.rotation.x = elbowBend + sL * 0.20; rightArm.elbow.rotation.x = elbowBend + sR * 0.20;
+      if (ponytailPivot) {
+        ponytailPivot.rotation.x = 0.24 + 0.45 * sf + Math.sin(stridePhase * 2) * (0.18 + 0.18 * sf);
+        ponytailPivot.rotation.z = sL * 0.14;
+      }
+      if (momHairPivot) {
+        momHairPivot.rotation.x = 0.16 + 0.26 * sf + Math.sin(stridePhase * 2) * (0.10 + 0.08 * sf);
+        momHairPivot.rotation.z = sL * 0.09;
+      }
+      if (skirtMesh) {
+        skirtMesh.rotation.z = sL * 0.08;
+        skirtMesh.rotation.x = -0.08 * sf + Math.sin(stridePhase * 2) * 0.04;
+      }
+    }
+
+    return { root, body, headAnchorY: isDaughter ? 1.38 : (isMom ? 1.78 : 1.92), updatePose };
+  }
+
+  const dad = createRunnerCharacter({ type: "dad", shirtColor: 0x9ec5db, pantsColor: 0x242a35, shoeColor: 0x334155, ringColor: 0x38bdf8 });
+  scene.add(dad.root);
+
+  const daughter = createRunnerCharacter({ type: "daughter", shirtColor: 0xf8fafc, pantsColor: 0x334155, shoeColor: 0xe2e8f0, ringColor: 0xfb7185 });
+  scene.add(daughter.root);
+
+  const mom = createRunnerCharacter({ type: "mom", shirtColor: 0x4b3629, pantsColor: 0x1b1e24, shoeColor: 0x27272a, ringColor: 0xf59e0b });
+  scene.add(mom.root);
+
+  // ============================================================
+  // 5. 7-CAMERA SYSTEM + TWO-STAGE SMART FOCUS + LOSSLESS 3D ZOOM
+  // ============================================================
+  let camMode = "grandstand";
+  let showTags = true;
+
+  let opticalZoom = 1.0, opticalZoomTarget = 1.0;
+  const ZOOM_MIN = 0.50, ZOOM_MAX = 3.50;
+  const elZoomSlider = document.getElementById("zoom-slider");
+  const elZoomReadout = document.getElementById("zoom-readout");
+  function setOpticalZoom(val) {
+    opticalZoomTarget = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, val));
+    elZoomSlider.value = opticalZoomTarget.toFixed(2);
+    elZoomReadout.textContent = opticalZoomTarget.toFixed(1) + "x";
+  }
+  elZoomSlider.addEventListener("input", () => setOpticalZoom(parseFloat(elZoomSlider.value)));
+  document.getElementById("btn-zoom-reset").addEventListener("click", () => setOpticalZoom(1.0));
+
+  let zoomHoldDir = 0;
+  function bindHoldZoom(id, dir) {
+    const btn = document.getElementById(id);
+    const start = e => { e.preventDefault(); zoomHoldDir = dir; setOpticalZoom(opticalZoomTarget + dir * 0.15); };
+    const stop = () => { if (zoomHoldDir === dir) zoomHoldDir = 0; };
+    btn.addEventListener("pointerdown", start);
+    window.addEventListener("pointerup", stop);
+    btn.addEventListener("pointerleave", stop);
+  }
+  bindHoldZoom("btn-zoom-in", +1);
+  bindHoldZoom("btn-zoom-out", -1);
+
+  let dragYaw = 0, dragPitch = 0;
+  const freePos = new THREE.Vector3(24.5, 8.5, 29.0);
+  let freeYaw = -0.32, freePitch = -0.22;
+  const camPosSmooth = new THREE.Vector3(17.0, 5.0, 20.2);
+  const camTargetSmooth = new THREE.Vector3(26.1, 1.4, 18.9);
+  const camLookDirSmooth = new THREE.Vector3(0.9, -0.35, -0.15).normalize();
+  let camFovBaseSmooth = 44.0;
+  let camHorizDirX = -0.88, camHorizDirZ = 0.47;
+  let camHorizDirMode = "";
+  let camInitialized = false;
+  let camSwitchBoost = 0.0; // Smoothly speeds gimbal transition right after camera switches or scrubbing
+
+  function syncFreeCamFromCurrent() {
+    freePos.copy(camera.position);
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    freeYaw = Math.atan2(-dir.x, -dir.z);
+    freePitch = Math.asin(Math.max(-0.98, Math.min(0.98, dir.y)));
+  }
+
+  window.addEventListener("wheel", e => {
+    if (e.ctrlKey || e.target === renderer.domElement || e.target === wrap) {
+      e.preventDefault();
+      const sens = e.ctrlKey ? 0.012 : 0.0018;
+      setOpticalZoom(opticalZoomTarget * Math.exp(-e.deltaY * sens));
+    }
+  }, { passive: false });
+
+  let gestureStartZoom = 1.0;
+  window.addEventListener("gesturestart", e => {
+    e.preventDefault();
+    if (activePointers.size < 2) gestureStartZoom = opticalZoomTarget;
+  }, { passive: false });
+  window.addEventListener("gesturechange", e => {
+    e.preventDefault();
+    // On iPad touchscreens, 2-finger pointermove already handles pinch zoom — avoid double-zooming!
+    if (activePointers.size < 2) setOpticalZoom(gestureStartZoom * e.scale);
+  }, { passive: false });
+  window.addEventListener("gestureend", e => { e.preventDefault(); }, { passive: false });
+
+  const activePointers = new Map();
+  let prevPinchDist = 0, dragButton = -1, lastPX = 0, lastPY = 0;
+  renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
+  renderer.domElement.addEventListener("dblclick", () => {
+    if (camMode !== "free" && (Math.abs(dragYaw) > 0.01 || Math.abs(dragPitch) > 0.01)) {
+      dragYaw = 0; dragPitch = 0; camSwitchBoost = 0.85;
+      showToast("🎯 已重設預設防遮擋運鏡角度", 1800);
+    }
+  });
+
+  renderer.domElement.addEventListener("pointerdown", e => {
+    renderer.domElement.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) { dragButton = e.button; lastPX = e.clientX; lastPY = e.clientY; }
+    else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+
+  renderer.domElement.addEventListener("pointermove", e => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 2) {
+      e.preventDefault();
+      const pts = Array.from(activePointers.values());
+      const curDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (prevPinchDist > 8 && curDist > 8) setOpticalZoom(opticalZoomTarget * (curDist / prevPinchDist));
+      prevPinchDist = curDist;
+      return;
+    }
+    const dx = e.clientX - lastPX, dy = e.clientY - lastPY;
+    lastPX = e.clientX; lastPY = e.clientY;
+    if (camMode === "free") {
+      if (dragButton === 2 || e.shiftKey) {
+        const panSpeed = 0.065 / Math.sqrt(opticalZoom);
+        const right = new THREE.Vector3(Math.cos(freeYaw), 0, -Math.sin(freeYaw));
+        freePos.addScaledVector(right, -dx * panSpeed);
+        freePos.y = Math.max(0.8, Math.min(95, freePos.y + dy * panSpeed));
+      } else {
+        freeYaw -= dx * 0.0048;
+        freePitch = Math.max(-1.42, Math.min(1.25, freePitch - dy * 0.0042));
+      }
+    } else {
+      dragYaw -= dx * 0.0045;
+      dragPitch = Math.max(-0.45, Math.min(0.55, dragPitch + dy * 0.0035));
+    }
+  });
+
+  function clearPointer(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) prevPinchDist = 0;
+    if (activePointers.size === 1) {
+      const p = Array.from(activePointers.values())[0]; lastPX = p.x; lastPY = p.y;
+    }
+  }
+  renderer.domElement.addEventListener("pointerup", clearPointer);
+  renderer.domElement.addEventListener("pointercancel", clearPointer);
+
+  const moveKeys = { fwd: false, back: false, left: false, right: false, up: false, down: false };
+  const keyToMove = {
+    KeyW: "fwd", ArrowUp: "fwd", KeyS: "back", ArrowDown: "back",
+    KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
+    KeyE: "up", KeyQ: "down"
+  };
+
+  window.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT") return;
+    if ((e.ctrlKey || e.metaKey) && (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "0")) {
+      e.preventDefault();
+      if (e.key === "+" || e.key === "=") setOpticalZoom(opticalZoomTarget * 1.15);
+      else if (e.key === "-") setOpticalZoom(opticalZoomTarget / 1.15);
+      else setOpticalZoom(1.0);
+      return;
+    }
+    if (e.key === "+" || e.key === "=") { setOpticalZoom(opticalZoomTarget * 1.12); return; }
+    if (e.key === "-") { setOpticalZoom(opticalZoomTarget / 1.12); return; }
+    if (e.key === "0") { setOpticalZoom(1.0); return; }
+    if (keyToMove[e.code]) {
+      if (camMode !== "free") switchCameraMode("free");
+      moveKeys[keyToMove[e.code]] = true;
+    }
+  });
+  window.addEventListener("keyup", e => { if (keyToMove[e.code]) moveKeys[keyToMove[e.code]] = false; });
+
+  document.querySelectorAll("[data-move]").forEach(btn => {
+    const dir = btn.dataset.move;
+    const on = e => { e.preventDefault(); moveKeys[dir] = true; btn.classList.add("pressed"); };
+    const off = () => { moveKeys[dir] = false; btn.classList.remove("pressed"); };
+    btn.addEventListener("pointerdown", on);
+    window.addEventListener("pointerup", off);
+    btn.addEventListener("pointerleave", off);
+  });
+  document.getElementById("btn-fc-reset").addEventListener("click", () => {
+    freePos.set(24.5, 8.5, 29.0); freeYaw = -0.32; freePitch = -0.22; setOpticalZoom(1.0);
+  });
+
+  // ============================================================
+  // INWARD-SAFE CONVEX CORRIDOR & ANTI-OBSTRUCTION CAMERA ENGINE (v4)
+  // Convex Safe Box strictly inside:
+  //   East 5.4m Fence (X=34.2) & Palms, North Tree Canopies (Z=-21.9),
+  //   South Grandstand (Z=21.6) & 6 Floodlight Poles (Z=±21.8), West Barriers (Y>=3.2m)
+  // => Guaranteed 0.00s tree / fence / grandstand / pole occlusion!
+  // ============================================================
+  const SAFE_BOX = { xMin: -34.5, xMax: 32.9, zMin: -20.4, zMax: 20.4 };
+
+  const _vUpWorld = new THREE.Vector3(0, 1, 0);
+  const _vUpAlt   = new THREE.Vector3(0, 0, -1);
+  const _vF = new THREE.Vector3();
+  const _vR = new THREE.Vector3();
+  const _vU = new THREE.Vector3();
+  const _vDp = new THREE.Vector3();
+  const _vDesF = new THREE.Vector3();
+  const _clrOut = { x: 0, z: 0 };
+  const _lookOut = { tx: 0, ty: 0, tz: 0, fov: 44, maxRatio: 1 };
+  const _candOut = { tx: 0, ty: 0, tz: 0, fov: 44, maxRatio: 1 };
+  const _camOut = { cx: 0, cy: 0, cz: 0, tx: 0, ty: 0, tz: 0, fov: 44 };
+  const _runners3 = [null, null, null];
+  const _bboxPts = [
+    new THREE.Vector3(), new THREE.Vector3(),
+    new THREE.Vector3(), new THREE.Vector3(),
+    new THREE.Vector3(), new THREE.Vector3()
+  ];
+
+  function buildBasisFromForward(fx, fy, fz, outF, outR, outU) {
+    outF.set(fx, fy, fz);
+    if (outF.lengthSq() < 1e-8) outF.set(0, -0.3, -0.95);
+    outF.normalize();
+    const upRef = Math.abs(outF.y) > 0.985 ? _vUpAlt : _vUpWorld;
+    outR.crossVectors(outF, upRef).normalize();
+    outU.crossVectors(outR, outF).normalize();
+  }
+
+  /**
+   * Keeps horizontal camera coordinate strictly INSIDE the convex obstacle-free stadium box
+   * while maintaining >= minClr clearance from every runner along continuous corridor tangent
+   * (so Hero stays large & crisp without steep downward clipping or wall-flip jitter).
+   */
+  function enforceSmoothInwardClearance(cx, cz, dPos, gPos, mPos, prefTx, prefTz, minClr) {
+    let x = Math.max(SAFE_BOX.xMin, Math.min(SAFE_BOX.xMax, cx));
+    let z = Math.max(SAFE_BOX.zMin, Math.min(SAFE_BOX.zMax, cz));
+    _runners3[0] = dPos; _runners3[1] = gPos; _runners3[2] = mPos;
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 0; i < 3; i++) {
+        const r = _runners3[i];
+        let dx = x - r.x, dz = z - r.z;
+        let dist = Math.hypot(dx, dz);
+        if (dist < minClr) {
+          if (dist < 0.5) {
+            dx = prefTx; dz = prefTz;
+            dist = Math.max(0.2, Math.hypot(dx, dz));
+          }
+          const push = minClr - dist;
+          x += (dx / dist) * push;
+          z += (dz / dist) * push;
+          const clX = Math.max(SAFE_BOX.xMin, Math.min(SAFE_BOX.xMax, x));
+          const clZ = Math.max(SAFE_BOX.zMin, Math.min(SAFE_BOX.zMax, z));
+          const over = Math.hypot(x - clX, z - clZ);
+          x = clX; z = clZ;
+          if (over > 0.05) {
+            // Smoothly redirect overflow along corridor tangent + inward toward pitch center
+            const il = Math.max(1.0, Math.hypot(-r.x, -r.z));
+            const sx = prefTx * 0.85 + (-r.x / il) * 0.45;
+            const sz = prefTz * 0.85 + (-r.z / il) * 0.45;
+            const sl = Math.max(0.1, Math.hypot(sx, sz));
+            x = Math.max(SAFE_BOX.xMin, Math.min(SAFE_BOX.xMax, x + (sx / sl) * over * 1.1));
+            z = Math.max(SAFE_BOX.zMin, Math.min(SAFE_BOX.zMax, z + (sz / sl) * over * 1.1));
+          }
+        }
+      }
+    }
+    _clrOut.x = x; _clrOut.z = z;
+    return _clrOut;
+  }
+
+  /**
+   * Given a guaranteed-safe camera position (cx, cy, cz) inside SAFE_BOX,
+   * solves optimal lookAt target & natural adaptive FOV [fovMin, fovMax]
+   * so all 6 runner bounding points fit cleanly below the top HUD.
+   */
+  function solveLookAndFov(cx, cy, cz, pts, aspect, fovMin, fovMax, uLim, vMin, vMax, outObj) {
+    const vCenter = 0.5 * (vMin + vMax);
+    const vHalfBox = 0.5 * (vMax - vMin);
+    const asp = Math.max(0.45, aspect);
+    let mx = 0, my = 0, mz = 0;
+    for (let i = 0; i < pts.length; i++) { mx += pts[i].x; my += pts[i].y; mz += pts[i].z; }
+    mx /= pts.length; my /= pts.length; mz /= pts.length;
+
+    let dx = mx - cx, dy = my - cy, dz = mz - cz;
+    let dRef = Math.hypot(dx, dy, dz);
+    if (dRef < 1.0) { dx = 0; dy = -3.0; dz = -4.0; dRef = 5.0; }
+
+    let fov = fovMin;
+    const tvMin = Math.tan(THREE.MathUtils.degToRad(fovMin) * 0.5);
+    const tvMax = Math.tan(THREE.MathUtils.degToRad(fovMax) * 0.5);
+
+    for (let iter = 0; iter < 4; iter++) {
+      buildBasisFromForward(dx, dy, dz, _vF, _vR, _vU);
+      let txLo = Infinity, txHi = -Infinity, tyLo = Infinity, tyHi = -Infinity;
+      for (let i = 0; i < pts.length; i++) {
+        _vDp.set(pts[i].x - cx, pts[i].y - cy, pts[i].z - cz);
+        const zc = Math.max(1.5, _vDp.dot(_vF));
+        const tx = _vDp.dot(_vR) / zc;
+        const ty = _vDp.dot(_vU) / zc;
+        if (tx < txLo) txLo = tx; if (tx > txHi) txHi = tx;
+        if (ty < tyLo) tyLo = ty; if (ty > tyHi) tyHi = ty;
+      }
+      const txMid = 0.5 * (txLo + txHi), txHalf = 0.5 * (txHi - txLo);
+      const tyMid = 0.5 * (tyLo + tyHi), tyHalf = 0.5 * (tyHi - tyLo);
+
+      const tvReq = Math.max(tvMin, txHalf / (asp * uLim), tyHalf / vHalfBox);
+      const tvUse = Math.min(tvMax, tvReq);
+      fov = THREE.MathUtils.radToDeg(2.0 * Math.atan(tvUse));
+
+      const tyShift = tyMid - vCenter * tvUse;
+      let nfx = _vF.x + _vR.x * (txMid * 0.85) + _vU.x * (tyShift * 0.85);
+      let nfy = _vF.y + _vR.y * (txMid * 0.85) + _vU.y * (tyShift * 0.85);
+      let nfz = _vF.z + _vR.z * (txMid * 0.85) + _vU.z * (tyShift * 0.85);
+      if (nfy < -0.94) nfy = -0.94;
+      const nl = Math.hypot(nfx, nfy, nfz) || 1.0;
+      dx = (nfx / nl) * dRef; dy = (nfy / nl) * dRef; dz = (nfz / nl) * dRef;
+    }
+
+    buildBasisFromForward(dx, dy, dz, _vF, _vR, _vU);
+    const tv = Math.tan(THREE.MathUtils.degToRad(fov) * 0.5);
+    const th = tv * asp;
+    let maxRatio = 0.0;
+    for (let i = 0; i < pts.length; i++) {
+      _vDp.set(pts[i].x - cx, pts[i].y - cy, pts[i].z - cz);
+      const zc = _vDp.dot(_vF);
+      if (zc < 3.5) {
+        maxRatio = Math.max(maxRatio, 2.5);
+      } else {
+        const un = Math.abs(_vDp.dot(_vR) / (zc * th));
+        const vn = _vDp.dot(_vU) / (zc * tv);
+        maxRatio = Math.max(maxRatio, un / uLim);
+        if (vn > 0) maxRatio = Math.max(maxRatio, vn / vMax);
+        if (vn < 0) maxRatio = Math.max(maxRatio, (-vn) / (-vMin));
+      }
+    }
+    const dst = outObj || _lookOut;
+    dst.tx = cx + dx; dst.ty = cy + dy; dst.tz = cz + dz; dst.fov = fov; dst.maxRatio = maxRatio;
+    return dst;
+  }
+
+  /**
+   * Keeps camera as low & close as possible inside SAFE_BOX; only lifts Y gently
+   * when allowYLift is enabled AND lifting genuinely improves framing ratio.
+   */
+  const _liftFracs = [0.20, 0.40, 0.65, 0.85, 1.0];
+  function solveOptimalCamInBox(rawCx, rawCy, rawCz, pts, aspect, fovMin, fovMax, uLim, vMin, vMax, allowYLift, maxY) {
+    const cx = Math.max(SAFE_BOX.xMin, Math.min(SAFE_BOX.xMax, rawCx));
+    const cz = Math.max(SAFE_BOX.zMin, Math.min(SAFE_BOX.zMax, rawCz));
+    const cy = Math.max(3.0, rawCy);
+    solveLookAndFov(cx, cy, cz, pts, aspect, fovMin, fovMax, uLim, vMin, vMax, _lookOut);
+    let bestY = cy;
+    let bestTx = _lookOut.tx, bestTy = _lookOut.ty, bestTz = _lookOut.tz, bestFov = _lookOut.fov, bestRatio = _lookOut.maxRatio;
+    if (allowYLift && bestRatio > 1.02 && cy < maxY) {
+      for (let k = 0; k < _liftFracs.length; k++) {
+        const ty = cy + (maxY - cy) * _liftFracs[k];
+        solveLookAndFov(cx, ty, cz, pts, aspect, fovMin, fovMax, uLim, vMin, vMax, _candOut);
+        if (_candOut.maxRatio < bestRatio - 0.01) {
+          bestY = ty; bestTx = _candOut.tx; bestTy = _candOut.ty; bestTz = _candOut.tz; bestFov = _candOut.fov; bestRatio = _candOut.maxRatio;
+          if (bestRatio <= 1.02) break;
+        }
+      }
+    }
+    _camOut.cx = cx; _camOut.cy = bestY; _camOut.cz = cz;
+    _camOut.tx = bestTx; _camOut.ty = bestTy; _camOut.tz = bestTz; _camOut.fov = bestFov;
+    return _camOut;
+  }
+
+  function updateCamera(dt, raceT, dPos, gPos, mPos, dS, gS, mS) {
+    if (zoomHoldDir !== 0) setOpticalZoom(opticalZoomTarget * Math.exp(zoomHoldDir * dt * 1.1));
+    opticalZoom += (opticalZoomTarget - opticalZoom) * (1 - Math.exp(-dt * 12));
+    if (camSwitchBoost > 0) camSwitchBoost = Math.max(0, camSwitchBoost - dt);
+
+    if (camMode === "free") {
+      const speed = 18.0 * dt;
+      const forward = new THREE.Vector3(-Math.sin(freeYaw), 0, -Math.cos(freeYaw));
+      const right = new THREE.Vector3(Math.cos(freeYaw), 0, -Math.sin(freeYaw));
+      if (moveKeys.fwd) freePos.addScaledVector(forward, speed);
+      if (moveKeys.back) freePos.addScaledVector(forward, -speed);
+      if (moveKeys.right) freePos.addScaledVector(right, speed);
+      if (moveKeys.left) freePos.addScaledVector(right, -speed);
+      if (moveKeys.up) freePos.y += speed * 0.72;
+      if (moveKeys.down) freePos.y -= speed * 0.72;
+      freePos.x = Math.max(-75, Math.min(75, freePos.x));
+      freePos.z = Math.max(-65, Math.min(65, freePos.z));
+      freePos.y = Math.max(0.8, Math.min(95, freePos.y));
+      const lookDir = new THREE.Vector3(-Math.sin(freeYaw) * Math.cos(freePitch), Math.sin(freePitch), -Math.cos(freeYaw) * Math.cos(freePitch));
+      camPosSmooth.lerp(freePos, 1 - Math.exp(-dt * 14));
+      camTargetSmooth.copy(camPosSmooth).addScaledVector(lookDir, 20);
+      camera.position.copy(camPosSmooth);
+      camera.lookAt(camTargetSmooth);
+      const desiredFov = Math.max(13, Math.min(76, 48 / opticalZoom));
+      camera.fov += (desiredFov - camera.fov) * (1 - Math.exp(-dt * 12));
+      camera.updateProjectionMatrix();
+      return;
+    }
+
+    // Exact 6-point bounding set covering all 3 runners (feet + head & floating label clearance)
+    _bboxPts[0].set(dPos.x, 0.0, dPos.z); _bboxPts[1].set(dPos.x, 2.45, dPos.z);
+    _bboxPts[2].set(gPos.x, 0.0, gPos.z); _bboxPts[3].set(gPos.x, 1.95, gPos.z);
+    _bboxPts[4].set(mPos.x, 0.0, mPos.z); _bboxPts[5].set(mPos.x, 2.25, mPos.z);
+
+    const spread = Math.max(dPos.distanceTo(gPos), dPos.distanceTo(mPos), gPos.distanceTo(mPos));
+    const centX = (dPos.x + gPos.x + mPos.x) / 3.0;
+    const centZ = (dPos.z + gPos.z + mPos.z) / 3.0;
+    const aspect = camera.aspect || (window.innerWidth / Math.max(1, window.innerHeight));
+    const isPortrait = aspect < 1.0;
+
+    // Safe screen box margins (keeps runners comfortably clear of top sky HUD!)
+    const vMaxSafe = (window.innerWidth <= 960 || isPortrait) ? 0.36 : 0.43;
+    const uLimSafe = (window.innerWidth <= 960 || isPortrait) ? 0.80 : 0.79;
+
+    let rawCx = 17.0, rawCy = 5.0, rawCz = 20.2;
+    let fovMin = 38.0, fovMax = 60.0;
+    let allowLift = false, maxY = 12.0;
+
+    if (camMode === "grandstand") {
+      // SE Grandstand Front-Rail Inside Corner (0.00s fence/grandstand/pole occlusion!)
+      // Smoothly glides from (17.0, 20.2) at start to (32.8, 18.8) so all 3 stay cleanly in front of lens
+      const wLate = Math.min(1.0, Math.max(0.0, (raceT - 1.5) / 7.5));
+      rawCx = 17.0 * (1.0 - wLate) + 32.8 * wLate;
+      rawCz = 20.2 * (1.0 - wLate) + 18.8 * wLate;
+      rawCy = 4.6 + Math.min(2.2, spread * 0.04);
+      allowLift = isPortrait;
+      maxY = isPortrait ? 26.0 : 8.0;
+      fovMin = 38.0; fovMax = isPortrait ? 68.0 : 60.0;
+
+    } else if (camMode === "broadcast") {
+      // Pro Infield Opposite-Perimeter Spider-Cam (strictly inside SAFE_BOX, 100% open green-pitch sightline!)
+      let ox = -centX, oz = -centZ;
+      const ol = Math.hypot(ox, oz);
+      if (ol < 3.0) { ox = 0.45; oz = 0.89; }
+      else { ox /= ol; oz /= ol; }
+      const clr = enforceSmoothInwardClearance(
+        Math.max(-31.0, Math.min(32.5, ox * 42.0)),
+        Math.max(-19.8, Math.min(20.0, oz * 28.0)),
+        dPos, gPos, mPos, -0.5, 0.5, 10.5
+      );
+      rawCx = clr.x; rawCz = clr.z;
+      rawCy = 6.2 + Math.min(5.5, spread * 0.09);
+      allowLift = true;
+      maxY = isPortrait ? 36.0 : 22.0;
+      fovMin = 38.0; fovMax = isPortrait ? 68.0 : 58.0;
+
+    } else if (camMode === "top") {
+      // Overhead Tactical View centered inside SAFE_BOX (eliminates even pole edge grazing!)
+      rawCx = Math.max(-18.0, Math.min(20.0, centX * 0.65));
+      rawCz = Math.max(-12.0, Math.min(18.0, centZ * 0.65 + 4.5));
+      rawCy = 24.0;
+      allowLift = true;
+      maxY = 74.0;
+      fovMin = 44.0; fovMax = 56.0;
+
+    } else if (camMode === "dad" || camMode === "mom") {
+      // PRO HERO INNER-CORRIDOR CHASE / LEAD CAM (Dad & Mom):
+      // Cuts strictly BETWEEN East fence / North trees / South grandstand and the Hero!
+      // Stays low (Y=3.5..5.3m) & close (~10–11.5m = 2.1x–2.4x larger Hero "zoom 大頭少少"!)
+      const isDad = (camMode === "dad");
+      const hero  = isDad ? dPos : mPos;
+      const heroS = isDad ? dS   : mS;
+      const o1    = isDad ? gPos : dPos;
+      const o2    = isDad ? mPos : gPos;
+
+      const rl = Math.hypot(hero.x, hero.z);
+      const radX = rl > 0.5 ? hero.x / rl : 0.4;
+      const radZ = rl > 0.5 ? hero.z / rl : 0.9;
+
+      const omx = 0.5 * (o1.x + o2.x), omz = 0.5 * (o1.z + o2.z);
+      let bhx = hero.x - omx, bhz = hero.z - omz;
+      const dbh = Math.hypot(bhx, bhz);
+      if (dbh > 0.5) { bhx /= dbh; bhz /= dbh; }
+      else { bhx = radX; bhz = radZ; }
+
+      const prefTx = isDad ? heroS.tx : -heroS.tx;
+      const prefTz = isDad ? heroS.tz : -heroS.tz;
+
+      const wStart = Math.min(1.0, Math.max(0.0, (raceT - 0.8) / 3.5));
+      const w = Math.min(1.0, Math.max(0.0, (dbh - 1.5) / 5.0));
+      let tx = isDad ? (bhx * 0.86 + radX * 0.34) : (bhx * 0.92 + radX * 0.20);
+      let tz = isDad ? (bhz * 0.86 + radZ * 0.34) : (bhz * 0.92 + radZ * 0.20);
+      const tl = Math.hypot(tx, tz) || 1.0; tx /= tl; tz /= tl;
+
+      const hx0 = -0.88, hz0 = 0.47;
+      const hx1 = radX * (1.0 - w) + tx * w;
+      const hz1 = radZ * (1.0 - w) + tz * w;
+      let hx = hx0 * (1.0 - wStart) + hx1 * wStart;
+      let hz = hz0 * (1.0 - wStart) + hz1 * wStart;
+      const hl = Math.hypot(hx, hz) || 1.0; hx /= hl; hz /= hl;
+
+      if (camHorizDirMode !== camMode) {
+        camHorizDirX = hx; camHorizDirZ = hz; camHorizDirMode = camMode;
+      } else {
+        const dot = Math.max(-1.0, Math.min(1.0, camHorizDirX * hx + camHorizDirZ * hz));
+        const ang = Math.acos(dot);
+        let frac = 1.0 - Math.exp(-dt * (camSwitchBoost > 0 ? 5.5 : 2.4));
+        const maxAng = THREE.MathUtils.degToRad(camSwitchBoost > 0 ? 70.0 : 24.0) * dt;
+        if (ang > 1e-5 && ang * frac > maxAng) frac = maxAng / ang;
+        camHorizDirX += (hx - camHorizDirX) * frac;
+        camHorizDirZ += (hz - camHorizDirZ) * frac;
+        const dl = Math.hypot(camHorizDirX, camHorizDirZ) || 1.0;
+        camHorizDirX /= dl; camHorizDirZ /= dl;
+      }
+
+      const baseD = 10.5 + Math.min(3.0, spread * 0.05);
+      const clr = enforceSmoothInwardClearance(
+        hero.x + camHorizDirX * baseD,
+        hero.z + camHorizDirZ * baseD,
+        dPos, gPos, mPos, prefTx, prefTz, 9.2
+      );
+      rawCx = clr.x; rawCz = clr.z;
+      rawCy = 3.5 + Math.min(1.8, spread * 0.03);
+      allowLift = isPortrait;
+      maxY = isPortrait ? 22.0 : 6.8;
+      fovMin = 38.0; fovMax = isPortrait ? 68.0 : 60.0;
+
+    } else {
+      // DAUGHTER INWARD-PITCH TRACKING CAM (兜入球場內側專人追蹤!):
+      // Steps inward across the open green pitch so Daughter stays centered & clear of all trees/fence/grandstand
+      // while keeping BOTH Dad (ahead) and Mom (behind) cleanly in view!
+      const hero = gPos, heroS = gS;
+      const tcl = Math.hypot(-hero.x, -hero.z);
+      const tcx = tcl > 0.5 ? -hero.x / tcl : 0.0;
+      const tcz = tcl > 0.5 ? -hero.z / tcl : 1.0;
+
+      const cdx = dPos.x - mPos.x, cdz = dPos.z - mPos.z;
+      const cdl = Math.hypot(cdx, cdz);
+      let hx, hz;
+      if (cdl > 3.0) {
+        let px = -cdz / cdl, pz = cdx / cdl;
+        if (px * (-centX) + pz * (-centZ) < 0) { px = -px; pz = -pz; }
+        const wCh = Math.min(1.0, (cdl - 3.0) / 8.0);
+        hx = tcx * (1.0 - wCh * 0.75) + px * (wCh * 0.75);
+        hz = tcz * (1.0 - wCh * 0.75) + pz * (wCh * 0.75);
+      } else {
+        hx = -0.82; hz = 0.57;
+      }
+      const hl = Math.hypot(hx, hz) || 1.0; hx /= hl; hz /= hl;
+
+      if (camHorizDirMode !== "daughter") {
+        camHorizDirX = hx; camHorizDirZ = hz; camHorizDirMode = "daughter";
+      } else {
+        const dot = Math.max(-1.0, Math.min(1.0, camHorizDirX * hx + camHorizDirZ * hz));
+        const ang = Math.acos(dot);
+        let frac = 1.0 - Math.exp(-dt * (camSwitchBoost > 0 ? 5.5 : 2.4));
+        const maxAng = THREE.MathUtils.degToRad(camSwitchBoost > 0 ? 70.0 : 26.0) * dt;
+        if (ang > 1e-5 && ang * frac > maxAng) frac = maxAng / ang;
+        camHorizDirX += (hx - camHorizDirX) * frac;
+        camHorizDirZ += (hz - camHorizDirZ) * frac;
+        const dl = Math.hypot(camHorizDirX, camHorizDirZ) || 1.0;
+        camHorizDirX /= dl; camHorizDirZ /= dl;
+      }
+
+      const inDist = 10.0 + Math.min(24.0, spread * 0.52);
+      const clr = enforceSmoothInwardClearance(
+        hero.x + camHorizDirX * inDist,
+        hero.z + camHorizDirZ * inDist,
+        dPos, gPos, mPos, -heroS.tx, -heroS.tz, 9.8
+      );
+      rawCx = clr.x; rawCz = clr.z;
+      rawCy = 4.2 + Math.min(4.8, spread * 0.08);
+      allowLift = true;
+      maxY = isPortrait ? 32.0 : 18.0;
+      fovMin = 40.0; fovMax = isPortrait ? 70.0 : 64.0;
+    }
+
+    // Apply user's interactive mouse drag orbit smoothly while STILL clamping inside SAFE_BOX (zero tree/fence clipping!)
+    if (Math.abs(dragYaw) > 0.0005 || Math.abs(dragPitch) > 0.0005) {
+      const rx = rawCx - centX, rz = rawCz - centZ;
+      const cA = Math.cos(dragYaw), sA = Math.sin(dragYaw);
+      rawCx = Math.max(SAFE_BOX.xMin, Math.min(SAFE_BOX.xMax, centX + rx * cA + rz * sA));
+      rawCz = Math.max(SAFE_BOX.zMin, Math.min(SAFE_BOX.zMax, centZ - rx * sA + rz * cA));
+      rawCy = Math.max(3.0, Math.min(72.0, rawCy + dragPitch * 14.0));
+    }
+
+    const solved = solveOptimalCamInBox(
+      rawCx, rawCy, rawCz, _bboxPts, aspect,
+      fovMin, fovMax, uLimSafe, -0.81, vMaxSafe, allowLift, maxY
+    );
+
+    if (!camInitialized) {
+      camPosSmooth.set(solved.cx, solved.cy, solved.cz);
+      camLookDirSmooth.set(solved.tx - solved.cx, solved.ty - solved.cy, solved.tz - solved.cz).normalize();
+      camFovBaseSmooth = solved.fov;
+      camInitialized = true;
+    } else {
+      const boost = camSwitchBoost > 0 ? 1.0 : 0.0;
+      const aXZ = 1.0 - Math.exp(-dt * (boost ? 6.5 : 3.2));
+      let sx = (solved.cx - camPosSmooth.x) * aXZ;
+      let sz = (solved.cz - camPosSmooth.z) * aXZ;
+      const maxSpd = (boost ? 36.0 : 13.5) * dt;
+      const sn = Math.hypot(sx, sz);
+      if (sn > maxSpd) { const k = maxSpd / sn; sx *= k; sz *= k; }
+      camPosSmooth.x = Math.max(SAFE_BOX.xMin, Math.min(SAFE_BOX.xMax, camPosSmooth.x + sx));
+      camPosSmooth.z = Math.max(SAFE_BOX.zMin, Math.min(SAFE_BOX.zMax, camPosSmooth.z + sz));
+      camPosSmooth.y += (solved.cy - camPosSmooth.y) * (1.0 - Math.exp(-dt * (boost ? 7.0 : 4.5)));
+
+      // Re-solve clean lookAt & natural FOV from actual smoothed position inside SAFE_BOX
+      const live = solveLookAndFov(
+        camPosSmooth.x, camPosSmooth.y, camPosSmooth.z,
+        _bboxPts, aspect, fovMin, fovMax, uLimSafe, -0.81, vMaxSafe, _lookOut
+      );
+      _vDesF.set(live.tx - camPosSmooth.x, live.ty - camPosSmooth.y, live.tz - camPosSmooth.z).normalize();
+
+      // Cinema slew-rate-capped look direction (max 28 deg/s normal, 75 deg/s during camera switch)
+      const dotF = Math.max(-1.0, Math.min(1.0, camLookDirSmooth.dot(_vDesF)));
+      const angF = Math.acos(dotF);
+      let fracF = 1.0 - Math.exp(-dt * (boost ? 8.0 : 6.5));
+      const maxFAng = THREE.MathUtils.degToRad(boost ? 75.0 : 28.0) * dt;
+      if (angF > 1e-5 && angF * fracF > maxFAng) fracF = maxFAng / angF;
+      camLookDirSmooth.lerp(_vDesF, fracF).normalize();
+      camFovBaseSmooth += (live.fov - camFovBaseSmooth) * (1.0 - Math.exp(-dt * 5.2));
+    }
+
+    camTargetSmooth.copy(camPosSmooth).addScaledVector(camLookDirSmooth, 22.0);
+    camera.position.copy(camPosSmooth);
+    camera.lookAt(camTargetSmooth);
+
+    // Apply lossless 3D optical zoom cleanly on top of adaptive safe FOV
+    const desiredFov = Math.max(12.0, Math.min(76.0, camFovBaseSmooth / opticalZoom));
+    camera.fov += (desiredFov - camera.fov) * (1.0 - Math.exp(-dt * 10.0));
+    camera.updateProjectionMatrix();
+  }
+  // ============================================================
+  // 6. 3-RUNNER MINI-MAP & 3-CURVE REAL-TIME 100M PACE CHART
+  // ============================================================
+  const mmCtx = document.getElementById("minimap-canvas").getContext("2d");
+  const pcCtx = document.getElementById("pacechart-canvas").getContext("2d");
+
+  function drawMiniMap(dPos, gPos, mPos) {
+    const W = 368, H = 224;
+    mmCtx.clearRect(0, 0, W, H);
+    const mx = x => 14 + ((x + 34) / 70) * (W - 28);
+    const mz = z => 12 + ((z + 22) / 44) * (H - 24);
+    mmCtx.fillStyle = "#8a4236";
+    mmCtx.fillRect(mx(-32.5), mz(-21), mx(33.5) - mx(-32.5), mz(21) - mz(-21));
+    mmCtx.fillStyle = "#2d7d4d";
+    mmCtx.fillRect(mx(-29), mz(-17), mx(29) - mx(-29), mz(17) - mz(-17));
+    mmCtx.strokeStyle = "rgba(255,255,255,0.75)"; mmCtx.lineWidth = 2;
+    mmCtx.strokeRect(mx(-29), mz(-17), mx(29) - mx(-29), mz(17) - mz(-17));
+    mmCtx.beginPath(); mmCtx.moveTo(mx(0), mz(-17)); mmCtx.lineTo(mx(0), mz(17)); mmCtx.stroke();
+    mmCtx.beginPath(); mmCtx.arc(mx(0), mz(0), 22, 0, Math.PI * 2); mmCtx.stroke();
+    mmCtx.strokeStyle = "#facc15"; mmCtx.lineWidth = 3;
+    mmCtx.beginPath(); mmCtx.moveTo(mx(TRACK.xP0), mz(17)); mmCtx.lineTo(mx(TRACK.xP0), mz(21)); mmCtx.stroke();
+    const drawDot = (p, col) => {
+      mmCtx.beginPath(); mmCtx.arc(mx(p.x), mz(p.z), 7.5, 0, Math.PI * 2);
+      mmCtx.fillStyle = col; mmCtx.fill();
+      mmCtx.lineWidth = 2.5; mmCtx.strokeStyle = "#ffffff"; mmCtx.stroke();
+    };
+    drawDot(mPos, "#f59e0b");
+    drawDot(gPos, "#fb7185");
+    drawDot(dPos, "#38bdf8");
+  }
+
+  function drawPaceChart(raceT) {
+    const W = 368, H = 148;
+    pcCtx.clearRect(0, 0, W, H);
+    const padL = 44, padR = 10, padT = 10, padB = 18;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    // Y axis: 14s (top, fast) to 48s (bottom, slow) so Dad (15.6s) through Mom (45s) all fit cleanly!
+    const yOf = pace => padT + ((Math.max(14, Math.min(48, pace)) - 14) / 34) * plotH;
+    const xOf = t => padL + (Math.min(RACE_END, Math.max(0, t)) / RACE_END) * plotW;
+
+    pcCtx.strokeStyle = "rgba(148,163,184,0.2)";
+    pcCtx.fillStyle = "#94a3b8";
+    pcCtx.font = "bold 15px ui-monospace, monospace";
+    pcCtx.lineWidth = 1;
+    [15, 25, 35, 45].forEach(sec => {
+      const y = yOf(sec);
+      pcCtx.beginPath(); pcCtx.moveTo(padL, y); pcCtx.lineTo(W - padR, y); pcCtx.stroke();
+      pcCtx.fillText(sec + "s", 6, y + 5);
+    });
+
+    const curIdx = Math.floor((Math.min(RACE_END, raceT) / RACE_END) * PACE_SAMPLES);
+    const drawCurve = (arr, color) => {
+      pcCtx.strokeStyle = color; pcCtx.lineWidth = 2.8;
+      pcCtx.beginPath();
+      let started = false;
+      for (let i = 0; i <= curIdx; i++) {
+        const val = arr[i];
+        if (val == null) continue;
+        const x = xOf((i / PACE_SAMPLES) * RACE_END);
+        const y = yOf(val);
+        if (!started) { pcCtx.moveTo(x, y); started = true; }
+        else pcCtx.lineTo(x, y);
+      }
+      pcCtx.stroke();
+    };
+    drawCurve(paceHistoryMom, "#f59e0b");
+    drawCurve(paceHistoryDau, "#fb7185");
+    drawCurve(paceHistoryDad, "#38bdf8");
+
+    const cx = xOf(raceT);
+    pcCtx.strokeStyle = "rgba(255,255,255,0.45)"; pcCtx.lineWidth = 1.5;
+    pcCtx.beginPath(); pcCtx.moveTo(cx, padT); pcCtx.lineTo(cx, H - padB); pcCtx.stroke();
+  }
+
+  // ============================================================
+  // 7. RACE STATE, 3-RUNNER HUD & UPGRADED 3-CARD MP4 RECORDER
+  // ============================================================
+  let raceTime = 0, isPlaying = false, playbackRate = 1.0;
+  let dadFinishedFlag = false, dauFinishedFlag = false, momFinishedFlag = false, summaryShown = false;
+  let dadBestPace = 999, dauBestPace = 999, momBestPace = 999;
+  let countdownTimer = null;
+
+  const elClock = document.getElementById("master-clock");
+  const elLead = document.getElementById("lead-badge");
+  const elSbBarDad = document.getElementById("sb-bar-dad");
+  const elSbBarDau = document.getElementById("sb-bar-dau");
+  const elSbBarMom = document.getElementById("sb-bar-mom");
+  const elSbPctDad = document.getElementById("sb-pct-dad");
+  const elSbPctDau = document.getElementById("sb-pct-dau");
+  const elSbPctMom = document.getElementById("sb-pct-mom");
+  const elScrubber = document.getElementById("scrubber");
+  const elTCur = document.getElementById("t-cur");
+  const elBtnPlay = document.getElementById("btn-play");
+
+  const cardEls = {
+    dad: {
+      pace: document.getElementById("dad-pace100"), vel: document.getElementById("dad-vel"),
+      dist: document.getElementById("dad-dist"), best: document.getElementById("dad-best"),
+      gauge: document.getElementById("dad-gauge"), status: document.getElementById("dad-status"),
+      trend: document.getElementById("dad-trend")
+    },
+    dau: {
+      pace: document.getElementById("dau-pace100"), vel: document.getElementById("dau-vel"),
+      dist: document.getElementById("dau-dist"), best: document.getElementById("dau-best"),
+      gauge: document.getElementById("dau-gauge"), status: document.getElementById("dau-status"),
+      trend: document.getElementById("dau-trend")
+    },
+    mom: {
+      pace: document.getElementById("mom-pace100"), vel: document.getElementById("mom-vel"),
+      dist: document.getElementById("mom-dist"), best: document.getElementById("mom-best"),
+      gauge: document.getElementById("mom-gauge"), status: document.getElementById("mom-status"),
+      trend: document.getElementById("mom-trend")
+    }
+  };
+
+  const tagDad = document.getElementById("tag-dad");
+  const tagDau = document.getElementById("tag-daughter");
+  const tagMom = document.getElementById("tag-mom");
+  const projVec = new THREE.Vector3();
+
+  const hudSnapshot = {
+    clock: "00:00.00", lead: "三人起跑線就位",
+    dadPace: "--.-", dadVel: "0.00 m/s", dadDist: "0.0 m", dadStatus: "準備起跑",
+    dauPace: "--.-", dauVel: "0.00 m/s", dauDist: "0.0 m", dauStatus: "準備起跑",
+    momPace: "--.-", momVel: "0.00 m/s", momDist: "0.0 m", momStatus: "準備起跑"
+  };
+
+  function formatClock(sec) {
+    const mins = Math.floor(sec / 60);
+    const rem = sec - mins * 60;
+    return String(mins).padStart(2, "0") + ":" + rem.toFixed(2).padStart(5, "0");
+  }
+
+  function updateTrendEl(el, dv, finished, started) {
+    if (!started) { el.className = "pc-trend steady"; el.textContent = "● 待命"; return; }
+    if (finished) { el.className = "pc-trend up"; el.textContent = "🏁 已完賽"; return; }
+    if (dv > 0.14) { el.className = "pc-trend up"; el.textContent = "▲ 加速中"; }
+    else if (dv < -0.14) { el.className = "pc-trend down"; el.textContent = "▼ 減速調整"; }
+    else { el.className = "pc-trend steady"; el.textContent = "● 穩定配速"; }
+  }
+
+  function updateAllTags(items) {
+    const projected = [];
+    for (const it of items) {
+      if (!showTags) { it.el.style.opacity = "0"; continue; }
+      projVec.copy(it.runner.root.position);
+      projVec.y += it.runner.headAnchorY + 0.34;
+      projVec.project(camera);
+      if (projVec.z > 1) { it.el.style.opacity = "0"; continue; }
+      const x = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+      it.el.textContent = it.finished ? (it.name + " 🏁") : (it.pace ? `${it.name} · ${it.pace}s/100m` : it.name);
+      projected.push({ el: it.el, x, y });
+    }
+    // Sort bottom-to-top (largest screen Y first) and gently nudge colliding labels upward
+    projected.sort((a, b) => b.y - a.y);
+    for (let i = 1; i < projected.length; i++) {
+      for (let j = 0; j < i; j++) {
+        if (Math.abs(projected[i].x - projected[j].x) < 108 && Math.abs(projected[i].y - projected[j].y) < 25) {
+          projected[i].y = projected[j].y - 26;
+        }
+      }
+    }
+    for (const p of projected) {
+      p.el.style.left = p.x.toFixed(1) + "px";
+      p.el.style.top = Math.max(26, p.y).toFixed(1) + "px";
+      p.el.style.opacity = "1";
+    }
+  }
+
+  function recomputeBestPacesUpTo(t) {
+    dadBestPace = 999; dauBestPace = 999; momBestPace = 999;
+    const steps = Math.min(PACE_SAMPLES, Math.floor((t / RACE_END) * PACE_SAMPLES));
+    for (let i = 3; i <= steps; i++) {
+      if (paceHistoryDad[i] && paceHistoryDad[i] < dadBestPace) dadBestPace = paceHistoryDad[i];
+      if (paceHistoryDau[i] && paceHistoryDau[i] < dauBestPace) dauBestPace = paceHistoryDau[i];
+      if (paceHistoryMom[i] && paceHistoryMom[i] < momBestPace) momBestPace = paceHistoryMom[i];
+    }
+  }
+
+  // Video Format Picker (Prefers MP4 H.264+AAC for WhatsApp)
+  function pickBestVideoFormat() {
+    if (typeof MediaRecorder === "undefined") return null;
+    const candidates = [
+      { mime: "video/mp4;codecs=avc1.42E01E,mp4a.40.2", ext: "mp4", label: "MP4 (H.264+AAC・WhatsApp 直傳)" },
+      { mime: "video/mp4;codecs=avc1,mp4a.40.2", ext: "mp4", label: "MP4 (H.264+AAC・WhatsApp 直傳)" },
+      { mime: "video/mp4;codecs=h264,aac", ext: "mp4", label: "MP4 (H.264+AAC・WhatsApp 直傳)" },
+      { mime: "video/mp4", ext: "mp4", label: "MP4（WhatsApp 適用）" },
+      { mime: "video/webm;codecs=vp9,opus", ext: "webm", label: "WebM (VP9+Opus)" },
+      { mime: "video/webm;codecs=vp8,opus", ext: "webm", label: "WebM (VP8+Opus)" },
+      { mime: "video/webm", ext: "webm", label: "WebM" }
+    ];
+    for (const c of candidates) {
+      try { if (MediaRecorder.isTypeSupported(c.mime)) return c; } catch (e) {}
+    }
+    return { mime: "", ext: "webm", label: "瀏覽器預設格式" };
+  }
+  const bestRecFmt = pickBestVideoFormat();
+  document.getElementById("rec-format-note").textContent = bestRecFmt
+    ? "本瀏覽器將優先輸出：" + bestRecFmt.label
+    : "本瀏覽器不支援網頁內建錄影，請使用系統螢幕錄影。";
+
+  function fillRoundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y); ctx.lineTo(x + w - rr, y); ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr); ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr); ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath(); ctx.fill();
+  }
+
+  let mediaRecorder = null, recChunks = [], isRecording = false, recMode = null, recStream = null;
+  let recStartPerf = 0, recAutoStopTimer = null;
+  const recCanvas = document.createElement("canvas");
+  const recCtx = recCanvas.getContext("2d");
+
+  // 3-Card Composite Canvas Renderer for Fallback Built-in Recording
+  function renderCompositeFrame() {
+    if (!isRecording || recMode !== "canvas") return;
+    const w = recCanvas.width, h = recCanvas.height;
+    recCtx.drawImage(renderer.domElement, 0, 0, w, h);
+
+    // Unified Top Sky Broadcast Bar (Clock + 3-Runner 100m Pace Strips — Zero Bottom Obstruction!)
+    const barM = 16, barY = 10, barW = w - barM * 2, barH = 74;
+    recCtx.fillStyle = "rgba(15, 23, 42, 0.82)";
+    fillRoundRect(recCtx, barM, barY, barW, barH, 13);
+
+    // Clock block on left
+    const clkW = 190;
+    recCtx.fillStyle = "#ffffff"; recCtx.font = "900 26px ui-monospace, Menlo, monospace"; recCtx.textAlign = "left";
+    recCtx.fillText(hudSnapshot.clock, barM + 14, barY + 38);
+    recCtx.fillStyle = "#bae6fd"; recCtx.font = "700 11px 'PingFang HK', 'Noto Sans TC', sans-serif";
+    recCtx.fillText(hudSnapshot.lead, barM + 14, barY + 58, clkW - 18);
+
+    // 3 Runner Slim Cards inside Top Bar
+    const cGap = 8, cAreaX = barM + clkW + 6, cAreaW = barW - clkW - 16;
+    const cw = (cAreaW - cGap * 2) / 3, ch = barH - 12, cy = barY + 6;
+    const cards = [
+      { title: "👨 爸爸", color: "#38bdf8", pace: hudSnapshot.dadPace, vel: hudSnapshot.dadVel, dist: hudSnapshot.dadDist, status: hudSnapshot.dadStatus },
+      { title: "👧 囡囡", color: "#fb7185", pace: hudSnapshot.dauPace, vel: hudSnapshot.dauVel, dist: hudSnapshot.dauDist, status: hudSnapshot.dauStatus },
+      { title: "👩 媽媽", color: "#f59e0b", pace: hudSnapshot.momPace, vel: hudSnapshot.momVel, dist: hudSnapshot.momDist, status: hudSnapshot.momStatus }
+    ];
+    cards.forEach((c, idx) => {
+      const x = cAreaX + idx * (cw + cGap);
+      recCtx.fillStyle = "rgba(30, 41, 59, 0.72)";
+      fillRoundRect(recCtx, x, cy, cw, ch, 9);
+      recCtx.fillStyle = c.color; recCtx.fillRect(x + 8, cy, cw - 16, 3);
+      recCtx.textAlign = "left"; recCtx.font = "800 12px 'PingFang HK', sans-serif"; recCtx.fillStyle = "#f8fafc";
+      recCtx.fillText(c.title, x + 10, cy + 18);
+      recCtx.textAlign = "right"; recCtx.font = "700 10px 'PingFang HK', sans-serif"; recCtx.fillStyle = "#cbd5e1";
+      recCtx.fillText(c.status, x + cw - 10, cy + 18);
+      recCtx.textAlign = "left"; recCtx.font = "900 22px ui-monospace, Menlo, monospace"; recCtx.fillStyle = c.color;
+      recCtx.fillText(c.pace, x + 10, cy + 43);
+      recCtx.font = "700 11px 'PingFang HK', sans-serif"; recCtx.fillStyle = "#cbd5e1";
+      recCtx.fillText("秒/100m", x + 76, cy + 42);
+      recCtx.font = "700 10px ui-monospace, monospace"; recCtx.fillStyle = "#94a3b8";
+      recCtx.fillText(`${c.vel} · ${c.dist}`, x + 10, cy + 57);
+    });
+
+    // Top Safe-Zone Subtitle directly beneath top bar
+    if (subSize !== "off" && currentSubText) {
+      const szMap = { sm: 15, md: 19, lg: 24, xl: 28 };
+      const fs = szMap[subSize] || 19;
+      recCtx.font = `700 ${fs}px 'PingFang HK', 'Noto Sans TC', sans-serif`;
+      const maxW = w * 0.88;
+      const boxW = Math.min(maxW, recCtx.measureText(currentSubText).width + 34);
+      const boxH = fs + 16, boxX = (w - boxW) / 2, boxY = barY + barH + 7;
+      recCtx.fillStyle = "rgba(9, 13, 24, 0.78)";
+      fillRoundRect(recCtx, boxX, boxY, boxW, boxH, 10);
+      recCtx.fillStyle = "#ffffff"; recCtx.textAlign = "center";
+      recCtx.fillText(currentSubText, w / 2, boxY + fs + 4, maxW - 22);
+    }
+  }
+
+  const btnRec = document.getElementById("btn-rec");
+  const recModal = document.getElementById("record-modal");
+  const recFloatPill = document.getElementById("rec-float-pill");
+  const zoomWidget = document.getElementById("zoom-widget");
+  const freecamPad = document.getElementById("freecam-pad");
+
+  let recPillFadeTimer = null;
+  function pokeRecPill() {
+    if (!isRecording) return;
+    recFloatPill.classList.remove("idle-fade");
+    if (recPillFadeTimer) clearTimeout(recPillFadeTimer);
+    if (document.body.classList.contains("clean-broadcast")) {
+      recPillFadeTimer = setTimeout(() => {
+        if (isRecording && document.body.classList.contains("clean-broadcast")) {
+          recFloatPill.classList.add("idle-fade");
+        }
+      }, 2200);
+    }
+  }
+  window.addEventListener("pointermove", pokeRecPill, { passive: true });
+  window.addEventListener("pointerdown", pokeRecPill, { passive: true });
+
+  function setCleanBroadcastUI(clean) {
+    document.body.classList.toggle("clean-broadcast", clean);
+    zoomWidget.classList.toggle("clean-hide", clean);
+    freecamPad.classList.toggle("clean-hide", clean);
+    document.getElementById("voice-badge").style.opacity = clean ? "0" : "1";
+    document.getElementById("btn-toggle-dock-rec").textContent = clean ? "顯示控制列" : "隱藏控制列";
+    if (clean && isRecording) pokeRecPill();
+    else {
+      if (recPillFadeTimer) clearTimeout(recPillFadeTimer);
+      recFloatPill.classList.remove("idle-fade");
+    }
+  }
+
+  function stopRecording() {
+    if (!isRecording) return;
+    isRecording = false;
+    if (recAutoStopTimer) { clearTimeout(recAutoStopTimer); recAutoStopTimer = null; }
+    btnRec.classList.remove("rec-active");
+    btnRec.textContent = "⏺ 錄製有聲片";
+    recFloatPill.classList.remove("show");
+    setCleanBroadcastUI(false);
+    if (mediaRecorder && mediaRecorder.state !== "inactive") { try { mediaRecorder.stop(); } catch (e) {} }
+    if (recStream) { recStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); recStream = null; }
+  }
+
+  function beginMediaRecorder(stream, mode, hasTabAudio) {
+    const fmt = bestRecFmt || { mime: "", ext: "webm" };
+    recChunks = []; recMode = mode; recStream = stream; recStartPerf = performance.now();
+    const opts = fmt.mime
+      ? { mimeType: fmt.mime, videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000 }
+      : { videoBitsPerSecond: 5000000 };
+    try { mediaRecorder = new MediaRecorder(stream, opts); }
+    catch (e) { mediaRecorder = new MediaRecorder(stream); }
+    const actualMime = mediaRecorder.mimeType || fmt.mime || "video/webm";
+    const actualExt = /mp4/i.test(actualMime) ? "mp4" : "webm";
+
+    mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      if (!recChunks.length) return;
+      const blob = new Blob(recChunks, { type: actualMime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `family_3d_harbourfront_race.${actualExt}`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 6000);
+      showToast(actualExt === "mp4"
+        ? "✅ 已下載一家三口 MP4 影片！可直接傳送至 WhatsApp 分享。"
+        : "已下載 .webm 影片（如 WhatsApp 唔支援，可升級最新版 Chrome/Edge 直接出 MP4）。", 5200);
+    };
+
+    const vTrack = stream.getVideoTracks()[0];
+    if (vTrack) vTrack.onended = () => stopRecording();
+
+    mediaRecorder.start(250);
+    isRecording = true;
+    btnRec.classList.add("rec-active");
+    btnRec.textContent = "⏹ 停止並下載";
+    recFloatPill.classList.add("show");
+
+    const hideUI = document.getElementById("chk-clean-ui").checked;
+    const autoStart = document.getElementById("chk-autostart").checked;
+    if (mode === "tab" && hideUI) setCleanBroadcastUI(true);
+
+    if (mode === "tab" && !hasTabAudio) showToast("⚠️ 未剔選「分享分頁音訊」，呢次錄影會無旁白聲喔！", 5000);
+    else if (mode === "tab") showToast("🎙️ 純淨連聲錄影中（完賽將自動停止下載・移動滑鼠可手動停止）", 2600);
+    else showToast("🎥 快速內建錄影中（已開啟三張數據卡及鳴槍聲效）！", 2800);
+
+    if (autoStart) setTimeout(() => startRaceWithCountdown(), 350);
+  }
+
+  btnRec.addEventListener("click", () => {
+    ensureAudio();
+    if (isRecording) { stopRecording(); return; }
+    recModal.classList.add("show");
+  });
+  document.getElementById("btn-close-rec-modal").addEventListener("click", () => recModal.classList.remove("show"));
+  document.getElementById("btn-stop-rec-float").addEventListener("click", stopRecording);
+  document.getElementById("btn-toggle-dock-rec").addEventListener("click", () => {
+    setCleanBroadcastUI(!document.body.classList.contains("clean-broadcast"));
+  });
+
+  document.getElementById("btn-start-tab-rec").addEventListener("click", async () => {
+    ensureAudio();
+    recModal.classList.remove("show");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      showToast("此裝置不支援分頁連聲錄影，請用系統「螢幕錄影」或下方快速內建錄影。", 5000);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { displaySurface: "browser", frameRate: { ideal: 30, max: 60 } },
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        preferCurrentTab: true, selfBrowserSurface: "include", systemAudio: "include"
+      });
+      beginMediaRecorder(stream, "tab", stream.getAudioTracks().length > 0);
+    } catch (err) { showToast("已取消分頁錄影。", 2200); }
+  });
+
+  document.getElementById("btn-start-canvas-rec").addEventListener("click", () => {
+    ensureAudio();
+    recModal.classList.remove("show");
+    if (typeof MediaRecorder === "undefined") { showToast("此瀏覽器不支援內建錄影，建議用系統螢幕錄影。", 4500); return; }
+    recCanvas.width = Math.min(1280, window.innerWidth);
+    recCanvas.height = Math.min(720, window.innerHeight);
+    const stream = recCanvas.captureStream(30);
+    if (audioDest && audioDest.stream.getAudioTracks().length) {
+      audioDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+    }
+    beginMediaRecorder(stream, "canvas", false);
+  });
+
+  // ============================================================
+  // 8. MAIN 3-RUNNER SIMULATION & RENDER LOOP
+  // ============================================================
+  const clock = new THREE.Clock();
+
+  function updateRunnerCard(key, evalRes, clampedT, finishSec, avgPaceStr, avgVelStr, bestFinalStr, minV, spanV, bestTracker) {
+    const els = cardEls[key];
+    let paceTag = "";
+    if (clampedT <= 0.02) {
+      els.pace.textContent = "--.-"; els.vel.textContent = "0.00 m/s";
+      els.dist.textContent = "0.0 m"; els.best.textContent = "--.- 秒";
+      els.gauge.style.width = "0%"; els.status.className = "pc-status"; els.status.textContent = "準備起跑";
+      updateTrendEl(els.trend, 0, false, false);
+    } else if (evalRes.finished) {
+      els.pace.textContent = avgPaceStr; els.vel.textContent = avgVelStr;
+      els.dist.textContent = "190.0 m"; els.best.textContent = bestFinalStr;
+      els.gauge.style.width = "100%"; els.status.className = "pc-status finished"; els.status.textContent = `完成 ${finishSec.toFixed(2)}s`;
+      updateTrendEl(els.trend, 0, true, true);
+    } else {
+      const p100 = 100 / evalRes.v;
+      if (clampedT > 0.5 && p100 < bestTracker.val) bestTracker.val = p100;
+      paceTag = p100.toFixed(1);
+      els.pace.textContent = paceTag;
+      els.vel.textContent = `${evalRes.v.toFixed(2)} m/s`;
+      els.dist.textContent = `${evalRes.s.toFixed(1)} m`;
+      els.best.textContent = bestTracker.val < 500 ? `${bestTracker.val.toFixed(1)} 秒` : "--.- 秒";
+      els.gauge.style.width = Math.min(100, Math.max(8, ((evalRes.v - minV) / spanV) * 100)).toFixed(1) + "%";
+      els.status.className = "pc-status"; els.status.textContent = `${(evalRes.v * 3.6).toFixed(1)} km/h`;
+      updateTrendEl(els.trend, evalRes.dv, false, true);
+    }
+    return paceTag;
+  }
+
+  function stepSimulation(dt) {
+    if (isPlaying) {
+      raceTime = Math.min(RACE_END + 6.5, raceTime + dt * playbackRate);
+    }
+    const clampedT = Math.min(RACE_END, raceTime);
+
+    const dEval = evalPCHIP(dadCurve, clampedT);
+    const gEval = evalPCHIP(dauCurve, clampedT);
+    const mEval = evalPCHIP(momCurve, clampedT);
+
+    // Three Staged Finish Triggers (SFX + 3D Confetti Bursts)
+    if (isPlaying && !dadFinishedFlag && clampedT >= DAD_FINISH) {
+      dadFinishedFlag = true;
+      playFinishChime(false);
+      spawnConfettiBurst({ x: TRACK.xP0, z: TRACK.zS }, [0x38bdf8, 0x0284c7, 0xfacc15, 0xffffff], 60);
+    }
+    if (isPlaying && !dauFinishedFlag && clampedT >= DAU_FINISH) {
+      dauFinishedFlag = true;
+      playFinishChime(false);
+      spawnConfettiBurst({ x: TRACK.xP0, z: TRACK.zS }, [0xfb7185, 0xe11d48, 0xfacc15, 0xffffff], 65);
+    }
+    if (isPlaying && !momFinishedFlag && clampedT >= MOM_FINISH) {
+      momFinishedFlag = true;
+      playFinishChime(true);
+      spawnConfettiBurst({ x: TRACK.xP0, z: TRACK.zS }, [0xf59e0b, 0xfacc15, 0x38bdf8, 0xfb7185, 0xffffff], 95);
+    }
+
+    // Wait for Mom's final commentary to finish speaking naturally before popping summary & auto-stopping recording!
+    if (isPlaying && !summaryShown && ((raceTime >= RACE_END + 2.8 && !isSpeaking) || raceTime >= RACE_END + 6.4)) {
+      summaryShown = true;
+      isPlaying = false;
+      elBtnPlay.textContent = "▶ 重新比賽";
+      updateMiniPlayIcon();
+      setDockCollapsed(false);
+      document.getElementById("summary-modal").classList.add("show");
+      if (isRecording && document.getElementById("chk-autostart").checked) {
+        recAutoStopTimer = setTimeout(() => stopRecording(), 2600);
+      }
+    }
+
+    // Post-Finish Choreography (Dad & Daughter turn around and cheer side-by-side for Mom!)
+    let dadDisplayDist = dEval.s, dadPoseMode = clampedT <= 0.001 ? "ready" : "running", dadExtraYaw = 0;
+    if (dEval.finished) {
+      const over = Math.max(0, raceTime - DAD_FINISH);
+      dadDisplayDist = TRACK.L + Math.min(2.6, over * 2.0 * Math.exp(-over * 0.45));
+      if (over < 2.2) dadPoseMode = "celebrate_dad";
+      else { dadPoseMode = "cheer_dad"; dadExtraYaw = Math.min(Math.PI * 0.88, (over - 2.2) * 1.8); }
+    }
+
+    let dauDisplayDist = gEval.s, dauPoseMode = clampedT <= 0.001 ? "ready" : "running", dauExtraYaw = 0;
+    if (gEval.finished) {
+      const over = Math.max(0, raceTime - DAU_FINISH);
+      dauDisplayDist = TRACK.L + Math.min(2.0, over * 1.5 * Math.exp(-over * 0.6));
+      if (over < 2.0) dauPoseMode = "celebrate_daughter";
+      else { dauPoseMode = "cheer_daughter"; dauExtraYaw = Math.min(Math.PI * 0.88, (over - 2.0) * 1.8); }
+    }
+
+    let momDisplayDist = mEval.s, momPoseMode = clampedT <= 0.001 ? "ready" : "running";
+    if (mEval.finished) {
+      const over = Math.max(0, raceTime - MOM_FINISH);
+      momDisplayDist = TRACK.L + Math.min(1.2, over * 1.1 * Math.exp(-over * 0.85));
+      momPoseMode = "celebrate_mom";
+    }
+
+    const dS = sampleTrack(dadDisplayDist, LANE.dad);
+    const gS = sampleTrack(dauDisplayDist, LANE.daughter);
+    const mS = sampleTrack(momDisplayDist, LANE.mom);
+
+    const animDt = isPlaying ? dt * playbackRate : 0.0001;
+    dad.root.position.set(dS.x, 0, dS.z); dad.root.rotation.y = dS.yaw + dadExtraYaw;
+    dad.updatePose(animDt, dEval.v, dS.kappa, dadPoseMode);
+
+    daughter.root.position.set(gS.x, 0, gS.z); daughter.root.rotation.y = gS.yaw + dauExtraYaw;
+    daughter.updatePose(animDt, gEval.v, gS.kappa, dauPoseMode);
+
+    mom.root.position.set(mS.x, 0, mS.z); mom.root.rotation.y = mS.yaw;
+    mom.updatePose(animDt, mEval.v, mS.kappa, momPoseMode);
+
+    dadTrail.update(dEval.s, LANE.dad);
+    dauTrail.update(gEval.s, LANE.daughter);
+    momTrail.update(mEval.s, LANE.mom);
+    updateConfetti(dt);
+
+    // Ambient Pitch Life
+    const ambT = raceTime + 1.5;
+    ambientPlayers.forEach(p => {
+      p.mesh.position.x = p.ax + Math.sin(ambT * 0.8 + p.phase) * 1.4;
+      p.mesh.position.z = p.az + Math.cos(ambT * 0.65 + p.phase) * 1.1;
+      p.mesh.rotation.y = Math.atan2(Math.cos(ambT * 0.8 + p.phase) * 1.4, -Math.sin(ambT * 0.65 + p.phase) * 1.1);
+    });
+    if (ambientPlayers.ball) {
+      ambientPlayers.ball.position.x = Math.sin(ambT * 1.1) * 4.2;
+      ambientPlayers.ball.position.z = Math.cos(ambT * 0.9) * 2.8;
+    }
+    if (harbourWater) harbourWater.position.y = -1.2 + Math.sin(ambT * 1.4) * 0.05;
+
+    // Master Clock & 3 Progress Bars
+    const clkStr = formatClock(clampedT);
+    elClock.textContent = clkStr;
+    elTCur.textContent = clampedT.toFixed(2) + "s";
+    elScrubber.value = clampedT.toFixed(2);
+
+    const dadPct = Math.min(100, (dEval.s / TRACK.L) * 100);
+    const dauPct = Math.min(100, (gEval.s / TRACK.L) * 100);
+    const momPct = Math.min(100, (mEval.s / TRACK.L) * 100);
+    elSbBarDad.style.width = dadPct.toFixed(1) + "%"; elSbPctDad.textContent = Math.round(dadPct) + "%";
+    elSbBarDau.style.width = dauPct.toFixed(1) + "%"; elSbPctDau.textContent = Math.round(dauPct) + "%";
+    elSbBarMom.style.width = momPct.toFixed(1) + "%"; elSbPctMom.textContent = Math.round(momPct) + "%";
+
+    // Live 3-Runner Standing / Lead Badge
+    let leadTxt = "三人起跑線就位";
+    if (clampedT <= 0.02) { elLead.className = "neutral"; leadTxt = "三人起跑線就位"; }
+    else if (mEval.finished) { elLead.className = "amber"; leadTxt = "🏁 全家完賽！🥇爸 🥈囡 🥉媽"; }
+    else if (gEval.finished) { elLead.className = "amber"; leadTxt = `🥇爸 🥈囡已衝線｜媽媽餘 ${(TRACK.L - mEval.s).toFixed(1)}m`; }
+    else if (dEval.finished) { elLead.className = "pink"; leadTxt = `🥇爸 40.00s｜囡餘 ${(TRACK.L - gEval.s).toFixed(1)}m・媽餘 ${(TRACK.L - mEval.s).toFixed(1)}m`; }
+    else {
+      const rank = [
+        { name: "爸爸", s: dEval.s, cls: "" },
+        { name: "囡囡", s: gEval.s, cls: "pink" },
+        { name: "媽媽", s: mEval.s, cls: "amber" }
+      ].sort((a, b) => b.s - a.s);
+      elLead.className = rank[0].cls;
+      leadTxt = `1st ${rank[0].name} (+${(rank[0].s - rank[1].s).toFixed(1)}m)｜2nd ${rank[1].name}｜3rd ${rank[2].name}`;
+    }
+    elLead.textContent = leadTxt;
+
+    // Continuous 60FPS Real-Time 100m Pace Cards for All 3 Runners
+    const dBestObj = { val: dadBestPace }, gBestObj = { val: dauBestPace }, mBestObj = { val: momBestPace };
+    const dadPaceTag = updateRunnerCard("dad", dEval, clampedT, DAD_FINISH, "21.1", "均 4.75 m/s", "15.6 秒", 1.5, 5.2, dBestObj);
+    const dauPaceTag = updateRunnerCard("dau", gEval, clampedT, DAU_FINISH, "30.0", "均 3.34 m/s", "22.5 秒", 1.2, 3.6, gBestObj);
+    const momPaceTag = updateRunnerCard("mom", mEval, clampedT, MOM_FINISH, "35.4", "均 2.83 m/s", "26.9 秒", 1.0, 3.0, mBestObj);
+    dadBestPace = dBestObj.val; dauBestPace = gBestObj.val; momBestPace = mBestObj.val;
+
+    // Snapshot for Fallback Recorder
+    hudSnapshot.clock = clkStr; hudSnapshot.lead = leadTxt;
+    hudSnapshot.dadPace = cardEls.dad.pace.textContent; hudSnapshot.dadVel = cardEls.dad.vel.textContent;
+    hudSnapshot.dadDist = cardEls.dad.dist.textContent; hudSnapshot.dadStatus = cardEls.dad.status.textContent;
+    hudSnapshot.dauPace = cardEls.dau.pace.textContent; hudSnapshot.dauVel = cardEls.dau.vel.textContent;
+    hudSnapshot.dauDist = cardEls.dau.dist.textContent; hudSnapshot.dauStatus = cardEls.dau.status.textContent;
+    hudSnapshot.momPace = cardEls.mom.pace.textContent; hudSnapshot.momVel = cardEls.mom.vel.textContent;
+    hudSnapshot.momDist = cardEls.mom.dist.textContent; hudSnapshot.momStatus = cardEls.mom.status.textContent;
+
+    if (isRecording) {
+      const recSec = Math.floor((performance.now() - recStartPerf) / 1000);
+      const rm = String(Math.floor(recSec / 60)).padStart(2, "0");
+      const rs = String(recSec % 60).padStart(2, "0");
+      document.getElementById("rec-pill-label").textContent = `錄影中 ${rm}:${rs}`;
+    }
+
+    if (isPlaying && clampedT > 0.05) updateCommentary(clampedT, false);
+
+    updateCamera(dt, raceTime, dad.root.position, daughter.root.position, mom.root.position, dS, gS, mS);
+    updateAllTags([
+      { el: tagDad, runner: dad,      name: "👨 爸爸", pace: dadPaceTag, finished: dEval.finished },
+      { el: tagDau, runner: daughter, name: "👧 囡囡", pace: dauPaceTag, finished: gEval.finished },
+      { el: tagMom, runner: mom,      name: "👩 媽媽", pace: momPaceTag, finished: mEval.finished }
+    ]);
+    drawMiniMap(dad.root.position, daughter.root.position, mom.root.position);
+    drawPaceChart(clampedT);
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, clock.getDelta());
+    stepSimulation(dt);
+    renderer.render(scene, camera);
+    renderCompositeFrame();
+  }
+
+  // ============================================================
+  // 9. INTERACTIVE CONTROLS & EVENT BINDINGS
+  // ============================================================
+  function resetRaceState() {
+    if (countdownTimer) { clearTimeout(countdownTimer); countdownTimer = null; }
+    document.getElementById("countdown-overlay").classList.remove("show");
+    document.getElementById("summary-modal").classList.remove("show");
+    stopSpeech();
+    clearConfetti();
+    raceTime = 0;
+    dadFinishedFlag = false; dauFinishedFlag = false; momFinishedFlag = false; summaryShown = false;
+    dadBestPace = 999; dauBestPace = 999; momBestPace = 999;
+    dragYaw = 0; dragPitch = 0;
+    camHorizDirMode = "";
+    camSwitchBoost = 1.65;
+    lastSpokenIdx = -1;
+    setSubtitleDisplay("一家三口起跑線就位！準備同場出發！", activeChannel === "mute" ? lastSubtitleChannel : activeChannel);
+  }
+
+  function startRaceWithCountdown() {
+    ensureAudio();
+    unlockSpeechForSafari();
+    resetRaceState();
+    isPlaying = false;
+    elBtnPlay.textContent = "⏳ 倒數中...";
+    const ov = document.getElementById("countdown-overlay");
+    const num = document.getElementById("countdown-num");
+    const steps = ["3", "2", "1", "GO!"];
+    let i = 0;
+    function tick() {
+      num.textContent = steps[i];
+      ov.classList.add("show");
+      if (i < 3) {
+        playTone(660, 0.14, 0.18, "sine");
+        i++;
+        countdownTimer = setTimeout(tick, 680);
+      } else {
+        playStartingGun();
+        isPlaying = true;
+        elBtnPlay.textContent = "⏸ 暫停";
+        updateMiniPlayIcon();
+        scheduleDockAutoHide(1800);
+        countdownTimer = setTimeout(() => { ov.classList.remove("show"); countdownTimer = null; }, 520);
+      }
+    }
+    tick();
+  }
+
+  elBtnPlay.addEventListener("click", () => {
+    ensureAudio();
+    unlockSpeechForSafari();
+    if (countdownTimer) return;
+    if (raceTime === 0 || raceTime >= RACE_END) { startRaceWithCountdown(); return; }
+    isPlaying = !isPlaying;
+    elBtnPlay.textContent = isPlaying ? "⏸ 暫停" : "▶ 繼續";
+    updateMiniPlayIcon();
+    if (!isPlaying) { stopSpeech(); setDockCollapsed(false); }
+    else { updateCommentary(Math.min(RACE_END, raceTime), true); scheduleDockAutoHide(2200); }
+  });
+
+  document.getElementById("btn-replay").addEventListener("click", startRaceWithCountdown);
+  document.getElementById("sum-replay").addEventListener("click", startRaceWithCountdown);
+  document.getElementById("sum-close").addEventListener("click", () => {
+    document.getElementById("summary-modal").classList.remove("show");
+  });
+
+  const speeds = [0.5, 1.0, 1.5, 2.0];
+  let spIdx = 1;
+  const btnSpeed = document.getElementById("btn-speed");
+  btnSpeed.addEventListener("click", () => {
+    spIdx = (spIdx + 1) % speeds.length;
+    playbackRate = speeds[spIdx];
+    btnSpeed.textContent = playbackRate.toFixed(1) + "x";
+  });
+
+  elScrubber.addEventListener("input", () => {
+    if (countdownTimer) { clearTimeout(countdownTimer); countdownTimer = null; document.getElementById("countdown-overlay").classList.remove("show"); }
+    stopSpeech();
+    raceTime = parseFloat(elScrubber.value);
+    dadFinishedFlag = raceTime >= DAD_FINISH;
+    dauFinishedFlag = raceTime >= DAU_FINISH;
+    momFinishedFlag = raceTime >= MOM_FINISH;
+    summaryShown = raceTime >= RACE_END;
+    recomputeBestPacesUpTo(raceTime);
+    camSwitchBoost = 0.9;
+    lastSpokenIdx = -1;
+    updateCommentary(raceTime, true);
+  });
+
+  const camToastMap = {
+    grandstand: "🏟️ 原片看台（內欄零遮擋）：企穩前欄角位・避開看台背牆與鐵絲網",
+    broadcast:  "🎥 場內飛貓追焦：對側綠地滑行・零樹木圍網遮擋兼睇晒三人走勢",
+    dad:        "👨 爸爸內兜近景：穿過樹網內側走廊拉近拍爸爸・同時望清後方家人",
+    daughter:   "👧 囡囡場內追蹤：兜入綠地內側橫拍囡囡・零遮擋兼顧前後爸媽",
+    mom:        "👩 媽媽內兜近景：過肩貼近拍媽媽衝刺・避開所有樹木圍網兼睇前方家人",
+    top:        "🗺️ 鳥瞰全景：安全空域正上方俯瞰・零燈柱遮擋",
+    free:       "🛸 自由鏡頭：左鍵轉視線、右鍵/WASD 飛行、左邊條無損縮放"
+  };
+  function switchCameraMode(mode) {
+    document.querySelectorAll("[data-cam]").forEach(b => b.classList.toggle("active", b.dataset.cam === mode));
+    if (mode === "free" && camMode !== "free") {
+      syncFreeCamFromCurrent();
+    } else if (mode !== camMode) {
+      camSwitchBoost = 1.25;
+    }
+    camMode = mode;
+    dragYaw = 0; dragPitch = 0;
+    freecamPad.classList.toggle("show", mode === "free");
+    if (camToastMap[mode]) showToast(camToastMap[mode], 2800);
+  }
+  document.querySelectorAll("[data-cam]").forEach(btn => {
+    btn.addEventListener("click", () => switchCameraMode(btn.dataset.cam));
+  });
+
+  // 5-Channel Cantonese Commentary
+  document.querySelectorAll("[data-ch]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      ensureAudio();
+      document.querySelectorAll("[data-ch]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeChannel = btn.dataset.ch;
+      if (activeChannel !== "mute") lastSubtitleChannel = activeChannel;
+      stopSpeech();
+      lastSpokenIdx = -1;
+      if (activeChannel === "mute") {
+        if (raceTime > 0.05) updateCommentary(Math.min(RACE_END, raceTime), true);
+        else setSubtitleDisplay("已切換靜音模式（廣東話字幕可繼續保留顯示）", lastSubtitleChannel);
+      } else {
+        if (raceTime > 0.05) {
+          updateCommentary(Math.min(RACE_END, raceTime), true);
+        } else {
+          const previewMap = {
+            all:      "已切換「全場旁白」，同步實況評述一家三口對決！",
+            dad:      "已切換「爸爸專線」，全場聚焦爸爸衝刺表現！",
+            daughter: "已切換「囡囡專線」，全場聚焦囡囡精彩表現！",
+            mom:      "已切換「媽媽專線」，全場聚焦媽媽輕鬆慢跑同尾段衝刺！"
+          };
+          const previewText = previewMap[activeChannel] || previewMap.all;
+          setSubtitleDisplay(previewText, activeChannel);
+          speakCantonese(previewText, true);
+        }
+      }
+    });
+  });
+
+  const btnVoiceRate = document.getElementById("btn-voice-rate");
+  btnVoiceRate.addEventListener("click", () => {
+    voiceRateIdx = (voiceRateIdx + 1) % VOICE_RATES.length;
+    const cfg = VOICE_RATES[voiceRateIdx];
+    btnVoiceRate.textContent = cfg.label;
+    showToast(`🎙️ 已切換旁白${cfg.label}（${cfg.val.toFixed(2)}x）`, 2000);
+  });
+
+  document.querySelectorAll("[data-sub]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-sub]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      subSize = btn.dataset.sub;
+      if (subSize === "off") subBarEl.classList.add("hidden-by-user");
+      else {
+        subBarEl.classList.remove("hidden-by-user");
+        subBarEl.setAttribute("data-size", subSize);
+        if (currentSubText) subBarEl.classList.add("visible");
+      }
+    });
+  });
+
+  const btnRadar = document.getElementById("btn-radar");
+  const radarCard = document.getElementById("radar-card");
+  btnRadar.addEventListener("click", () => {
+    const collapsed = radarCard.classList.toggle("collapsed");
+    btnRadar.classList.toggle("active", !collapsed);
+  });
+
+  const btnTags = document.getElementById("btn-tags");
+  btnTags.addEventListener("click", () => {
+    showTags = !showTags;
+    btnTags.classList.toggle("active", showTags);
+  });
+
+  const btnFs = document.getElementById("btn-fs");
+  function getFsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  btnFs.addEventListener("click", () => {
+    const el = document.documentElement;
+    if (!getFsEl()) {
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(el);
+          if (p && p.catch) p.catch(() => showToast("iPad Safari 可用右上角「全螢幕」或點「▼ 收起」享滿屏視野", 2800));
+        } catch (e) { showToast("iPad Safari 當前模式不支援全螢幕，可按「▼ 收起」隱藏掣列", 2800); }
+      } else {
+        showToast("此裝置瀏覽器不支援網頁全螢幕，可按「▼ 收起」隱藏掣列", 2800);
+      }
+    } else {
+      const ex = document.exitFullscreen || document.webkitExitFullscreen;
+      if (ex) { try { ex.call(document); } catch (e) {} }
+    }
+  });
+  function onFsChange() {
+    const isFs = !!getFsEl();
+    btnFs.classList.toggle("active", isFs);
+    btnFs.textContent = isFs ? "✕" : "⛶";
+  }
+  document.addEventListener("fullscreenchange", onFsChange);
+  document.addEventListener("webkitfullscreenchange", onFsChange);
+
+  // ============================================================
+  // 10. ZERO-OBSTRUCTION DOCK AUTO-HIDE & SLIM TOP BAR CONTROLS
+  // ============================================================
+  let autoHideDock = true;
+  let dockHideTimer = null;
+  let isMouseOverDock = false;
+  let ipadCleanMode = false;
+  let ipadCleanFadeTimer = null;
+  const dockEl = document.getElementById("control-dock");
+  const btnMiniPlay = document.getElementById("btn-mini-play");
+  const ipadCleanPill = document.getElementById("ipad-clean-pill");
+  const btnIpadCleanPlay = document.getElementById("btn-ipad-clean-play");
+
+  function updateMiniPlayIcon() {
+    btnMiniPlay.textContent = isPlaying ? "⏸" : "▶";
+    btnIpadCleanPlay.textContent = isPlaying ? "⏸ 暫停" : "▶ 開始比賽";
+  }
+
+  function setDockCollapsed(collapsed) {
+    document.body.classList.toggle("dock-collapsed", collapsed);
+    updateLayoutClearance();
+  }
+
+  function scheduleDockAutoHide(delayMs = 2400) {
+    if (dockHideTimer) { clearTimeout(dockHideTimer); dockHideTimer = null; }
+    if (!autoHideDock || !isPlaying) return;
+    dockHideTimer = setTimeout(() => {
+      // Only pause auto-hide for real mouse hover, NOT sticky iPad touch :hover!
+      if (autoHideDock && isPlaying && !isMouseOverDock) {
+        setDockCollapsed(true);
+      }
+    }, delayMs);
+  }
+
+  function pokeIpadCleanPill() {
+    if (!ipadCleanMode) return;
+    ipadCleanPill.classList.remove("idle-fade");
+    if (ipadCleanFadeTimer) clearTimeout(ipadCleanFadeTimer);
+    if (isPlaying) {
+      ipadCleanFadeTimer = setTimeout(() => {
+        if (ipadCleanMode && isPlaying) ipadCleanPill.classList.add("idle-fade");
+      }, 2200);
+    }
+  }
+  window.addEventListener("pointerdown", pokeIpadCleanPill, { passive: true });
+
+  // Customize recording modal automatically on iPadOS / iOS
+  if (isIOSOrIPadOS) {
+    document.getElementById("rec-opt-ipad").style.display = "block";
+    document.getElementById("rec-opt-tab").classList.remove("featured");
+    document.getElementById("rec-format-note").textContent = "偵測到 iPad / iPhone：建議用內建「螢幕錄影」配下方純淨畫面模式，可完整收錄廣東話旁白！";
+  }
+
+  document.getElementById("btn-enter-ipad-clean").addEventListener("click", () => {
+    ensureAudio(); unlockSpeechForSafari();
+    recModal.classList.remove("show");
+    ipadCleanMode = true;
+    setCleanBroadcastUI(true);
+    ipadCleanPill.classList.add("show");
+    pokeIpadCleanPill();
+    showToast("📺 已進入純淨轉播畫面！由右上角拉開 iPad 控制中心按「螢幕錄影」，再撳右下角開始比賽。", 5200);
+  });
+  btnIpadCleanPlay.addEventListener("click", () => {
+    elBtnPlay.click();
+    pokeIpadCleanPill();
+  });
+  document.getElementById("btn-ipad-clean-exit").addEventListener("click", () => {
+    ipadCleanMode = false;
+    ipadCleanPill.classList.remove("show", "idle-fade");
+    setCleanBroadcastUI(false);
+  });
+
+  document.getElementById("btn-dock-hide").addEventListener("click", () => {
+    if (dockHideTimer) clearTimeout(dockHideTimer);
+    setDockCollapsed(true);
+  });
+  document.getElementById("btn-dock-open").addEventListener("click", () => {
+    setDockCollapsed(false);
+    scheduleDockAutoHide(4200);
+  });
+  btnMiniPlay.addEventListener("click", () => elBtnPlay.click());
+
+  const btnAutoHide = document.getElementById("btn-autohide");
+  btnAutoHide.addEventListener("click", () => {
+    autoHideDock = !autoHideDock;
+    btnAutoHide.classList.toggle("active", autoHideDock);
+    if (!autoHideDock) {
+      if (dockHideTimer) clearTimeout(dockHideTimer);
+      setDockCollapsed(false);
+      showToast("已固定顯示底部控制列（隨時可按「▼ 收起」隱藏）", 2200);
+    } else {
+      showToast("已開啟播放時自動收起控制列，完全唔遮跑手！", 2200);
+      if (isPlaying) scheduleDockAutoHide(1800);
+    }
+  });
+
+  const btnHudSlim = document.getElementById("btn-hud-slim");
+  btnHudSlim.addEventListener("click", () => {
+    const slim = document.body.classList.toggle("hud-minimal");
+    btnHudSlim.classList.toggle("active", slim);
+    updateLayoutClearance();
+  });
+
+  // Hovering near very bottom edge gently reveals dock; leaving dock re-hides it during playback
+  window.addEventListener("pointermove", e => {
+    if (document.body.classList.contains("clean-broadcast")) return;
+    if (document.body.classList.contains("dock-collapsed") && e.clientY >= window.innerHeight - 22) {
+      setDockCollapsed(false);
+      scheduleDockAutoHide(3200);
+    }
+  }, { passive: true });
+  dockEl.addEventListener("pointerenter", e => {
+    if (e.pointerType === "mouse") { isMouseOverDock = true; if (dockHideTimer) clearTimeout(dockHideTimer); }
+  });
+  dockEl.addEventListener("pointerleave", e => {
+    if (e.pointerType === "mouse") { isMouseOverDock = false; if (isPlaying && autoHideDock) scheduleDockAutoHide(1600); }
+  });
+
+  const camHotkeys = {
+    Digit1: "grandstand", Digit2: "broadcast", Digit3: "dad",
+    Digit4: "daughter", Digit5: "mom", Digit6: "top", Digit7: "free"
+  };
+  window.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT") return;
+    if (e.code === "Space" && e.target.tagName !== "BUTTON") {
+      e.preventDefault();
+      elBtnPlay.click();
+    } else if (e.code === "KeyH" && !e.ctrlKey && !e.metaKey) {
+      const nextCollapsed = !document.body.classList.contains("dock-collapsed");
+      setDockCollapsed(nextCollapsed);
+    } else if (camHotkeys[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      switchCameraMode(camHotkeys[e.code]);
+    } else if (e.code === "Escape" && isRecording) {
+      stopRecording();
+    }
+  });
+
+  function updateLayoutClearance() {
+    const dock = document.getElementById("control-dock");
+    const sb = document.getElementById("scoreboard");
+    const radar = document.getElementById("radar-card");
+    const isCollapsed = document.body.classList.contains("dock-collapsed") || document.body.classList.contains("clean-broadcast");
+    const dockH = (!isCollapsed && dock) ? (dock.offsetHeight || 78) : 0;
+    document.documentElement.style.setProperty("--fc-bottom", (dockH + 14) + "px");
+    if (sb && radar) {
+      radar.style.top = (sb.offsetHeight + 14) + "px";
+    }
+  }
+  updateLayoutClearance();
+  setTimeout(updateLayoutClearance, 250);
+
+  window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    updateLayoutClearance();
+  });
+
+  stepSimulation(0.016);
+  const loader = document.getElementById("loading-screen");
+  loader.style.opacity = "0";
+  setTimeout(() => loader.remove(), 480);
+  animate();
+}
+</script>
+</body>
+</html>
